@@ -1,0 +1,7 @@
+services:
+  whisper-service:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - capabilities: [gpu]

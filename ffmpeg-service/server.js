@@ -8,6 +8,7 @@ const ffmpegPath = require("ffmpeg-static");
 
 const app = express();
 app.use(express.json());
+app.post("/render-next", require("./folder-video"));
 
 // simple test route
 app.get("/test", (req, res) => {

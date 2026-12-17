@@ -1,0 +1,61 @@
+{
+  "name": "Auto video from folder",
+  "id": "FolderVideoAuto1",
+  "active": false,
+  "nodes": [
+    {
+      "id": "22833d99-05da-4827-9a5e-97ad4947e992",
+      "name": "Check inbox every 30 seconds",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds",
+              "secondsInterval": 30
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a66a084c-5a01-4d4e-8c19-37d10e221a3a",
+      "name": "Render next video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        320,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://ffmpeg-service:3000/render-next",
+        "options": {
+          "timeout": 3600000
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Check inbox every 30 seconds": {
+      "main": [
+        [
+          {
+            "node": "Render next video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none"
+  }
+}
