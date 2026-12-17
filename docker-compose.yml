@@ -36,8 +36,15 @@ services:
     restart: always
     ports:
       - "5000:5000"
+    volumes:
+      - ./assets:/data
+      - ./temp:/temp
+      - whisper-model-cache:/root/.cache/huggingface
     deploy:
       resources:
         reservations:
           devices:
             - capabilities: [gpu]
+
+volumes:
+  whisper-model-cache:
