@@ -119,7 +119,7 @@ practice pauses, and generates the scene sheet directly from the video.
 
 Open the [episode studio](http://localhost:8092/), enter a topic in English or French,
 choose a level and a target length, and select **Create episode**. The defaults
-are A1, two minutes and Google Gemini. Google receives the topic and script
+are Podcast, A1, two minutes and Google Gemini. Google receives the topic and script
 and may bill your account. Choose **Offline** to run Qwen and Piper locally. Try one minute first. Leave Docker running. The page can be closed
 after submission. It shows the current stage, errors, downloads and playback links.
 
@@ -130,8 +130,9 @@ finish. Use **Retry stage** on stopped jobs after resolving the error. Completed
 chapters are cached. A restart can repeat an interrupted stage. Run only one
 producer instance per queue.
 
-1. The selected model drafts seven exchanges and three phrases per chapter.
-   Each target minute requests one chapter. Actual length depends on the speech.
+1. Choose **Podcast** for a continuous show on any topic or **Lesson** for a
+   role-play with three phrases, practice and a quiz in each chapter. Each target
+   minute requests one recording part. Actual length depends on the speech.
 2. The same model reviews the script. The producer checks sentence lengths
    and verifies that translations are present, phrases appear in the conversation
    and quiz choices are distinct. It creates the teaching cards, practice pauses and answer key.
@@ -146,6 +147,31 @@ producer instance per queue.
    indicates a technical pass. Review accuracy, naturalness and usage rights
    before publication. This workflow does not upload to YouTube.
 
+### Hosting a longer show
+
+For a ten-minute A2 podcast, try a topic such as “Why we keep looking at our
+phones, even when friends are sitting right next to us”. A specific situation
+gives the hosts something to disagree about and an opening story to revisit.
+
+- Emma and Lucas introduce Speak French Easy once, state the topic and ask
+  listeners about their own experience. They come back to the opening story
+  at the end and leave a question on screen for comments.
+- Starting at three target minutes the writer first creates `outline.json`.
+  Each writing request includes its place in the story, the opening anecdote,
+  the previous four lines when available and previously explained terms.
+  The review also sees the following part's first line when available.
+- Both hosts tell stories. The script includes playful exchanges and selected
+  expressions with a French definition, an example and an English gloss.
+  Longer episodes space out pronunciation pauses. A recap quiz appears near
+  the end when there are three distinct translations.
+- The editor joins the parts without repeating the welcome, title card or
+  sign-off. The audio requests are separate, so voice delivery can vary.
+  Review the result before publishing, especially the humor and definitions.
+- For Gemini, ten target minutes normally takes 31 generation requests,
+  and twenty takes 61. The studio shows an estimate before submission.
+  Model discovery and any manual retries are separate. Offline mode makes
+  no Gemini calls.
+
 Files are stored in `assets/episodes/<id>/` (draft, review, script, timeline,
 subtitles and job status), `assets/audio/episodes/<id>.wav` (concatenated takes)
 and `assets/videos/<id>.mp4` (final video). Back up these ignored paths separately.
@@ -156,12 +182,12 @@ to enqueue a topic from a sheet or other source.
 POST http://lesson-producer:8092/jobs
 Content-Type: application/json
 
-{"topic":"Asking for directions","level":"A1","minutes":1,"provider":"gemini"}
+{"topic":"Why we put things off until tomorrow","level":"A2","minutes":1,"provider":"gemini","format":"podcast"}
 ```
 
 From the host use `http://localhost:8092/jobs`. A successful submission returns HTTP
 202 with the ID. GET the same URL to list jobs. Levels are A1, A2, B1 and B2.
-Length is an integer from 1 to 20. The API defaults to `provider: "local"` for
+Length is an integer from 1 to 20. New requests use `format` set to `podcast` by default, including requests from Sheets. Send `lesson` for the original exercises. The API defaults to `provider: "local"` for
 backward compatibility. The studio explicitly sends your selection. Keep the
 producer and editor bound to loopback.
 
@@ -220,5 +246,7 @@ the ID in the last command with an existing completed episode.
 
 ```sh
 docker compose exec -T lesson-producer python - < tools/producer/tests/check_producer.py
+docker compose exec -T lesson-producer python - < tools/producer/tests/check_gemini.py
+docker compose exec -T lesson-producer python - < tools/producer/tests/check_podcast.py
 docker compose exec -T video-editor-service python3 - ep-eab5724a36bd < video-editor-service/tests/check_episode.py
 ```

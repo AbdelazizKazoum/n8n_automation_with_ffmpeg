@@ -7,6 +7,7 @@ import math
 import wave
 
 import numpy as np
+import podcast
 from scipy.signal import resample_poly
 from narration import RATE, recording_plan
 from planning import CHAPTER, SYSTEM, REVIEW, compile_script, norm, save, validate
@@ -38,6 +39,8 @@ def read_chapters(folder,stage,count):
 
 def lines(folder,num):
     script=json.loads((folder/"script.json").read_text())
+    if script.get("format")=="podcast":
+        return [line for line in recording_plan(script) if script["scenes"][line["scene"]]["part"]==num]
     groups=[]
     for scene in script["scenes"]:
         if scene["type"]=="title":
@@ -61,9 +64,12 @@ def speech_body(model,turns):
                     generation_config=dict(speech_config=dict(speakers=speakers)))
     speakers=[dict(speaker=name,voiceConfig={"prebuiltVoiceConfig":{"voiceName":voice}})
               for name,voice in VOICES.items()]
+    style=("Say the last three practice phrases slowly. " if all(t["slow"] for t in turns[-3:])
+           else "Sound like two close friends. Let the humor come through with subtle comic timing. "
+                "Pause briefly after questions and articulate the example sentences clearly. ")
     text=("Read the transcript in natural standard French as a warm teaching podcast. "
           "Emma is a woman and Lucas is a man. Speak clearly. Leave a short pause between "
-          "turns. Say the last three practice phrases slowly. Read every line exactly once, "
+          "turns. "+style+"Read every line exactly once, "
           "without the names, stage directions or additional words.\n\n"+
           "\n".join(t["host"]+": "+t["french"] for t in turns))
     return dict(contents=[dict(role="user",parts=[dict(text=text)])],
@@ -80,6 +86,14 @@ def request_for(job,folder):
         body=speech_body(job["tts"],lines(folder,num))
         action="interactions" if "input" in body else "speech"
         return dict(action=action,model=job["tts"],chapter=num,body=body)
+    if job.get("format")=="podcast":
+        if job["minutes"]>=3 and stage=="script" and not (folder/"outline.json").exists():
+            instructions,brief,schema=podcast.outline_request(job)
+            num=0
+        else:
+            instructions,brief,schema=podcast.writing_request(
+                job,folder,num,read_chapters(folder,stage,num-1),stage=="review")
+        return text_request(job,num,instructions,brief,schema)
     previous=read_chapters(folder,stage,num-1)
     brief=dict(topic=job["topic"],level=job["level"],chapter=num,total=job["minutes"],
                previous=[dict(title=c["title"],words=[w["fr"] for w in c["vocabulary"]]) for c in previous])
@@ -88,9 +102,13 @@ def request_for(job,folder):
     instructions=SYSTEM+"\nMake each chapter a new part of the same podcast. No repeated lessons."
     if stage=="review":
         instructions+="\n"+REVIEW
+    return text_request(job,num,instructions,brief,CHAPTER)
+
+
+def text_request(job,num,instructions,brief,schema):
     body=dict(systemInstruction=dict(parts=[dict(text=instructions)]),
               contents=[dict(role="user",parts=[dict(text=json.dumps(brief,ensure_ascii=False))])],
-              generationConfig=dict(responseMimeType="application/json",responseJsonSchema=CHAPTER))
+              generationConfig=dict(responseMimeType="application/json",responseJsonSchema=schema))
     return dict(action="write",model=job["writer"],chapter=num,body=body)
 
 
@@ -147,11 +165,15 @@ def accept(job,folder,request,result):
         return
     parts=result["candidates"][0]["content"]["parts"]
     data=json.loads("".join(p.get("text","") for p in parts if not p.get("thought")))
+    if job.get("format")=="podcast" and num==0:
+        podcast.store_outline(job,folder,data)
+        return
     chapters=read_chapters(folder,stage,num-1)
     known={norm(t["fr"]) for c in chapters for t in c["lines"] if len(t["fr"])>28}
-    chapter=validate(data,known)
+    show=job.get("format")=="podcast"
+    chapter=podcast.validate_part(data,chapters,num,job["minutes"]) if show else validate(data,known)
     chapters.append(chapter)
     if num==job["minutes"]:
-        compile_script(job,folder,chapters)
+        (podcast.compile_show if show else compile_script)(job,folder,chapters)
         job.update(title=chapters[0]["title"],stage="review" if stage=="script" else "voice")
     save(target,chapter)

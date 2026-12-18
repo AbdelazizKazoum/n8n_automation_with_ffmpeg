@@ -85,5 +85,7 @@ def chapter_card(scene,t,now):
     label(d,(960,y),scene["fr"],120,PAPER,"Black",limit=1700)
     label(d,(960,y+130),scene["en"],65,MINT,"Bold",limit=1680)
     footer="Utilisez cette expression en commentaire !" if end else f'Emma  &  Lucas     •     Chapitre {scene["chapter"]:02}'
+    if scene.get("show"):
+        footer="Répondez en français dans les commentaires !" if end else "Le podcast d’Emma et Lucas"
     label(d,(960,878),footer,46,GOLD,"Heavy")
     return img

@@ -39,9 +39,9 @@ Each vocabulary fr must occur literally in a French line, include articles for n
 and give an unambiguous short English meaning in en. No punctuation in vocabulary."""
 
 
-def ask(messages, seed):
-    body=dict(messages=messages,temperature=.58,seed=seed,max_tokens=1900,
-              response_format={"type":"json_object","schema":CHAPTER})
+def ask(messages, seed, schema=CHAPTER):
+    body=dict(messages=messages,temperature=.58,seed=seed,max_tokens=2400,
+              response_format={"type":"json_object","schema":schema})
     req=Request("http://lesson-model:8080/v1/chat/completions",
                 data=json.dumps(body).encode(),headers={"Content-Type":"application/json"})
     with urlopen(req,timeout=420) as f:
@@ -103,6 +103,9 @@ Choose the three most relevant practice phrases from the final dialogue, copied 
 """
 
 def write(job, folder, review=False):
+    if job.get("format")=="podcast":
+        from podcast import write_local
+        return write_local(job,folder,review)
     chapters=[]
     known=set()
     seed=int(job["id"][-7:],16)

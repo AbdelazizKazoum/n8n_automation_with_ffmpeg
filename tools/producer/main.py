@@ -34,6 +34,7 @@ stages=("script","review","voice","render","check","ready")
 class Topic(BaseModel):
     topic:str=Field(min_length=3,max_length=160)
     level:Literal["A1","A2","B1","B2"]="A1"
+    format:Literal["podcast","lesson"]="podcast"
     provider:Literal["local","gemini"]="local"
     minutes:int=Field(default=2,ge=1,le=20)
 
@@ -65,7 +66,7 @@ def submit(data:Topic):
     episode="ep-"+secrets.token_hex(6)
     folder=ROOT/episode
     folder.mkdir()
-    job=dict(id=episode,provider=data.provider,topic=topic,level=data.level,minutes=data.minutes,
+    job=dict(id=episode,format=data.format,provider=data.provider,topic=topic,level=data.level,minutes=data.minutes,
              created=datetime.now(timezone.utc).isoformat(),stage="script")
     save(folder/"job.json",job)
     return job
@@ -177,6 +178,7 @@ def complete(data:GoogleResponse):
         pending=job.pop("pending",None)
         if not pending or not secrets.compare_digest(pending["ticket"],data.ticket):
             raise HTTPException(409,"Expired or duplicate result")
+        job.pop("step",None)
         try:
             if data.status!=200 or not data.result:
                 message={401:"Check the n8n Gemini credential",403:"Check Gemini access",
@@ -208,10 +210,14 @@ def dispatch(cloud:bool=False):
                 if "pending" in j:
                     if j["pending"]["expires"]<time.time():
                         del j["pending"]
+                        j.pop("step",None)
                         j["error"]="Google response timed out. Check quota usage before retrying."
                         save(path,j)
                     return {"status":"busy"}
                 request=gemini.request_for(j,path.parent)
+                j["step"]=("Checking models" if request["action"]=="catalog" else
+                           "Planning the episode" if request["chapter"]==0 else
+                           f'Part {request["chapter"]} of {j["minutes"]}')
                 ticket=secrets.token_hex(16)
                 j["pending"]=dict(ticket=ticket,expires=time.time()+360,
                                   action=request["action"],chapter=request["chapter"])

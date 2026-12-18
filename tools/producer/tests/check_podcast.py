@@ -1,0 +1,153 @@
+"""Exercise a full script and review pass offline using the actual Gemini request schema."""
+import json
+import wave
+import numpy as np
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from gemini import accept, lines, request_for, speech_body
+from narration import recording_plan, narrate, RATE
+from alignment import Gemini
+from planning import write
+from podcast import structure, validate_part
+
+JOB=dict(id="ep-13579bdf0246",format="podcast",level="A2",topic="La vie sans téléphone",
+         writer="gemini-2.5-pro",tts="gemini-2.5-flash-preview-tts")
+
+def sample(num,total):
+    # Unique, short tokens let the checks detect repetition and swapped lines.
+    tag=chr(96+num)
+    def pair(s):
+        return dict(fr=s+" "+tag,en=s+" in English "+tag)
+    def turn(s):
+        return dict(Emma=pair(s+" Emma"),Lucas=pair(s+" Lucas"))
+    fields=structure(num,total)["properties"]
+    part=dict(title="Notre téléphone",EnglishTitle="Our phones")
+    for name in ("story","discussion"):
+        part[name]=[turn(name+" "+chr(97+i)) for i in range(fields[name]["minItems"])]
+    if "intro" in fields:
+        part["intro"]=dict(topic=pair("Aujourd'hui on parle du téléphone"),
+                           confession=pair("Je téléphone à ma montre"),listenerQuestion=pair("Et vous"))
+    if "banter" in fields:
+        part["banter"]=turn("Un drôle de moment")
+    if "expression" in fields:
+        part["expression"]=dict(term=pair("éteindre"),explanation=pair("On dit éteindre"),
+                                example=pair("Je vais éteindre"))
+    if "closing" in fields:
+        part["closing"]=dict(callback=pair("Ma montre attend"),takeaway=pair("Je vais me déconnecter"),
+                             question=pair("Quand posez-vous le téléphone"))
+    return part
+
+
+def reply(obj):
+    return {"candidates":[{"content":{"parts":[{"text":json.dumps(obj)}]}}]}
+
+
+class PodcastTests(unittest.TestCase):
+    def test_full_pipeline(self):
+        for total in (1,2,3,5,10,15,20):
+            with self.subTest(minutes=total), TemporaryDirectory() as tmp:
+                folder=Path(tmp)
+                job=dict(JOB,minutes=total,stage="script")
+                if total>=3:
+                    req=request_for(job,folder)
+                    self.assertEqual(req["chapter"],0)
+                    accept(job,folder,req,reply(dict(beats=["Partie "+str(i) for i in range(total)])))
+                for stage in ("script","review"):
+                    for num in range(1,total+1):
+                        self.assertEqual(job["stage"],stage)
+                        req=request_for(job,folder)
+                        brief=json.loads(req["body"]["contents"][0]["parts"][0]["text"])
+                        self.assertEqual(req["chapter"],num)
+                        self.assertEqual(brief["part"],num)
+                        if total>=3:
+                            self.assertEqual(brief["currentBeat"],"Partie "+str(num-1))
+                        if num>1:
+                            self.assertEqual(len(brief["lastTurns"]),4)
+                            self.assertIn("montre",brief["openingIncident"])
+                        if stage=="review":
+                            self.assertEqual(brief["draft"],sample(num,total))
+                            self.assertEqual("followingTurn" in brief,num<total)
+                        accept(job,folder,req,reply(sample(num,total)))
+                self.assertEqual(job["stage"],"voice")
+                show=json.loads((folder/"script.json").read_text())
+                scenes=show["scenes"]
+                spoken=[s for s in scenes if s["type"]=="listen"]
+                roles=[t["role"] for t in spoken]
+                self.assertEqual([t["speaker"] for t in spoken],[0,1]*10*total)
+                self.assertEqual(sum("Speak French Easy" in t["fr"] for t in spoken),1)
+                self.assertEqual(roles[:6],["welcome","welcome","topic","hook","question","invite"])
+                self.assertEqual(roles[-4:],["callback","takeaway","question","goodbye"])
+                self.assertEqual(scenes[-1]["fr"],spoken[-2]["fr"])
+                self.assertEqual(roles.count("goodbye"),1)
+                self.assertIn("banter",roles)
+                self.assertIn("explanation",roles)
+                self.assertEqual(roles.count("example"),roles.count("explanation"))
+                self.assertEqual(sum(t["type"]=="title" for t in scenes),1)
+                self.assertEqual(sum(t["type"]=="quiz" for t in scenes),int(total>=3))
+                self.assertEqual(sum(t["type"]=="end" for t in scenes),1)
+                turns=[]
+                for n in range(1,total+1):
+                    group=lines(folder,n)
+                    turns.extend(group)
+                    self.assertEqual(len(group),20)
+                    text=speech_body(job["tts"],group)["contents"][0]["parts"][0]["text"]
+                    self.assertNotIn("last three practice phrases",text)
+                    self.assertEqual(text.count("Emma: "),10)
+                    self.assertEqual(text.count("Lucas: "),10)
+                self.assertEqual(turns,recording_plan(show))
+
+    def test_offline_cache(self):
+        with TemporaryDirectory() as tmp:
+            job=dict(JOB,minutes=3)
+            folder=Path(tmp)
+            samples=[sample(n,3) for n in range(1,4)]
+            with patch("podcast.ask",side_effect=[dict(beats=["Début","Milieu","Fin"])]+samples*2) as model:
+                write(job,folder)
+                write(job,folder,True)
+                write(job,folder,True)
+                self.assertEqual(model.call_count,7)
+
+    def test_join_recordings(self):
+        with TemporaryDirectory() as tmp:
+            job=dict(JOB,minutes=10)
+            folder=Path(tmp)
+            samples=[sample(n,10) for n in range(1,11)]
+            with patch("podcast.ask",side_effect=[dict(beats=["Partie "+str(i) for i in range(10)])]+samples):
+                write(job,folder)
+            # Ten distinct synthetic tracks with known breaks between turns.
+            for n in range(1,11):
+                group=lines(folder,n)
+                pcm=np.zeros(RATE*len(group),dtype="<i2")
+                words=[]
+                for i,turn in enumerate(group):
+                    pcm[i*RATE+2400:(i+1)*RATE-2400]=1200*n
+                    words.append(dict(start=i+.1,end=i+.9,word=turn["french"]))
+                wav=folder/f"speech-{n:02}.wav"
+                with wave.open(str(wav),"wb") as w:
+                    w.setparams((1,2,RATE,0,"NONE",""))
+                    w.writeframes(pcm.tobytes())
+                wav.with_suffix(".words.json").write_text(json.dumps(words))
+            narrate(job,folder,Gemini(job,folder),folder)
+            scenes=json.loads((folder/"timeline.json").read_text())["scenes"]
+            spoken=[s for s in scenes if s["type"]=="listen"]
+            self.assertEqual(len(spoken),200)
+            with wave.open(str(folder/(job["id"]+".wav"))) as src:
+                for s in spoken:
+                    src.setpos(round((s["start"]+.4)*RATE))
+                    value=int.from_bytes(src.readframes(1),"little",signed=True)
+                    self.assertLessEqual(abs(value-1200*s["part"]),1)
+            for lang in ("fr","en"):
+                subs=(folder/(lang+".srt")).read_text().strip().split("\n\n")
+                self.assertEqual([e.splitlines()[-1] for e in subs],[t[lang] for t in spoken])
+
+    def test_bad_vocabulary(self):
+        part=sample(1,1)
+        part["expression"]["term"]["fr"]="un mot absent"
+        with self.assertRaises(ValueError):
+            validate_part(part,[],1,1)
+
+
+unittest.main()

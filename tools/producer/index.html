@@ -27,14 +27,15 @@ a.watch{background:#192338;color:#fff4dc}progress{width:100%;accent-color:#16766
 <main>
 <header><svg viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" fill="#192338" rx="12"/><path d="M9 18v6m6-12v18m6-23v28m6-22v16m6-11v6" stroke="#ffd18b" stroke-width="3" stroke-linecap="round"/></svg> Speak French Easy <small>Episode studio</small></header>
 <section>
-<h1>What will Emma and Lucas teach?</h1>
-<p>Enter a topic in English or French. Get a French conversation, bilingual captions, speaking practice and a quiz.</p>
+<h1>What should Emma and Lucas talk about?</h1>
+<p>Choose any topic in English or French. Emma and Lucas tell stories, trade jokes and explain French expressions along the way.</p>
 <form>
-<label>Episode topic<input required name="topic" minlength="3" maxlength="160" placeholder="e.g. Buying fruit at a market in Lyon" autocomplete="off"></label>
+<label>Episode topic<input required name="topic" minlength="3" maxlength="160" placeholder="e.g. Why we put things off until tomorrow" autocomplete="off"></label>
+<label>Episode format<select name="format"><option value="podcast">Podcast · Stories and conversation</option><option value="lesson">Lesson · Role-play, practice and quizzes</option></select></label>
 <div class="row"><label>French level<select name="level"><option value="A1">A1 · Beginner</option><option value="A2">A2 · Elementary</option><option value="B1">B1 · Intermediate</option><option value="B2">B2 · Upper intermediate</option></select></label>
-<label>Target length<select name="minutes"><option value="1">1 min · Quick test</option><option value="2" selected>2 min · Short lesson</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option></select></label></div>
+<label>Target length<select name="minutes"><option value="1">1 min · Quick test</option><option value="2" selected>2 min · Short episode</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option></select></label></div>
 <label>Script and voices<select name="provider"><option value="gemini">Google Gemini · Emma and Lucas</option><option value="local">Offline · Qwen and Piper</option></select></label>
-<p id="notice">Gemini sends your topic and French script to Google through n8n. Each chapter requests a draft, a review and a two-voice recording. Google quota or charges may apply.</p>
+<p id="notice">Gemini sends your topic and French script to Google through n8n. Each target minute requests a draft, a review and one recording. Podcasts of three minutes or more also request an outline. Google quota or charges may apply.</p>
 <button type="submit">Create episode</button><div id="error" role="alert"></div>
 </form>
 </section>
@@ -52,7 +53,7 @@ function show(j){
  const card=add(queue,"article",""),row=add(card,"div","","row");
  add(row,"h3",j.title||j.topic);
  add(row,"b",j.error?"Stopped":j.stage==="ready"?steps.ready:(j.active?"":"Queued · ")+steps[j.stage]);
- add(card,"p",[j.title?j.topic:null,j.level,j.provider==="gemini"?"Gemini":"Local",j.duration?Math.round(j.duration)+" sec":j.minutes+" min target",new Date(j.created).toLocaleString()].filter(Boolean).join(" · "),"meta");
+ add(card,"p",[j.title?j.topic:null,j.step,j.level,j.format==="podcast"?"Podcast":"Lesson",j.provider==="gemini"?"Gemini":"Local",j.duration?Math.round(j.duration)+" sec":j.minutes+" min target",new Date(j.created).toLocaleString()].filter(Boolean).join(" · "),"meta");
  if(j.stage!=="ready"){let bar=add(card,"progress","");bar.max=Object.keys(steps).length-1;bar.value=Object.keys(steps).indexOf(j.stage);bar.setAttribute("aria-label","Completed stages")}
  if(j.error) add(card,"p",j.error,"problem");
  if(j.stage==="ready")add(card,"p","Video checks passed. Review the French and translations before publishing.","meta");
@@ -75,7 +76,16 @@ async function post(path,payload){
  if(!r.ok){let data=await r.json();throw Error(typeof data.detail==="string"?data.detail:"Please check your topic and length.")}
  await refresh();return true}catch(e){error.textContent=e.message;return false}
 }
-form.elements.provider.onchange=()=>{document.querySelector("#notice").hidden=form.elements.provider.value!=="gemini"};
+function estimate(){
+ const notice=document.querySelector("#notice"),minutes=Number(form.elements.minutes.value);
+ notice.hidden=form.elements.provider.value!=="gemini";
+ const plan=form.elements.format.value==="podcast" && minutes>=3;
+ const calls=minutes*3+Number(plan);
+ notice.textContent="Google receives your topic and script. Expect "+calls+" Gemini generation requests"+
+   (plan?" including an episode outline":"")+" for this length. Quota or charges may apply.";
+}
+form.onchange=estimate;
+estimate();
 form.onsubmit=async e=>{e.preventDefault();let b=form.querySelector("button");b.disabled=true;
  if(await post("/jobs",Object.fromEntries(new FormData(form))))form.elements.topic.value="";b.disabled=false};
 refresh();setInterval(refresh,4000);

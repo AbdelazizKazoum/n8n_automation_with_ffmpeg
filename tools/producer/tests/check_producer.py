@@ -95,7 +95,7 @@ class Tests(unittest.TestCase):
                 submit.assert_called_once()
             folder = main.ROOT / episode
             job = main.read(folder)
-            job.update(stage="voice", minutes=1)
+            job.update(stage="voice", minutes=1, format="lesson")
             with patch("planning.ask", return_value=chapter("Alors")):
                 write(job, folder)
             main.save(folder/"job.json",job)
