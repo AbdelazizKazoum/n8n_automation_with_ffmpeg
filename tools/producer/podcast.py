@@ -69,7 +69,7 @@ def structure(num,total):
     pairs=10-3*opening-3*closing-int(teaching)-int(humor)
     fields=dict(title=STR, EnglishTitle=STR)
     if opening:
-        fields["intro"]=record(topic=PAIR,confession=PAIR,listenerQuestion=PAIR)
+        fields["intro"]=record(topic=PAIR,listenerQuestion=PAIR,confession=PAIR)
     fields["story"]=exactly(EXCHANGE,max(1,pairs//2))
     if humor:
         fields["banter"]=EXCHANGE
@@ -93,7 +93,12 @@ def writing_request(job,folder,num,previous,review):
         brief["lastTurns"]=[t["fr"] for t in previous[-1]["lines"][-4:]]
         brief["openingIncident"]=previous[0]["source"]["intro"]["confession"]["fr"]
         brief["alreadyExplained"]=[v["fr"] for c in previous for v in c["vocabulary"]]
-    directions=[DIRECTOR]
+    directions=[DIRECTOR, """Treat each line as a response. Answer the other host's question before
+advancing the story. Keep both hosts in one location and shared timeline, with clear reasons
+for what each person knows. Avoid non sequiturs, sudden topic jumps and unexplained changes
+of subject. Check every transition across the named fields, especially into the word explanation.
+The last line before the explanation should set up the phrase. Tie its example to the same event.
+Give the audience a clear resolution. Never replace an answer with an unrelated joke."""]
     if job.get("pace") in ("slow","extra_slow"):
         words="four to five" if job["pace"]=="extra_slow" else "five to seven"
         directions.append(f"Write for slow listening. Average {words} French words per turn. "
@@ -105,9 +110,10 @@ def writing_request(job,folder,num,previous,review):
                           "question-and-answer pattern or a classroom reading cadence.")
     if "intro" in fields:
         directions.append("""After the hosts introduce themselves, Emma opens with 'Aujourd’hui, on parle de …'
-or another clear introduction to this exact topic. Lucas admits something specific and
-unexpected from his own life. Emma asks listeners a short related question ending in ?.
-Lucas will ask for a comment automatically. Go straight back to the incident in story.""")
+or another clear introduction to this exact topic. Lucas asks the audience a question ending
+in ?. Emma briefly invites them to comment automatically. Then Lucas answers his own question
+with a specific confession, using a bridge like "Moi, hier…". The very next line is Emma's
+immediate reaction to his confession. Address Lucas as tu when reacting to him.""")
     else:
         directions.append("Begin by responding to lastTurns. No opening, restart or summary.")
     directions.append("story and discussion advance the incident through dialogue. Make each reply count.")
@@ -126,11 +132,15 @@ answer in French in one sentence, ending in ?. A thank-you, invitation to subscr
     else:
         directions.append("Leave a thread for the next turn. No conclusion or change of subject.")
     if review:
-        brief["draft"]=json.loads((folder/f"chapter-{num:02}.json").read_text())["source"]
+        chapter=json.loads((folder/f"chapter-{num:02}.json").read_text())
+        brief["draft"]=chapter["source"]
         if num<total:
             following=json.loads((folder/f"chapter-{num+1:02}.json").read_text())
             brief["followingTurn"]=following["lines"][0]["fr"]
-        directions.append(EDIT)
+        brief["readThrough"]=[dict(host=("Emma","Lucas")[t["speaker"]],line=t["fr"])
+                             for t in chapter["lines"]]
+        directions.append(EDIT+" Use readThrough to check who is talking to whom in the actual spoken order. "
+                          "Repair any missing reply and retain the same speaker for each field.")
     return "\n".join(directions),brief,schema
 
 
@@ -161,9 +171,9 @@ def validate_part(data,previous,num,total):
         speak(dict(fr="Bienvenue sur Speak French Easy ! Moi, c'est Emma.",en="Welcome to Speak French Easy! I'm Emma."),"welcome")
         speak(dict(fr="Et moi, c'est Lucas !",en="And I'm Lucas!"),"welcome")
         speak(intro["topic"],"topic")
-        speak(intro["confession"],"hook")
         speak(intro["listenerQuestion"],"question")
         speak(dict(fr="On aimerait bien lire vos histoires en commentaire !",en="We’d love to read your stories in the comments!"),"invite")
+        speak(intro["confession"],"hook")
     for section in ("story","discussion"):
         if len(data[section])!=fields[section]["minItems"]:
             raise ValueError("Wrong number of exchanges")
@@ -214,7 +224,7 @@ def compile_show(job,folder,chapters):
                                        options=[w["fr"] for w in choices],answer=answer,meaning=choices[answer]["en"]))
             teaching=turn["role"] in ("explanation","example")
             card=chapter["vocabulary"][0] if teaching else None
-            scenes.append(dict(type="listen",part=num,shot="focus" if card else "studio",card=card,**turn))
+            scenes.append(dict(type="listen",part=num,shot="focus" if turn["role"]=="explanation" else "studio",card=card,**turn))
             if turn["role"]=="example" and len(chapters)>1:
                 scenes.append(dict(type="practice",duration=3.0,**card))
     question=next(t for t in reversed(chapters[-1]["lines"]) if t["role"]=="question")

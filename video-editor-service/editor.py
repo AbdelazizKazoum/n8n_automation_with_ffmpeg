@@ -12,7 +12,8 @@ import wave
 import numpy as np
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, constr
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
+from io import BytesIO
 from art import draw_frame as classic_frame
 from studio.renderer import draw_frame as studio_frame
 
@@ -24,6 +25,25 @@ SPF = RATE // FPS
 
 class Request(BaseModel):
     lesson: constr(regex=r'^[a-z0-9][a-z0-9-]{0,60}$')
+
+
+preview_lock=threading.Lock()
+
+
+@app.post("/preview")
+def preview(visuals:dict):
+    from studio.episode import render_frame
+    sample=dict(type="listen",shot="studio",role="welcome",speaker=0,podcast=True,
+                fr="Bonjour !",en="Hello!",duration=3,mouth=[],visuals=visuals)
+    try:
+        with preview_lock:
+            frame=render_frame(sample,1.2,1.2,0,0)
+            out=BytesIO()
+            # The animated speaker badge begins at y=758, outside the set preview.
+            frame.crop((0,0,1920,755)).resize((1152,453)).save(out,"JPEG",quality=92)
+            return Response(out.getvalue(),media_type="image/jpeg")
+    except (TypeError,KeyError,AttributeError,ValueError) as exc:
+        raise HTTPException(422,"Invalid preview settings") from exc
 
 
 @app.get("/health")
@@ -101,7 +121,7 @@ def render(lesson, work):
             before = scenes[pos-1] if pos else {}
             after = scenes[pos+1] if pos+1 < len(scenes) else {}
             if lesson.get("design") == "podcast":
-                scene = dict(scene, podcast=True)
+                scene = dict(scene, podcast=True,visuals=lesson.get("visuals") or {})
             samples = clip(scene, not continuous(before, scene), not continuous(scene, after))
             track.writeframes(np.clip(samples, -32767, 32767).astype("<i2").tobytes())
             rms = np.sqrt(np.mean(samples.reshape(-1, SPF) ** 2, axis=1))

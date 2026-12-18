@@ -53,6 +53,8 @@ def narrate(job, folder, provider: Narrator, audio_root=Path("/audio/episodes"))
     lesson=json.loads((folder/"script.json").read_text())
     from pacing import paced, word_count
     lesson["voice_provider"]=provider.name
+    if "visuals" in job:
+        lesson["visuals"]=job["visuals"]
     pace=job.get("pace","natural")
     lesson["pace"]=pace
     plan=iter(recording_plan(lesson))

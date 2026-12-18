@@ -4,23 +4,26 @@ from math import sin, pi
 from PIL import Image, ImageOps
 
 from .vector import gradient, layer
+from .wardrobe import shade, fabric, collar, tied_hair, mens_hair
 
-def palette(lucas):
+def palette(lucas,color=None):
     return ''.join([
         gradient("face", ["9d513f","d9855d","f9b67d"] if lucas else ["d77961","ffb58d","ffe1ad"]),
         gradient("neck", ["833f35","bf6746","e79766"] if lucas else ["ac493e","eb856b","ffbe8b"]),
         gradient("hair", ["101926","243042","452f31"] if lucas else ["2a1726","592933","a94c35"]),
-        gradient("cloth", ["0c2532","15545a","288989","61ba9b"] if lucas else ["83283a","c44043","f36954","ffa671"]),
+        fabric(color) if color else gradient("cloth", ["0c2532","15545a","288989","61ba9b"] if lucas else ["83283a","c44043","f36954","ffa671"]),
         gradient("copper", ["a95334","ffc077","fff2ba","c07941"]),
         gradient("cans", ["0b1723","334355","121a26"]),
         gradient("blush", ["ed724f","ffb48a"], radial=True),
     ])
 
 
-@lru_cache(2)
-def body(lucas):
+@lru_cache(20)
+def body(lucas,outfit=None,color=None):
     seam = "#16474b" if lucas else "#b63b40"
     light = "#57b498" if lucas else "#ff9773"
+    if color:
+        seam,light=shade(color,.62),shade(color,1.28)
     svg = f'''
     <rect x="-35" y="403" rx="99" width="479" height="392" fill="#191827"/>
     <path d="M-16 705 Q-29 447 76 443 L187 397 H304 L410 441 Q467 453 481 546 L526 715Z" fill="url(#cloth)"/>
@@ -29,7 +32,9 @@ def body(lucas):
     <path d="M317 413 Q471 457 475 526" fill="none" stroke="{light}" stroke-width="6"/>
     <path d="M189 294 Q195 385 166 417 Q202 516 315 461 L326 421 Q294 403 302 333Z" fill="url(#neck)"/>
     <path d="M184 334 L305 351 L303 395 Q257 398 211 452 L177 418Z" fill="#6f2930" opacity=".37"/>'''
-    if lucas:
+    if outfit:
+        svg += collar(outfit,color)
+    elif lucas:
         svg += '''
         <path d="M154 399Q222 464 319 414L344 440Q238 536 136 423Z" fill="#0f3440"/>
         <path d="M143 421Q247 498 342 433" fill="none" stroke="#57ae94" stroke-width="5"/>
@@ -45,7 +50,7 @@ def body(lucas):
         <path d="M186 409 Q217 470 279 494 Q322 459 313 407" stroke="#ffcd7c" stroke-width="4" fill="none"/>
         <ellipse cx="280" cy="506" rx="11" ry="15" fill="url(#copper)"/>
         '''
-    return layer(675,356,svg, palette(lucas),(-115,300))
+    return layer(675,356,svg, palette(lucas,color),(-115,300))
 
 
 EMMA_HAIR = '''
@@ -80,9 +85,10 @@ CANS = '''
 </g>'''
 
 
-@lru_cache(4)
-def portrait(lucas, headphones=True):
-    svg = '' if lucas else EMMA_HAIR
+@lru_cache(16)
+def portrait(lucas, headphones=True,hair=None,earrings=True):
+    back,fringe=tied_hair(hair) if hair in ("ponytail","bun") else (EMMA_HAIR,EMMA_FRINGE)
+    svg = '' if lucas else back
     svg += '''
     <path d="M137 247 Q113 121 222 73 Q357 47 386 170 Q403 209 385 253 Q395 304 368 339 Q330 410 291 399 Q180 381 144 291Z" fill="url(#face)"/>
     <path d="M137 191 Q175 138 241 133 Q187 186 181 261 Q180 341 265 391 Q173 367 137 286Z" fill="#943b3e" opacity=".32"/>
@@ -95,24 +101,25 @@ def portrait(lucas, headphones=True):
         <ellipse cx="221" cy="277" rx="46" ry="28" fill="url(#blush)" opacity=".46"/>
         <path d="M215 265h1M232 277h1M211 280h1 M246 266h1 M358 268h1 M367 262h1" stroke="#b05c43" stroke-width="4"/>
         <path d="M191 191Q223 168 263 194 M320 191Q343 178 373 186" stroke="#9f4336" stroke-width="5" opacity=".35" fill="none"/>
-        ''' + EMMA_FRINGE
+        ''' + fringe
     else:
-        svg += LUCAS_HAIR
+        svg += mens_hair(hair,LUCAS_HAIR) if hair in ("short","swept") else LUCAS_HAIR
     if headphones:
         svg += CANS
     else:
         svg += """<path d="M161 217Q120 191 119 244 Q123 302 165 298" fill="url(#face)"/>
         <path d="M136 266Q122 219 151 234L154 259L145 271" fill="none" stroke="#9a503d" stroke-width="5"/>"""
         if not lucas:
-            svg += """<path d="M125 110Q96 155 111 222Q63 203 106 131" fill="#512731"/>
-            <path d="M157 293v16" stroke="#f8cb79" stroke-width="6"/>"""
-    if not lucas:
+            svg += '<path d="M125 110Q96 155 111 222Q63 203 106 131" fill="#512731"/>'
+            if earrings:
+                svg += '<path d="M157 293v16" stroke="#f8cb79" stroke-width="6"/>'
+    if not lucas and earrings:
         svg += '<ellipse cx="160" cy="320" rx="14" ry="23" fill="none" stroke="url(#copper)" stroke-width="6"/>'
     return layer(470,579,svg,palette(lucas))
 
 
 @lru_cache(48)
-def expression(lucas, closed, lift, gaze):
+def expression(lucas, closed, lift, gaze, glasses=None):
     iris = "#815234" if lucas else "#276361"
     svg = ''
     for x,scale in [(233,1),(349,.78)]:
@@ -131,7 +138,7 @@ def expression(lucas, closed, lift, gaze):
             <path d="M-40 -8 Q-30 -5 -26 -9 Q0 -27 32 2 Q-2 -18 -29 4Z" fill="#2a1d27"/>
             <path d="M-24 12Q-9 21 8 16" fill="none" stroke="#ae604f" stroke-width="2"/>'''
         svg += '</g>'
-    if lucas:
+    if (lucas if glasses is None else glasses):
         svg += '''
         <g stroke="#192436" stroke-width="6" fill="none"><ellipse cx="233" cy="231" rx="52" ry="44"/>
         <ellipse cx="351" cy="231" rx="43" ry="43"/>
@@ -159,11 +166,11 @@ def lips(lucas, opening, rounded):
     return layer(110,66,svg+'</g>',origin=(237,307))
 
 
-@lru_cache(4)
-def arm(lucas, point=False):
+@lru_cache(24)
+def arm(lucas, point=False,color=None,watch=False):
     # The elbow is the pivot of the movable forearm, at (95, 213).
     detail = "#934737" if lucas else "#d27859"
-    cuff = "#196368" if lucas else "#ed6153"
+    cuff = shade(color,.85) if color else ("#196368" if lucas else "#ed6153")
     svg = f'''
     <path d="M246 153L317 151Q352 147 372 133Q392 118 401 126Q407 133 380 151L441 164Q455 171 448 180Q468 189 458 197Q473 202 460 212L443 214Q455 227 434 229L344 215L304 207L251 211Z" fill="url(#face)"/>
     <path d="M448 180L393 167M457 197L388 185M444 214L383 201" stroke="{detail}" stroke-width="3" fill="none"/>
@@ -177,7 +184,9 @@ def arm(lucas, point=False):
         <path d="M390 144L369 152Q353 173 383 166L416 162 M380 168Q368 185 387 186H415M386 187Q379 205 405 207" fill="none" stroke="#b46350" stroke-width="3"/>''' + svg[svg.index('<path d="M31 164'):]
     if not lucas:
         svg += '<circle cx="274" cy="203" r="9" fill="url(#copper)"/>'
-    return layer(490,287,svg,palette(lucas))
+    if lucas and watch:
+        svg += '<path d="M288 147Q306 175 287 222" fill="none" stroke="#382631" stroke-width="24"/><circle cx="297" cy="180" r="23" fill="#152536" stroke="url(#copper)" stroke-width="6"/><path d="M285 175L297 180L307 167" fill="none" stroke="#ffdfa1" stroke-width="4"/>'
+    return layer(490,287,svg,palette(lucas,color))
 
 
 @lru_cache(40)

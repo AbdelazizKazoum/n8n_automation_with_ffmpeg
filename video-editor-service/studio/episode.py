@@ -8,6 +8,7 @@ from .decor import background, foreground
 from .podcast import chapter_card, flashcard
 from .patisserie import terrace, serving, air, prop, steam
 from .performance import act
+from .sets import set_image
 from .renderer import GOLD, CORAL, MINT, GREEN, PAPER, INK, DENIM, question
 
 
@@ -154,13 +155,20 @@ def render_frame(scene,t,now,level,fraction):
         shot=scene.get("shot")
         focus=scene.get("speaker",scene.get("answer",0)%2) if shot not in ("studio","cafe") else None
         outdoors=shot!="studio" and not scene.get("podcast")
-        stage=(terrace(focus is None) if outdoors else background(focus is None)).copy()
+        visuals=scene.get("visuals")
+        if visuals:
+            stage=set_image(visuals["background"],visuals["lighting"],focus is None).copy()
+        else:
+            stage=(terrace(focus is None) if outdoors else background(focus is None)).copy()
         for side in (0,1):
             if focus in (None,side):
                 act(stage,side,scene,t,now,level,outdoors,focus is not None)
         if outdoors and focus is None: serving(stage,now)
         if not outdoors: stage.paste(foreground(),(0,435),foreground())
-        air(stage,now,outdoors)
+        if visuals and visuals["background"] in ("modern","library"):
+            for x in (105,1815): steam(ImageDraw.Draw(stage,"RGBA"),x,657,now+x/81)
+        else:
+            air(stage,now,outdoors)
         im=Image.new("RGB",(1920,1080),INK)
         d=ImageDraw.Draw(im)
         idx=sum(b<=t for b in scene.get("beats",[]))-1

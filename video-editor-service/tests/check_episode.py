@@ -40,6 +40,12 @@ def stamp(frame):
 
 
 pcm = np.frombuffer(decode("-i", movie, "-ar", "24000", "-f", "f32le"), "<f4")
+# Sample the solid part of the on-screen name badge on every decoded frame.
+# Emma's coral has red > green. Lucas's mint has green > red, even during fades.
+badges = np.frombuffer(decode("-i", movie, "-vf", "crop=6:6:848:786",
+                            "-vsync", "0", "-pix_fmt", "rgb24", "-f", "rawvideo"), "u1")
+badge_rgb = badges.reshape(-1,36,3).mean(axis=1)
+assert len(badge_rgb)==starts[-1]
 correlations = []
 speakers = set()
 subs = {"en": [], "fr": []}
@@ -49,6 +55,8 @@ with wave.open("/audio/episodes/" + episode + ".wav") as src:
         sound = pcm[start*800:end*800]
         if s["type"] == "listen":
             speakers.add(s["speaker"])
+            difference=badge_rgb[start:end,0]-badge_rgb[start:end,1]
+            assert np.all(difference * (1 if s["speaker"]==0 else -1)>0), f"Speaker badge mismatch in scene {i}"
             assert len(s["beats"]) == len(words(s["fr"]))
             assert 0 <= s["beats"][0] <= s["beats"][-1] < s["duration"]
             assert all(0 <= t <= s["duration"] for t, _ in s["mouth"])
@@ -71,4 +79,4 @@ assert np.min(correlations) > .94
 for lang, entries in subs.items():
     assert (root / (lang + ".srt")).read_text() == "".join(entries)
 print(len(correlations), "turns, minimum audio correlation", round(min(correlations),4))
-print("Playback, bilingual subtitles, speech sync, practice pauses and answer reveals OK")
+print("Playback, bilingual subtitles, speaker badges and speech timing OK")

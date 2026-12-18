@@ -13,7 +13,8 @@ from alignment import Gemini
 from urllib.request import Request, urlopen
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.responses import FileResponse, PlainTextResponse, Response
+from appearance import Look, PRESETS, automatic
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, Field
 from typing import Literal
@@ -32,6 +33,7 @@ stages=("script","review","voice","render","check","ready")
 
 
 class Topic(BaseModel):
+    visuals:Look|None=None
     topic:str=Field(min_length=3,max_length=160)
     level:Literal["A1","A2","B1","B2"]="A1"
     pace:Literal["natural","slow","extra_slow"]="natural"
@@ -59,6 +61,19 @@ def home():
     return FileResponse("index.html")
 
 
+@app.get("/looks")
+def looks():
+    return dict(presets=PRESETS,automatic=automatic(jobs()))
+
+
+@app.post("/preview")
+def preview(visuals:Look):
+    req=Request("http://video-editor-service:8000/preview",data=visuals.model_dump_json().encode(),
+                headers={"Content-Type":"application/json"})
+    with urlopen(req,timeout=20) as f:
+        return Response(f.read(),media_type="image/jpeg")
+
+
 @app.post("/jobs",status_code=202)
 def submit(data:Topic):
     topic=" ".join(data.topic.split())
@@ -69,7 +84,11 @@ def submit(data:Topic):
     folder.mkdir()
     job=dict(id=episode,pace=data.pace,format=data.format,provider=data.provider,topic=topic,level=data.level,minutes=data.minutes,
              created=datetime.now(timezone.utc).isoformat(),stage="script")
-    save(folder/"job.json",job)
+    with lock:
+        selection=data.visuals or PRESETS[automatic(jobs())]
+        job["visuals"]=selection.model_dump()
+        job["look_name"]=next((name for name,v in PRESETS.items() if v==selection),"Custom")
+        save(folder/"job.json",job)
     return job
 
 

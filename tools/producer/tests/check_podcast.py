@@ -69,6 +69,10 @@ class PodcastTests(unittest.TestCase):
                             self.assertIn("montre",brief["openingIncident"])
                         if stage=="review":
                             self.assertEqual(brief["draft"],sample(num,total))
+                            chapter=json.loads((folder/f"chapter-{num:02}.json").read_text())
+                            self.assertEqual(brief["readThrough"],[
+                                dict(host=("Emma","Lucas")[i%2],line=t["fr"])
+                                for i,t in enumerate(chapter["lines"])])
                             self.assertEqual("followingTurn" in brief,num<total)
                         accept(job,folder,req,reply(sample(num,total)))
                 self.assertEqual(job["stage"],"voice")
@@ -78,7 +82,10 @@ class PodcastTests(unittest.TestCase):
                 roles=[t["role"] for t in spoken]
                 self.assertEqual([t["speaker"] for t in spoken],[0,1]*10*total)
                 self.assertEqual(sum("Bienvenue sur Speak French Easy" in t["fr"] for t in spoken),1)
-                self.assertEqual(roles[:6],["welcome","welcome","topic","hook","question","invite"])
+                self.assertEqual(roles[:6],["welcome","welcome","topic","question","invite","hook"])
+                self.assertEqual(roles[6],"story")
+                self.assertEqual(spoken[6]["speaker"],0)
+                self.assertTrue(all(t["shot"]=="studio" for t in spoken if t["role"]=="example"))
                 self.assertEqual(roles[-6:],["callback","takeaway","question","thanks","subscribe","goodbye"])
                 self.assertIn("Merci",spoken[-3]["fr"])
                 self.assertIn("abonner",spoken[-2]["fr"])

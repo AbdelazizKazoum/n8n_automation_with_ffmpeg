@@ -22,6 +22,15 @@ article h3{flex:1;overflow-wrap:anywhere;min-width:180px;line-height:1.35}b{colo
 .meta{margin-top:8px}.buttons:not(:empty){margin-top:15px}article a,article button{background:#f1efe9;padding:9px 13px}
 a.watch{background:#192338;color:#fff4dc}progress{width:100%;accent-color:#167669;height:10px;margin-top:13px}
 #error,.problem{color:#bf4232;margin-top:10px;overflow-wrap:anywhere}#error{color:#ffc7ac}footer{margin-top:27px}
+#visuals{margin:8px 0 22px;border:1px solid #455269;border-radius:17px;padding:16px;min-width:0}
+#visuals legend{font-weight:750;padding:0 7px}#visuals select{font-size:16px;padding:10px 12px}
+#visuals small{color:#d4deeb}#stage{width:100%;border-radius:12px;margin-bottom:10px}
+#visuals summary{cursor:pointer;font-weight:650;color:#93e6c9;padding:10px 0}
+#hosts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:14px}
+#hosts>div{background:#24324c;padding:14px;border-radius:12px;min-width:0}#hosts h3{margin-bottom:10px}
+#hosts input[type=color]{height:42px;padding:4px;cursor:pointer}
+#hosts input[type=checkbox]{display:inline;width:17px;height:17px;vertical-align:middle;margin:0 8px 0 0;accent-color:#93e6c9}
+#hosts .check{padding:4px 0;cursor:pointer}#preview{font-size:14px;padding:9px 14px}
 @media(max-width:530px){main{padding:20px 14px}header small{display:none}form .row{display:block}}
 </style>
 <main>
@@ -36,6 +45,25 @@ a.watch{background:#192338;color:#fff4dc}progress{width:100%;accent-color:#16766
 <label>Target length<select name="minutes"><option value="1">1 min · Quick test</option><option value="2" selected>2 min · Short episode</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option></select></label></div>
 <label>Speaking pace<select name="pace"><option value="natural" selected>Natural · Podcast conversation</option><option value="slow">Slow · Clear and relaxed</option><option value="extra_slow">Extra slow · More time to follow</option></select></label>
 <label>Script and voices<select name="provider"><option value="gemini">Google Gemini · Emma and Lucas</option><option value="local">Offline · Qwen and Piper</option></select></label>
+<fieldset id="visuals" disabled>
+<legend>Studio &amp; wardrobe</legend>
+<label>Episode look<select id="look"><option value="">Automatic rotation</option></select></label>
+<img id="stage" hidden alt="Emma and Lucas in the selected outfits and studio">
+<div class="buttons"><button type="button" id="preview">Preview look</button>
+<small role="status" id="previewStatus">Loading the studio…</small></div>
+<details><summary>Customize hosts, background and lighting</summary>
+<div class="row">
+<label>Background<select id="background">
+<option value="paris">Paris studio</option><option value="cafe">Café</option>
+<option value="modern">Recording studio</option><option value="library">Library</option>
+<option value="apartment">Paris apartment</option><option value="summer">Summer terrace</option>
+<option value="christmas">Christmas studio</option></select></label>
+<label>Lighting<select id="lighting"><option value="day">Daylight</option><option value="sunset">Sunset</option><option value="night">Night</option></select></label>
+</div>
+<div id="hosts"></div>
+</details>
+<small>Automatic rotates six looks between episodes. Previews run locally and use no Gemini quota.</small>
+</fieldset>
 <p id="notice">Gemini sends your topic and French script to Google through n8n. Each target minute requests a draft, a review and one recording. Podcasts of three minutes or more also request an outline. Google quota or charges may apply.</p>
 <button type="submit">Create episode</button><div id="error" role="alert"></div>
 </form>
@@ -54,11 +82,15 @@ function show(j){
  const card=add(queue,"article",""),row=add(card,"div","","row");
  add(row,"h3",j.title||j.topic);
  add(row,"b",j.error?"Stopped":j.stage==="ready"?steps.ready:(j.active?"":"Queued · ")+steps[j.stage]);
- add(card,"p",[j.title?j.topic:null,j.step,j.level,({slow:"Slow",extra_slow:"Extra slow",natural:"Natural"})[j.pace],j.wpm?j.wpm+" words/min":null,j.format==="podcast"?"Podcast":"Lesson",j.provider==="gemini"?"Gemini":"Local",j.duration?Math.round(j.duration)+" sec":j.minutes+" min target",new Date(j.created).toLocaleString()].filter(Boolean).join(" · "),"meta");
+ add(card,"p",[j.title?j.topic:null,j.step,j.level,({slow:"Slow",extra_slow:"Extra slow",natural:"Natural"})[j.pace],j.wpm?j.wpm+" words/min":null,j.format==="podcast"?"Podcast":"Lesson",j.provider==="gemini"?"Gemini":"Local",j.look_name,j.duration?Math.round(j.duration)+" sec":j.minutes+" min target",new Date(j.created).toLocaleString()].filter(Boolean).join(" · "),"meta");
  if(j.stage!=="ready"){let bar=add(card,"progress","");bar.max=Object.keys(steps).length-1;bar.value=Object.keys(steps).indexOf(j.stage);bar.setAttribute("aria-label","Completed stages")}
  if(j.error) add(card,"p",j.error,"problem");
  if(j.stage==="ready")add(card,"p","Video checks passed. Review the French and translations before publishing.","meta");
  const links=add(card,"div","","buttons");
+ if(j.visuals){const reuse=add(links,"button","Reuse look");reuse.onclick=()=>{
+   if(!catalog)return;
+   look.value=j.look_name;applyLook(j.visuals);visuals.scrollIntoView({block:"center"});look.focus();
+ }}
  if(j.error){const retry=add(links,"button","Retry stage");retry.onclick=()=>post("/jobs/"+j.id+"/retry",{});}
  if(j.stage==="ready"){let a=add(links,"a","Watch video","watch");a.href="http://"+location.hostname+":8091/watch/"+j.id;a.target="_blank";a.rel="noopener"}
  if(!["script","review"].includes(j.stage))add(links,"a","Voice script").href="/files/"+j.id+"/voices.txt";
@@ -85,9 +117,85 @@ function estimate(){
  notice.textContent="Google receives your topic and script. Expect "+calls+" Gemini generation requests"+
    (plan?" including an episode outline":"")+" for this length. Quota or charges may apply.";
 }
+const byId=id=>document.getElementById(id);
+const visuals=byId("visuals"),look=byId("look"),stage=byId("stage"),previewStatus=byId("previewStatus");
+const settings={background:byId("background"),lighting:byId("lighting")};
+const capitalize=s=>s[0].toUpperCase()+s.slice(1);
+for(const host of ["emma","lucas"]){
+ const panel=add(byId("hosts"),"div","");
+ add(panel,"h3",capitalize(host));
+ const hair=host==="emma"?["loose","ponytail","bun"]:["curly","short","swept"];
+ for(const [key,choices] of Object.entries({outfit:["blazer","knit","shirt","hoodie","polo"],hair})){
+   const select=add(add(panel,"label",key==="hair"?"Hairstyle":"Outfit"),"select","");
+   for(const choice of choices)select.add(new Option(capitalize(choice),choice));
+   settings[host+"."+key]=select;
+ }
+ const color=add(add(panel,"label","Outfit color"),"input","");
+ color.type="color";settings[host+".color"]=color;
+ for(const key of ["headphones","glasses",host==="emma"?"earrings":"watch"]){
+   const label=add(panel,"label","","check"),box=add(label,"input","");
+   box.type="checkbox";label.append(capitalize(key));settings[host+"."+key]=box;
+ }
+}
+let catalog,version=0,timer,objectUrl;
+function currentLook(){
+ const result={emma:{},lucas:{}};
+ for(const [path,control] of Object.entries(settings)){
+   const [host,key]=path.split(".");
+   const value=control.type==="checkbox"?control.checked:control.value;
+   if(key)result[host][key]=value;else result[host]=value;
+ }
+ return result;
+}
+function preview(delay=0){
+ const request=++version;
+ clearTimeout(timer);
+ previewStatus.textContent="Preparing preview…";
+ timer=setTimeout(async()=>{
+   try{
+     const response=await fetch("/preview",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(currentLook())});
+     if(!response.ok)throw Error();
+     const blob=await response.blob();
+     if(request!==version)return;
+     if(objectUrl)URL.revokeObjectURL(objectUrl);
+     stage.src=objectUrl=URL.createObjectURL(blob);stage.hidden=false;
+     previewStatus.textContent=look.value||"Up next · "+catalog.automatic;
+   }catch{
+     if(request===version){stage.hidden=true;previewStatus.textContent="Preview unavailable. Try again when the editor is running."}
+   }
+ },delay);
+}
+function applyLook(value){
+ for(const [path,control] of Object.entries(settings)){
+   const [host,key]=path.split(".");
+   control[control.type==="checkbox"?"checked":"value"]=key?value[host][key]:value[host];
+ }
+ preview();
+}
+async function loadLooks(){
+ try{
+   const response=await fetch("/looks",{cache:"no-store"});
+   if(!response.ok)throw Error();
+   const data=await response.json();
+   if(!catalog){
+     for(const name of Object.keys(data.presets))look.add(new Option(name,name));
+     look.add(new Option("Custom","Custom"));
+   }
+   catalog=data;visuals.disabled=false;
+   if(!look.value)applyLook(catalog.presets[catalog.automatic]);
+ }catch{previewStatus.textContent="Looks unavailable. Reload to try again. Episodes still use automatic rotation."}
+}
+look.onchange=()=>{if(look.value==="Custom")byId("visuals").querySelector("details").open=true;
+ applyLook(catalog.presets[look.value||catalog.automatic]||currentLook())};
+for(const control of Object.values(settings))control.oninput=()=>{look.value="Custom";preview(350)};
+byId("preview").onclick=()=>preview();
+loadLooks();
 form.onchange=estimate;
 estimate();
-form.onsubmit=async e=>{e.preventDefault();let b=form.querySelector("button");b.disabled=true;
- if(await post("/jobs",Object.fromEntries(new FormData(form))))form.elements.topic.value="";b.disabled=false};
+form.onsubmit=async e=>{e.preventDefault();let b=form.querySelector("button[type=submit]");b.disabled=true;
+ const payload=Object.fromEntries(new FormData(form));
+ if(look.value)payload.visuals=currentLook();
+ if(await post("/jobs",payload)){form.elements.topic.value="";await loadLooks()}
+ b.disabled=false};
 refresh();setInterval(refresh,4000);
 </script></html>

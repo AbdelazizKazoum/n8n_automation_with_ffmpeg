@@ -39,6 +39,25 @@ class StandIn:
 
 
 class Tests(unittest.TestCase):
+    def test_looks(self):
+        with TemporaryDirectory() as tmp, patch.object(main,"ROOT",Path(tmp)):
+            topic=main.Topic(topic="La nuit à Paris")
+            rotation=list(main.PRESETS)[:6]
+            for name in rotation:
+                self.assertEqual(main.looks()["automatic"],name)
+                job=main.submit(topic)
+                self.assertEqual(job["look_name"],name)
+                self.assertEqual(job["visuals"],main.PRESETS[name].model_dump())
+            custom=main.PRESETS["Christmas special"].model_dump()
+            custom["emma"]["color"]="#5566aa"
+            job=main.submit(main.Topic(topic=topic.topic,visuals=custom))
+            self.assertEqual(job["look_name"],"Custom")
+            self.assertEqual(main.read(Path(tmp)/job["id"])["visuals"],custom)
+            self.assertEqual(main.looks()["automatic"],rotation[0])
+            for key,bad in (("color","#bad"),("hair","swept"),("outfit","unknown")):
+                with self.assertRaises(ValidationError):
+                    main.Look(emma={**custom["emma"],key:bad})
+
     def test_validation(self):
         draft = chapter("Alors")
         draft["vocabulary"][0]["fr"] = "un melon"
@@ -48,7 +67,8 @@ class Tests(unittest.TestCase):
     def test_stages(self):
         with TemporaryDirectory() as tmp:
             folder = Path(tmp)
-            job = dict(id="ep-0123456789ab", level="B1", minutes=2, topic="Fruit")
+            job = dict(id="ep-0123456789ab", level="B1", minutes=2, topic="Fruit",
+                       visuals=main.PRESETS["Reading room"].model_dump())
             drafts = [chapter("Alors"), chapter("Maintenant")]
             with patch("planning.ask", side_effect=drafts + drafts) as model:
                 write(job,folder)
@@ -69,6 +89,7 @@ class Tests(unittest.TestCase):
                 result = json.loads((folder/"timeline.json").read_text())
                 self.assertEqual(provider.hosts, {"Emma","Lucas"})
                 self.assertEqual(result["voice_provider"],provider.name)
+                self.assertEqual(result["visuals"],job["visuals"])
                 self.assertEqual(result["scenes"][1]["duration"], frames/30)
                 self.assertEqual(result["scenes"][2]["start"], frames/30)
                 for lang in ("fr","en"):

@@ -147,6 +147,26 @@ producer instance per queue.
    indicates a technical pass. Review accuracy, naturalness and usage rights
    before publication. This workflow does not upload to YouTube.
 
+### Studio and wardrobe
+
+**Automatic rotation** cycles through six year-round looks as topics enter the
+queue, including topics sent by Sheets or n8n. The next look follows the last
+year-round preset used. The summer terrace and Christmas studio are available
+by choice. Each job saves its own settings so both hosts keep the same look
+throughout an episode and across retries. Earlier videos stay unchanged.
+
+Choose an **Episode look** or open **Customize hosts, background and lighting**.
+Change each host's outfit, color, hairstyle and accessories independently.
+The preview updates locally. **Preview look** refreshes it without starting
+an episode or using Google quota. **Reuse look** in the queue copies a saved
+look into the form for the next topic. Reloading the page returns to automatic.
+
+For n8n, GET `http://lesson-producer:8092/looks` returns the named presets and
+the next automatic choice. Omit `visuals` when submitting a job for automatic
+rotation, or supply a complete preset object as `visuals`. For a local JPEG,
+POST the preset object directly to `http://lesson-producer:8092/preview`.
+Use `http://localhost:8092` from the host machine.
+
 ### Speaking pace
 
 - **Natural** is the default for new studio, API and Sheets jobs. Gemini is
@@ -173,7 +193,10 @@ phones, even when friends are sitting right next to us”. A specific situation
 gives the hosts something to disagree about and an opening story to revisit.
 
 - Emma and Lucas introduce Speak French Easy once, state the topic and ask
-  listeners about their own experience. They come back to the opening story
+  listeners about their own experience. The comment invitation comes before
+  Lucas's opening anecdote so Emma can react immediately. The review includes
+  the exact spoken order with speaker names. The listener's expressions follow
+  questions, jokes and word timing. The hosts come back to the opening story
   at the end and leave a question on screen for comments. The last exchange
   thanks listeners, invites them to subscribe and signs off with the channel
   name. It occurs only once, after the last story beat.
