@@ -51,7 +51,10 @@ def recording_plan(lesson):
 
 def narrate(job, folder, provider: Narrator, audio_root=Path("/audio/episodes")):
     lesson=json.loads((folder/"script.json").read_text())
+    from pacing import paced, word_count
     lesson["voice_provider"]=provider.name
+    pace=job.get("pace","natural")
+    lesson["pace"]=pace
     plan=iter(recording_plan(lesson))
     wav=audio_root/(job["id"]+".wav")
     tmp=wav.with_suffix(".part")
@@ -64,6 +67,7 @@ def narrate(job, folder, provider: Narrator, audio_root=Path("/audio/episodes"))
                 request=next(plan)
                 host=request["host"]
                 take=provider.record(host,request["french"],request["slow"])
+                take=paced(take,scene,pace)
                 audio=np.asarray(take.pcm)
                 if (audio.ndim!=1 or not 0<len(audio)<=30*RATE or not np.isfinite(audio).all()
                         or abs(audio).max()<.02):
@@ -84,4 +88,8 @@ def narrate(job, folder, provider: Narrator, audio_root=Path("/audio/episodes"))
     tmp.replace(wav)
     for lang,entries in subs.items():
         (folder/f"{lang}.srt").write_text("".join(entries))
+    turns=[s for s in lesson["scenes"] if s["type"]=="listen"]
+    seconds=sum(s["duration"] for s in turns)
+    if seconds:
+        job["wpm"]=lesson["wpm"]=round(60*sum(word_count(s["fr"]) for s in turns)/seconds)
     save(folder/"timeline.json",lesson)

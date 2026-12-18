@@ -8,6 +8,7 @@ import wave
 
 import numpy as np
 import podcast
+from pacing import direction
 from scipy.signal import resample_poly
 from narration import RATE, recording_plan
 from planning import CHAPTER, SYSTEM, REVIEW, compile_script, norm, save, validate
@@ -49,11 +50,12 @@ def lines(folder,num):
     return recording_plan({"scenes":groups[num-1]})
 
 
-def speech_body(model,turns):
+def speech_body(model,turns,pace="slow"):
+    delivery=direction(pace)
     if model.startswith("gemini-3.8-"):
         content=[]
         for t in turns:
-            style="Speak natural Parisian French, warm and clear, with a brief pause between speakers."
+            style=delivery+" Speak as two close friends in a warm, polished studio podcast. Respond to the other voice."
             if t["slow"]:
                 style+=" Isolate this phrase and say it slowly once for the learner."
             annotation=dict(type="speech_metadata",speaker=t["host"],style=style)
@@ -65,11 +67,11 @@ def speech_body(model,turns):
     speakers=[dict(speaker=name,voiceConfig={"prebuiltVoiceConfig":{"voiceName":voice}})
               for name,voice in VOICES.items()]
     style=("Say the last three practice phrases slowly. " if all(t["slow"] for t in turns[-3:])
-           else "Sound like two close friends. Let the humor come through with subtle comic timing. "
-                "Pause briefly after questions and articulate the example sentences clearly. ")
+           else "Act like co-hosts who know each other well. Emma sounds curious and warm. "
+                "Lucas sounds relaxed and gently amused. Respond to each other with subtle changes "
+                "of tone. Give the joke a beat, the definition space, and the sign-off a genuine smile. ")
     text=("Read the transcript in natural standard French as a warm teaching podcast. "
-          "Emma is a woman and Lucas is a man. Speak clearly. Leave a short pause between "
-          "turns. "+style+"Read every line exactly once, "
+          "Emma is a woman and Lucas is a man. "+delivery+" "+style+"Read every line exactly once, "
           "without the names, stage directions or additional words.\n\n"+
           "\n".join(t["host"]+": "+t["french"] for t in turns))
     return dict(contents=[dict(role="user",parts=[dict(text=text)])],
@@ -83,7 +85,7 @@ def request_for(job,folder):
     stage=job["stage"]
     num=next(i for i in range(1,job["minutes"]+1) if not chapter_path(folder,stage,i).exists())
     if stage=="voice":
-        body=speech_body(job["tts"],lines(folder,num))
+        body=speech_body(job["tts"],lines(folder,num),job.get("pace","natural"))
         action="interactions" if "input" in body else "speech"
         return dict(action=action,model=job["tts"],chapter=num,body=body)
     if job.get("format")=="podcast":

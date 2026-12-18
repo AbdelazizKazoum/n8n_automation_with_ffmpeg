@@ -77,10 +77,13 @@ class PodcastTests(unittest.TestCase):
                 spoken=[s for s in scenes if s["type"]=="listen"]
                 roles=[t["role"] for t in spoken]
                 self.assertEqual([t["speaker"] for t in spoken],[0,1]*10*total)
-                self.assertEqual(sum("Speak French Easy" in t["fr"] for t in spoken),1)
+                self.assertEqual(sum("Bienvenue sur Speak French Easy" in t["fr"] for t in spoken),1)
                 self.assertEqual(roles[:6],["welcome","welcome","topic","hook","question","invite"])
-                self.assertEqual(roles[-4:],["callback","takeaway","question","goodbye"])
-                self.assertEqual(scenes[-1]["fr"],spoken[-2]["fr"])
+                self.assertEqual(roles[-6:],["callback","takeaway","question","thanks","subscribe","goodbye"])
+                self.assertIn("Merci",spoken[-3]["fr"])
+                self.assertIn("abonner",spoken[-2]["fr"])
+                self.assertIn("Speak French Easy",spoken[-1]["fr"])
+                self.assertEqual(scenes[-1]["fr"],spoken[-4]["fr"])
                 self.assertEqual(roles.count("goodbye"),1)
                 self.assertIn("banter",roles)
                 self.assertIn("explanation",roles)

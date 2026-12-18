@@ -13,11 +13,18 @@ themselves. Give them a real conversation about the listener's topic, even when 
 to language learning. Let French learning grow naturally out of the story.
 Emma notices details and can laugh at herself. Lucas likes testing ideas and sometimes
 takes things literally. Both can surprise each other. Use specific everyday anecdotes,
-interruptions, warm disagreement, decisions and consequences. React to what was just said.
+warm disagreement, decisions and consequences. Give each a personal stake. Each turn should
+sound like a reaction to the exact detail or emotion in the previous line. Let them tease,
+reconsider or finish an idea together. Let a genuine surprise land with a short reaction.
+Use everyday contractions and an occasional natural French hesitation. Vary who drives the
+story. Avoid an interview rhythm, polished mini-speeches and filler at the start of every reply.
+Keep one concrete thread running through the humor, explanation, example and closing.
+Work the expression into the story before explaining it. Let the other host try it out
+in the same story so that the language moment feels like part of the conversation.
 Avoid generic advice, fake statistics, claims of expertise, stock praise and lectures.
 Match the requested CEFR level. Write idiomatic spoken French in fr, a short natural
-English translation in en. Spell out numbers. Vary rhythm, roughly nine to twelve words per
-turn, under 80 characters in French and 90 in English. No speaker labels, directions, sound
+English translation in en. Spell out numbers. Alternate short reactions of two to four words with complete
+thoughts of six to ten words. Keep turns below 80 characters in French and 90 in English. No speaker labels, directions, sound
 effects, laugh tags or markdown. Do not write greetings, names of the channel, requests
 for comments or goodbyes. The producer supplies those exactly once at the right time.
 Keep each title short (under 34 characters), EnglishTitle is its translation.
@@ -35,7 +42,10 @@ Keep the joke, example and connection to adjacent parts. Replace vague or awkwar
 Repair inconsistencies while keeping the start and end compatible with neighboring parts.
 Give a general definition that works outside today's anecdote. Never restrict a broad
 expression to one particular activity. Check verb complements, object pronouns and gender.
-Make the example a grammatically complete and idiomatic sentence."""
+Make the example a grammatically complete and idiomatic sentence.
+Read the dialogue aloud mentally. If two lines could appear in any episode, replace them
+with a detail specific to this conversation. Keep natural short replies and changes of rhythm.
+Check the timing of the joke and keep the hosts' attitudes and recollections consistent."""
 
 
 def outline_request(job):
@@ -56,7 +66,7 @@ def structure(num,total):
     humor=num==1 or (num-1)%4==0
     opening=num==1
     closing=num==total
-    pairs=10-3*opening-2*closing-int(teaching)-int(humor)
+    pairs=10-3*opening-3*closing-int(teaching)-int(humor)
     fields=dict(title=STR, EnglishTitle=STR)
     if opening:
         fields["intro"]=record(topic=PAIR,confession=PAIR,listenerQuestion=PAIR)
@@ -84,6 +94,10 @@ def writing_request(job,folder,num,previous,review):
         brief["openingIncident"]=previous[0]["source"]["intro"]["confession"]["fr"]
         brief["alreadyExplained"]=[v["fr"] for c in previous for v in c["vocabulary"]]
     directions=[DIRECTOR]
+    if job.get("pace") in ("slow","extra_slow"):
+        words="four to five" if job["pace"]=="extra_slow" else "five to seven"
+        directions.append(f"Write for slow listening. Average {words} French words per turn. "
+                          "One idea at a time, with punctuation for breathing. Preserve idiomatic French.")
     if "intro" in fields:
         directions.append("""After the hosts introduce themselves, Emma opens with 'Aujourd’hui, on parle de …'
 or another clear introduction to this exact topic. Lucas admits something specific and
@@ -99,11 +113,11 @@ Use a funny contrast, gentle teasing or unexpected literal interpretation. No ge
         directions.append("""Pick a fresh useful French word or expression from this situation. Give term.fr
 in at most 26 characters with a short English meaning. In explanation Emma says the actual
 term and defines its full everyday meaning in simpler French. Copy the exact term into her explanation. In example
-Lucas uses it naturally in a new concrete situation. Resume the conversation in discussion.""")
+Lucas uses it naturally in a concrete example from their story. Resume the conversation in discussion.""")
     if "closing" in fields:
         directions.append("""In closing Emma calls back to Lucas's original confession with a funny twist.
 Lucas gives his personal takeaway. Emma ends with a specific question that listeners can
-answer in French in one sentence, ending in ?. Lucas will invite comments and sign off.""")
+answer in French in one sentence, ending in ?. A thank-you, invitation to subscribe and sign-off follow automatically.""")
     else:
         directions.append("Leave a thread for the next turn. No conclusion or change of subject.")
     if review:
@@ -126,7 +140,7 @@ def validate_part(data,previous,num,total):
         en=re.sub(r" +([?!.,:;])",r"\1",clean(pair["en"],104))
         if re.search(r"\d",fr) or norm(fr) in seen:
             raise ValueError("Use new sentences with numbers written out")
-        if role not in ("welcome","invite","goodbye") and re.search(r"Speak French Easy|en commentaires?\b",fr,re.I):
+        if role not in ("welcome","invite","thanks","goodbye") and re.search(r"Speak French Easy|en commentaires?\b",fr,re.I):
             raise ValueError("Channel welcome and comment invitations are supplied by the studio")
         if role=="question" and not fr.endswith("?"):
             fr=fr.rstrip(".!")+" ?"
@@ -144,7 +158,7 @@ def validate_part(data,previous,num,total):
         speak(intro["topic"],"topic")
         speak(intro["confession"],"hook")
         speak(intro["listenerQuestion"],"question")
-        speak(dict(fr="Racontez-nous ça en commentaire !",en="Tell us in the comments!"),"invite")
+        speak(dict(fr="On aimerait bien lire vos histoires en commentaire !",en="We’d love to read your stories in the comments!"),"invite")
     for section in ("story","discussion"):
         if len(data[section])!=fields[section]["minItems"]:
             raise ValueError("Wrong number of exchanges")
@@ -168,8 +182,12 @@ def validate_part(data,previous,num,total):
         speak(ending["callback"],"callback")
         speak(ending["takeaway"],"takeaway")
         speak(ending["question"],"question")
-        speak(dict(fr="Écrivez votre réponse en commentaire. À très vite !",
-                   en="Write your answer in the comments. See you soon!"),"goodbye")
+        speak(dict(fr="Merci de nous avoir écoutés. On vous lit en commentaire !",
+                   en="Thanks for listening. We’ll read your comments!"),"thanks")
+        speak(dict(fr="Si cet épisode vous a plu, pensez à vous abonner.",
+                   en="If you enjoyed this episode, consider subscribing."),"subscribe")
+        speak(dict(fr="À très bientôt sur Speak French Easy !",
+                   en="See you soon on Speak French Easy!"),"goodbye")
     return dict(title=clean(data["title"],43),subtitle=clean(data["EnglishTitle"],55),
                 vocabulary=vocab,lines=lines,source=data)
 
@@ -194,8 +212,8 @@ def compile_show(job,folder,chapters):
             scenes.append(dict(type="listen",part=num,shot="focus" if card else "studio",card=card,**turn))
             if turn["role"]=="example" and len(chapters)>1:
                 scenes.append(dict(type="practice",duration=3.0,**card))
-    question=chapters[-1]["lines"][-2]
-    scenes.append(dict(type="end",duration=4,fr=question["fr"],en=question["en"],level=job["level"],show=True))
+    question=next(t for t in reversed(chapters[-1]["lines"]) if t["role"]=="question")
+    scenes.append(dict(type="end",duration=4,fr=question["fr"],en=question["en"],level=job["level"],show=True,outro=True))
     save(folder/"script.json",dict(design="podcast",format="podcast",title=first["title"],scenes=scenes))
 
 def write_local(job,folder,review):

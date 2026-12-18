@@ -118,8 +118,8 @@ practice pauses, and generates the scene sheet directly from the video.
 ## Topic to animated French podcast
 
 Open the [episode studio](http://localhost:8092/), enter a topic in English or French,
-choose a level and a target length, and select **Create episode**. The defaults
-are Podcast, A1, two minutes and Google Gemini. Google receives the topic and script
+choose a level, target length and speaking pace, and select **Create episode**.
+The defaults are Podcast, A1, two minutes, Slow and Google Gemini. Google receives the topic and script
 and may bill your account. Choose **Offline** to run Qwen and Piper locally. Try one minute first. Leave Docker running. The page can be closed
 after submission. It shows the current stage, errors, downloads and playback links.
 
@@ -147,6 +147,23 @@ producer instance per queue.
    indicates a technical pass. Review accuracy, naturalness and usage rights
    before publication. This workflow does not upload to YouTube.
 
+### Speaking pace
+
+- **Slow** is the default for new studio, API and Sheets jobs. Gemini receives
+  a target of about 115 words per minute with breathing room between ideas.
+- **Extra slow** targets about 95 words per minute and leaves longer pauses.
+- **Natural** keeps the original recording speed and pauses.
+
+These are approximate targets. The producer measures individual turns after
+alignment. When needed, it uses FFmpeg's pitch-preserving tempo filter on
+fast lines and adds time for questions and examples. It limits the slowdown
+to keep short reactions lively. It never accelerates a slow recording.
+Word cues, mouth movements, audio offsets and both subtitle tracks follow the
+processed audio. The studio reports words per minute including pauses between
+turns and excluding non-spoken scenes. A slower pace can extend the video.
+The raw chapter WAV files remain unchanged. Existing episodes retain their
+original audio.
+
 ### Hosting a longer show
 
 For a ten-minute A2 podcast, try a topic such as “Why we keep looking at our
@@ -155,7 +172,9 @@ gives the hosts something to disagree about and an opening story to revisit.
 
 - Emma and Lucas introduce Speak French Easy once, state the topic and ask
   listeners about their own experience. They come back to the opening story
-  at the end and leave a question on screen for comments.
+  at the end and leave a question on screen for comments. The last exchange
+  thanks listeners, invites them to subscribe and signs off with the channel
+  name. It occurs only once, after the last story beat.
 - Starting at three target minutes the writer first creates `outline.json`.
   Each writing request includes its place in the story, the opening anecdote,
   the previous four lines when available and previously explained terms.
@@ -182,12 +201,12 @@ to enqueue a topic from a sheet or other source.
 POST http://lesson-producer:8092/jobs
 Content-Type: application/json
 
-{"topic":"Why we put things off until tomorrow","level":"A2","minutes":1,"provider":"gemini","format":"podcast"}
+{"topic":"Why we put things off until tomorrow","level":"A2","minutes":1,"provider":"gemini","format":"podcast","pace":"slow"}
 ```
 
 From the host use `http://localhost:8092/jobs`. A successful submission returns HTTP
 202 with the ID. GET the same URL to list jobs. Levels are A1, A2, B1 and B2.
-Length is an integer from 1 to 20. New requests use `format` set to `podcast` by default, including requests from Sheets. Send `lesson` for the original exercises. The API defaults to `provider: "local"` for
+Use `slow`, `extra_slow` or `natural` for `pace`. Length is an integer from 1 to 20. New requests use `format` set to `podcast` by default, including requests from Sheets. Send `lesson` for the original exercises. The API defaults to `provider: "local"` for
 backward compatibility. The studio explicitly sends your selection. Keep the
 producer and editor bound to loopback.
 
@@ -248,5 +267,6 @@ the ID in the last command with an existing completed episode.
 docker compose exec -T lesson-producer python - < tools/producer/tests/check_producer.py
 docker compose exec -T lesson-producer python - < tools/producer/tests/check_gemini.py
 docker compose exec -T lesson-producer python - < tools/producer/tests/check_podcast.py
+docker compose exec -T lesson-producer python - < tools/producer/tests/check_pacing.py
 docker compose exec -T video-editor-service python3 - ep-eab5724a36bd < video-editor-service/tests/check_episode.py
 ```
