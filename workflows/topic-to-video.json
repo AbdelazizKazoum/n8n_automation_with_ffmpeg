@@ -34,9 +34,248 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "http://lesson-producer:8092/dispatch",
+        "url": "http://lesson-producer:8092/dispatch?cloud=true",
         "options": {
           "timeout": 10000
+        }
+      }
+    },
+    {
+      "name": "Gemini job?",
+      "id": "f2a02b7f-7c79-434b-bd0d-9d90168fa853",
+      "position": [
+        600,
+        0
+      ],
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1e556b97-f03f-425a-a18b-eb1eb2fa747a",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "gemini",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Check models?",
+      "id": "076fddaf-0df2-428c-9835-99a0181e7aa2",
+      "position": [
+        850,
+        -90
+      ],
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "49905d78-9ca8-4aa1-b439-a0f8a5b2edc2",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "catalog",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Write or review?",
+      "id": "3aa8b20d-e64e-4a45-81bd-d2a32676929b",
+      "position": [
+        1100,
+        50
+      ],
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c94780cf-a699-40a0-90e8-184db5537212",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "write",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Check available Gemini models",
+      "id": "f4f4456b-b14c-48ec-9a06-19e687cab807",
+      "position": [
+        1410,
+        -270
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "options": {
+          "timeout": 290000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "BIND_GEMINI",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Gemini • Emma and Lucas dialogue",
+      "id": "66d8adbc-1169-4c65-917e-50e56c9d0888",
+      "position": [
+        1410,
+        -40
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/{{ $json.model }}:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "options": {
+          "timeout": 290000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}"
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "BIND_GEMINI",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Gemini • Emma and Lucas voices",
+      "id": "82415458-792a-4f07-8244-45f0026c26f6",
+      "position": [
+        1410,
+        210
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/{{ $json.action === 'interactions' ? 'interactions' : 'models/' + $json.model + ':generateContent' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "options": {
+          "timeout": 290000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}"
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "BIND_GEMINI",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Return result to studio",
+      "id": "4e799dc3-980d-4872-847a-54eb26871eea",
+      "position": [
+        1740,
+        -40
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "http://lesson-producer:8092/gemini/result",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { episode: $('Run next production stage').first().json.id, ticket: $('Run next production stage').first().json.ticket, status: Number($json.statusCode || 0), result: $json.statusCode === 200 ? $json.body : null } }}",
+        "options": {
+          "timeout": 30000
         }
       }
     }
@@ -52,10 +291,103 @@
           }
         ]
       ]
+    },
+    "Run next production stage": {
+      "main": [
+        [
+          {
+            "node": "Gemini job?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini job?": {
+      "main": [
+        [
+          {
+            "node": "Check models?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check models?": {
+      "main": [
+        [
+          {
+            "node": "Check available Gemini models",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Write or review?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write or review?": {
+      "main": [
+        [
+          {
+            "node": "Gemini • Emma and Lucas dialogue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gemini • Emma and Lucas voices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check available Gemini models": {
+      "main": [
+        [
+          {
+            "node": "Return result to studio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini • Emma and Lucas dialogue": {
+      "main": [
+        [
+          {
+            "node": "Return result to studio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini • Emma and Lucas voices": {
+      "main": [
+        [
+          {
+            "node": "Return result to studio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
     "executionOrder": "v1",
-    "saveDataSuccessExecution": "none"
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
   }
 }

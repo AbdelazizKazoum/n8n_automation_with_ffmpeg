@@ -118,8 +118,9 @@ practice pauses, and generates the scene sheet directly from the video.
 ## Topic to animated French podcast
 
 Open the [episode studio](http://localhost:8092/), enter a topic in English or French,
-choose a level and a target length, and select **Create episode**. A1 and two minutes
-are the defaults. Try one minute first. Leave Docker running. The page can be closed
+choose a level and a target length, and select **Create episode**. The defaults
+are A1, two minutes and Google Gemini. Google receives the topic and script
+and may bill your account. Choose **Offline** to run Qwen and Piper locally. Try one minute first. Leave Docker running. The page can be closed
 after submission. It shows the current stage, errors, downloads and playback links.
 
 The [n8n workflow](http://localhost:5678/workflow/FrenchTopicsAuto1) checks the queue
@@ -129,20 +130,21 @@ finish. Use **Retry stage** on stopped jobs after resolving the error. Completed
 chapters are cached. A restart can repeat an interrupted stage. Run only one
 producer instance per queue.
 
-1. The local Qwen model drafts seven exchanges and three phrases per chapter.
+1. The selected model drafts seven exchanges and three phrases per chapter.
    Each target minute requests one chapter. Actual length depends on the speech.
 2. The same model reviews the script. The producer checks sentence lengths
    and verifies that translations are present, phrases appear in the conversation
    and quiz choices are distinct. It creates the teaching cards, practice pauses and answer key.
-3. Piper synthesizes each line separately. Word highlighting uses phoneme timing
-   where available and estimates some word boundaries. The producer exports
-   separate French and English SRT files from the timed script.
+3. Gemini records Emma and Lucas together. Local Whisper finds word times and
+   the producer lines them up with the original text. Offline mode synthesizes
+   each line separately with Piper. The producer exports French and English
+   SRT files. Word times and animated mouth movements are approximate.
 4. The editor animates Emma and Lucas, chooses cards from a small illustration
    library, and renders a 1920×1080, 30 fps H.264/AAC MP4. The countdown gives
    viewers time to answer before the reveal. It collects no viewer input.
 5. The producer decodes the file and checks duration and frame count. **Preview ready**
    indicates a technical pass. Review accuracy, naturalness and usage rights
-   before publication. This workflow has no YouTube upload or Google API calls.
+   before publication. This workflow does not upload to YouTube.
 
 Files are stored in `assets/episodes/<id>/` (draft, review, script, timeline,
 subtitles and job status), `assets/audio/episodes/<id>.wav` (concatenated takes)
@@ -154,16 +156,39 @@ to enqueue a topic from a sheet or other source.
 POST http://lesson-producer:8092/jobs
 Content-Type: application/json
 
-{"topic":"Asking for directions","level":"A1","minutes":1}
+{"topic":"Asking for directions","level":"A1","minutes":1,"provider":"gemini"}
 ```
 
 From the host use `http://localhost:8092/jobs`. A successful submission returns HTTP
 202 with the ID. GET the same URL to list jobs. Levels are A1, A2, B1 and B2.
-Length is an integer from 1 to 20. Longer jobs use more CPU time. The script
-model, voices and editor run locally after the initial downloads. Keep the
+Length is an integer from 1 to 20. The API defaults to `provider: "local"` for
+backward compatibility. The studio explicitly sends your selection. Keep the
 producer and editor bound to loopback.
 
-### Future Google AI Studio narration
+### Gemini and Google Sheets
+
+The [manual Sheets entry](http://localhost:5678/workflow/FrenchGemSheets1)
+uses the original sheet and reads the first row with `status` set to `pending`.
+It queues one Gemini episode with the row's `topic`, optional `level` and
+optional `minutes` (defaults A1 and 1). It leaves the sheet unchanged.
+Running it again with the same pending row creates another episode and can
+incur new charges. The original single-voice workflow remains separate.
+
+The [published worker](http://localhost:5678/workflow/FrenchTopicsAuto1) checks
+the account's model list for each new Gemini episode. It prefers the original
+Gemini 2.5 Pro and Flash Preview TTS model IDs when listed. Other supported
+models are listed in `tools/producer/gemini.py`. All three Google HTTP nodes
+use n8n's Gemini credential. Each chapter normally takes two text generations
+(draft and review) and one recording. The voice mapping is Emma / Zephyr and
+Lucas / Puck. Full chapter recordings live in the episode folder as
+`speech-01.wav`, `speech-02.wav`, and so on. The animation uses the actual
+audio length and keeps the spoken order, with added time for practice and quizzes.
+
+If a remote call times out, verify quota usage before retrying. A missing
+response stops the job after six minutes to prevent automatic repeat charges.
+Retrying the alignment stage reuses saved audio. Check that local Whisper
+is ready if this stage stops. A mismatch between the script and recording
+can also stop the alignment.
 
 For a reviewed episode, **Voice script** downloads the French lines with
 Emma and Lucas labels in recording order. GET
@@ -171,28 +196,22 @@ Emma and Lucas labels in recording order. GET
 plan as JSON. Each item includes the scene index, host, French text and a
 slow-practice flag. These exports contain no voices, keys or English cues.
 
-The voice adapter in `tools/producer/narration.py` takes the host name, French
-text and slow-practice flag. Its result contains mono 24 kHz floating-point
-audio, word start times and mouth poses relative to that recording. The
-producer uses the actual recording length to recalculate scenes, subtitle
-times and audio offsets. A future Google adapter must retrieve the new
-recordings, normalize and align them and provide these timing cues. Configure
-separate Emma and Lucas voices and keep the API key in a credential or
-service secret. Only the local Piper adapter is implemented today.
-
 ### Restore the topic workflow on a new installation
 
-Run setup from the project root before starting the model. It downloads
-and verifies the script model and both preview voices. The generated assets
-directories must be writable by the Compose editor and producer user. The
-last three commands are for a fresh n8n instance with the owner already set up.
-Alternatively import `workflows/topic-to-video.json` once and publish it in the UI.
+Run `sh tools/producer/setup.sh` and `docker compose up -d --build` from the project
+root. The episode, audio and video directories must be writable by the Compose
+user. Import `workflows/topic-to-video.json`, select your Gemini credential
+in all three Google nodes, then publish. The template contains a placeholder
+credential reference.
+
+For a local SQLite installation with the original single-host workflow, the
+following alternative restores the credential references and Sheets entry.
+Use it once for installation. Importing replaces the two matching workflow IDs.
+The binding script reads only the relevant node references and sheet settings.
+Replace the source ID if the original workflow has a different ID.
 
 ```sh
-sh tools/producer/setup.sh
-docker compose up -d --build
-docker cp workflows/topic-to-video.json n8n:/tmp/topic-to-video.json
-docker exec n8n n8n import:workflow --input=/tmp/topic-to-video.json
+python3 tools/producer/bind_workflows.py 4eUohNNeSCi18Kk1 | docker exec -i n8n sh -c 'umask 077; cat > /tmp/emma-lucas.json && n8n import:workflow --input=/tmp/emma-lucas.json'
 docker exec n8n n8n publish:workflow --id=FrenchTopicsAuto1
 ```
 
