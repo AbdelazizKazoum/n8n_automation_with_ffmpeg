@@ -48,10 +48,10 @@ def clip(scene, fade_in=True, fade_out=True):
     pcm = np.zeros(n * SPF, dtype=np.float32)
     if "audio" in scene:
         name = scene["audio"]
-        if not re.fullmatch(r'[\w -]+\.wav', name):
+        if not re.fullmatch(r'(?:episodes/)?[\w -]+\.wav', name):
             raise ValueError("Expected a WAV filename")
         source = Path("/audio") / name
-        if source.is_symlink():
+        if source.is_symlink() or source.parent.is_symlink():
             raise ValueError("Symlinks are unsupported")
         with wave.open(str(source)) as src:
             if src.getparams()[:3] != (1, 2, RATE):
@@ -85,6 +85,7 @@ def continuous(left, right):
 
 def render(lesson, work):
     draw_frame = studio_frame if lesson.get("design") == "paris" else classic_frame
+    cafe = lesson.get("design") == "cafe"
     parts = []
     total = 0
     with wave.open(str(work / "track.wav"), "wb") as track:
@@ -97,11 +98,14 @@ def render(lesson, work):
             track.writeframes(np.clip(samples, -32767, 32767).astype("<i2").tobytes())
             rms = np.sqrt(np.mean(samples.reshape(-1, SPF) ** 2, axis=1))
             levels = np.clip(rms / max(300, np.percentile(rms, 95)), 0, 1)
-            if draw_frame is studio_frame:
+            if cafe or draw_frame is studio_frame:
                 # Short smoothing window for a less jittery speaking pose.
                 levels = np.convolve(np.pad(levels, 1), [.22,.56,.22], mode="valid")
             parts.append((scene, levels))
             total += len(levels)
+    if cafe:
+        from studio.encode import encode
+        return encode(work, parts, total, FPS), total/FPS
     movie = work / "lesson.mp4"
     command = [
         "ffmpeg", "-nostdin", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",

@@ -70,3 +70,47 @@ curl --fail -H 'Content-Type: application/json' -d '{"lesson":"paris-a1"}' http:
 docker compose exec -T video-editor-service python3 -m studio.proof
 docker compose exec -T video-editor-service python3 - paris-a1 < video-editor-service/tests/check_demo.py
 ```
+
+## Café de la Gare • A1
+
+[Play the café episode](http://localhost:8091/watch/cafe-a1). Its local output is
+`assets/videos/cafe-a1.mp4`. The scene sheet is `assets/videos/cafe-a1-preview.jpg`.
+The editor accepts the same JSON request as the earlier demos with the lesson
+ID `cafe-a1`. Existing workflows continue to select their original lessons.
+
+The dialogue in `tools/cafe/dialogue.json` is an original French practice script.
+Each spoken row supplies the speaker, shot, French text and English gloss. The
+special rows specify title cards, repeat pauses and quiz cards with zero-based
+answers. The café demo uses local French Piper voices for both hosts. It makes
+no Gemini calls. The source models are
+[SIWIS medium](https://huggingface.co/rhasspy/piper-voices/blob/main/fr/fr_FR/siwis/medium/MODEL_CARD)
+and [Tom medium](https://huggingface.co/rhasspy/piper-voices/blob/main/fr/fr_FR/tom/medium/MODEL_CARD).
+This is a private preview. Check voice permissions and attribution before publishing.
+
+### Reproduce the demo
+
+The WAV lives under ignored assets. On a new checkout use a separate Python 3.12
+environment to restore it. The first two commands below install packages and fetch
+models. The remaining steps are local. Synthesis replaces the café WAV and timing
+JSON. Keep both together because regenerated speech can vary in length.
+
+```sh
+python3 -m pip install -r tools/cafe/requirements.txt
+python3 tools/cafe/fetch_voices.py /tmp/cafe-voices
+python3 tools/cafe/synthesize.py /tmp/cafe-voices
+docker compose up -d --build video-editor-service
+curl --fail --retry 8 --retry-connrefused -H 'Content-Type: application/json' -d '{"lesson":"cafe-a1"}' http://localhost:8091/render
+docker compose exec -T video-editor-service python3 - < video-editor-service/tests/check_cafe.py
+```
+
+Move the old MP4 aside before re-rendering a revised script. For partial voice
+retakes, keep a copy of the previous WAV and JSON under one base name outside
+the output folders. Pass that base path without extension as the second argument
+to `synthesize.py`. Matching lines retain their earlier recordings.
+
+The synthesizer derives word starts and mouth poses from phoneme durations.
+The café renderer uses these cues, timed reactions, separate studio and counter
+sets, split-screen camera moves and progressive sentence cards. It renders three
+groups in parallel, then joins the pictures with a single continuous audio track.
+The café test validates speech alignment, quiz colors, frame timing, playback and
+practice pauses, and generates the scene sheet directly from the video.

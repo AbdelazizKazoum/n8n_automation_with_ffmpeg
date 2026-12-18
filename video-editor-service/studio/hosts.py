@@ -80,8 +80,8 @@ CANS = '''
 </g>'''
 
 
-@lru_cache(2)
-def portrait(lucas):
+@lru_cache(4)
+def portrait(lucas, headphones=True):
     svg = '' if lucas else EMMA_HAIR
     svg += '''
     <path d="M137 247 Q113 121 222 73 Q357 47 386 170 Q403 209 385 253 Q395 304 368 339 Q330 410 291 399 Q180 381 144 291Z" fill="url(#face)"/>
@@ -98,7 +98,14 @@ def portrait(lucas):
         ''' + EMMA_FRINGE
     else:
         svg += LUCAS_HAIR
-    svg += CANS
+    if headphones:
+        svg += CANS
+    else:
+        svg += """<path d="M161 217Q120 191 119 244 Q123 302 165 298" fill="url(#face)"/>
+        <path d="M136 266Q122 219 151 234L154 259L145 271" fill="none" stroke="#9a503d" stroke-width="5"/>"""
+        if not lucas:
+            svg += """<path d="M125 110Q96 155 111 222Q63 203 106 131" fill="#512731"/>
+            <path d="M157 293v16" stroke="#f8cb79" stroke-width="6"/>"""
     if not lucas:
         svg += '<ellipse cx="160" cy="320" rx="14" ry="23" fill="none" stroke="url(#copper)" stroke-width="6"/>'
     return layer(470,579,svg,palette(lucas))
@@ -152,8 +159,8 @@ def lips(lucas, opening, rounded):
     return layer(110,66,svg+'</g>',origin=(237,307))
 
 
-@lru_cache(2)
-def arm(lucas):
+@lru_cache(4)
+def arm(lucas, point=False):
     # The elbow is the pivot of the movable forearm, at (95, 213).
     detail = "#934737" if lucas else "#d27859"
     cuff = "#196368" if lucas else "#ed6153"
@@ -165,6 +172,9 @@ def arm(lucas):
     <path d="M68 146Q141 121 264 146" fill="none" stroke="{cuff}" stroke-width="9"/>
     <path d="M251 137Q267 184 245 233L292 228Q316 180 292 137Z" fill="{cuff}"/>
     <path d="M287 141Q306 180 286 224" fill="none" stroke="#ffd3a5" opacity=".53" stroke-width="4"/>'''
+    if point:
+        svg = '''<path d="M240 158L320 149Q340 123 365 124L428 88Q448 85 443 103L390 144Q423 145 418 164Q432 173 418 186Q417 210 401 211Q389 229 358 210L296 209L239 198Z" fill="url(#face)"/>
+        <path d="M390 144L369 152Q353 173 383 166L416 162 M380 168Q368 185 387 186H415M386 187Q379 205 405 207" fill="none" stroke="#b46350" stroke-width="3"/>''' + svg[svg.index('<path d="M31 164'):]
     if not lucas:
         svg += '<circle cx="274" cy="203" r="9" fill="url(#copper)"/>'
     return layer(490,287,svg,palette(lucas))
