@@ -82,7 +82,9 @@ class Tests(unittest.TestCase):
                 main.submit(main.Topic(topic="    "))
             with self.assertRaises(ValidationError):
                 main.Topic(topic="Paris",level="C2")
-            episode = main.submit(main.Topic(topic="Une visite"))["id"]
+            submitted = main.submit(main.Topic(topic="Une visite"))
+            self.assertEqual(submitted["pace"],"natural")
+            episode = submitted["id"]
             with self.assertRaises(HTTPException):
                 main.retry(episode)
             with self.assertRaises(HTTPException):

@@ -6,7 +6,7 @@ from urllib.request import Request, urlopen
 import wave
 import numpy as np
 
-from narration import RATE, Take
+from narration import FRAME, RATE, Take
 from gemini import lines, chapter_path
 from planning import save
 
@@ -24,7 +24,7 @@ def letters(s):
     return "".join(c for c in unicodedata.normalize("NFKD",s.casefold()) if c.isalnum())
 
 
-def split(turns,pcm,words):
+def split(turns,pcm,words,*,align_frames=False):
     wanted=""
     indices=[]
     for turn in turns:
@@ -66,7 +66,12 @@ def split(turns,pcm,words):
                 raise ValueError(f"Missing audio between lines {i} and {i+1}")
             candidates=np.arange(lo,hi)
             cost=quiet[lo:hi]+.00032*abs(candidates-center)
-            cuts.append(int(candidates[cost.argmin()])*hop)
+            cut=int(candidates[cost.argmin()])*hop
+            # Snap the visual handoff to a frame boundary so the WAV stays
+            # continuous, without adding silence at every speaker change.
+            if align_frames:
+                cut=round(cut/FRAME)*FRAME
+            cuts.append(cut)
     cuts.append(len(pcm))
     for group,left,right in zip(indices,cuts,cuts[1:]):
         span=pcm[left:right]
@@ -98,7 +103,7 @@ class Gemini:
                 pcm=np.frombuffer(src.readframes(src.getnframes()),"<i2").astype(np.float32)/32768
             words=json.loads(cache.read_text()) if cache.exists() else transcript(path)
             turns=lines(folder,num)
-            takes=list(split(turns,pcm,words))
+            takes=list(split(turns,pcm,words,align_frames=job.get("pace","natural")=="natural"))
             if not cache.exists():
                 save(cache,words)
             yield from zip(turns,takes)

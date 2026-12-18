@@ -34,7 +34,7 @@ stages=("script","review","voice","render","check","ready")
 class Topic(BaseModel):
     topic:str=Field(min_length=3,max_length=160)
     level:Literal["A1","A2","B1","B2"]="A1"
-    pace:Literal["slow","extra_slow","natural"]="slow"
+    pace:Literal["natural","slow","extra_slow"]="natural"
     format:Literal["podcast","lesson"]="podcast"
     provider:Literal["local","gemini"]="local"
     minutes:int=Field(default=2,ge=1,le=20)

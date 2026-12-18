@@ -15,7 +15,10 @@ def word_count(text):
 
 def direction(pace):
     if pace not in PROFILES:
-        return "Use an easy, conversational pace."
+        return ("Speak at a normal, unhurried French podcast pace. Listen to each other and pick up "
+                "the other speaker’s thought. Let short reactions come quickly and let a new idea "
+                "breathe. Keep everyday French phrasing and connected speech. Vary the rhythm "
+                "with the meaning, without a fixed beat or an announcer voice.")
     target=PROFILES[pace][0]
     return (f"Speak slowly in French for language learners, about {target} words per minute. "
             "Keep French rhythm, liaisons and natural pitch. Let short thought groups breathe. "

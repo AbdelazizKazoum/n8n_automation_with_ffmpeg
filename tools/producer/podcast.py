@@ -23,8 +23,8 @@ Work the expression into the story before explaining it. Let the other host try 
 in the same story so that the language moment feels like part of the conversation.
 Avoid generic advice, fake statistics, claims of expertise, stock praise and lectures.
 Match the requested CEFR level. Write idiomatic spoken French in fr, a short natural
-English translation in en. Spell out numbers. Alternate short reactions of two to four words with complete
-thoughts of six to ten words. Keep turns below 80 characters in French and 90 in English. No speaker labels, directions, sound
+English translation in en. Spell out numbers. Let the exchange set the length of each reply. A quick reaction can be a word or two.
+Give a longer thought enough space to sound spontaneous. Keep turns below 80 characters in French and 90 in English. No speaker labels, directions, sound
 effects, laugh tags or markdown. Do not write greetings, names of the channel, requests
 for comments or goodbyes. The producer supplies those exactly once at the right time.
 Keep each title short (under 34 characters), EnglishTitle is its translation.
@@ -98,6 +98,11 @@ def writing_request(job,folder,num,previous,review):
         words="four to five" if job["pace"]=="extra_slow" else "five to seven"
         directions.append(f"Write for slow listening. Average {words} French words per turn. "
                           "One idea at a time, with punctuation for breathing. Preserve idiomatic French.")
+    else:
+        directions.append("Write as two longtime co-hosts talking to each other in everyday French. "
+                          "Let a reply pick up a phrase, finish a thought or gently disagree. "
+                          "Keep vocabulary explanations in the flow of the story. Avoid a scripted "
+                          "question-and-answer pattern or a classroom reading cadence.")
     if "intro" in fields:
         directions.append("""After the hosts introduce themselves, Emma opens with 'Aujourd’hui, on parle de …'
 or another clear introduction to this exact topic. Lucas admits something specific and

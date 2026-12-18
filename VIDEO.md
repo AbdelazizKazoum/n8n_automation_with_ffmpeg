@@ -119,7 +119,7 @@ practice pauses, and generates the scene sheet directly from the video.
 
 Open the [episode studio](http://localhost:8092/), enter a topic in English or French,
 choose a level, target length and speaking pace, and select **Create episode**.
-The defaults are Podcast, A1, two minutes, Slow and Google Gemini. Google receives the topic and script
+The defaults are Podcast, A1, two minutes, Natural and Google Gemini. Google receives the topic and script
 and may bill your account. Choose **Offline** to run Qwen and Piper locally. Try one minute first. Leave Docker running. The page can be closed
 after submission. It shows the current stage, errors, downloads and playback links.
 
@@ -149,15 +149,17 @@ producer instance per queue.
 
 ### Speaking pace
 
-- **Slow** is the default for new studio, API and Sheets jobs. Gemini receives
-  a target of about 115 words per minute with breathing room between ideas.
+- **Natural** is the default for new studio, API and Sheets jobs. Gemini is
+  directed to perform the conversation at a normal podcast pace, with connected
+  French speech and reactions that follow the meaning. The producer preserves
+  the recording's speed and the gaps between speakers. Speaker changes are
+  matched to nearby video frames without inserting silence between turns.
+  Each recording part may have less than one frame of padding at the end.
+- **Slow** targets about 115 words per minute and allows extra listening time.
 - **Extra slow** targets about 95 words per minute and leaves longer pauses.
-- **Natural** keeps the original recording speed and pauses.
 
-These are approximate targets. The producer measures individual turns after
-alignment. When needed, it uses FFmpeg's pitch-preserving tempo filter on
-fast lines and adds time for questions and examples. It limits the slowdown
-to keep short reactions lively. It never accelerates a slow recording.
+Only the two slower settings use FFmpeg's tempo filter on fast lines and
+extend pauses after questions and examples. The targets are approximate.
 Word cues, mouth movements, audio offsets and both subtitle tracks follow the
 processed audio. The studio reports words per minute including pauses between
 turns and excluding non-spoken scenes. A slower pace can extend the video.
@@ -201,7 +203,7 @@ to enqueue a topic from a sheet or other source.
 POST http://lesson-producer:8092/jobs
 Content-Type: application/json
 
-{"topic":"Why we put things off until tomorrow","level":"A2","minutes":1,"provider":"gemini","format":"podcast","pace":"slow"}
+{"topic":"Why we put things off until tomorrow","level":"A2","minutes":1,"provider":"gemini","format":"podcast","pace":"natural"}
 ```
 
 From the host use `http://localhost:8092/jobs`. A successful submission returns HTTP

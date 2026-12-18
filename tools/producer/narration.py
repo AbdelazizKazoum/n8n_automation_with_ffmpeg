@@ -81,7 +81,7 @@ def narrate(job, folder, provider: Narrator, audio_root=Path("/audio/episodes"))
                     raise ValueError(f"Invalid speech timing for {host}")
                 scene.update(audio="episodes/"+wav.name, start=out.getnframes()/RATE,
                              duration=length,beats=take.beats,mouth=take.mouth)
-                out.writeframes((np.clip(audio,-1,1)*32767).astype("<i2").tobytes())
+                out.writeframes(np.clip(np.rint(audio*32768),-32768,32767).astype("<i2").tobytes())
                 for lang,entries in subs.items():
                     entries.append(f"{len(entries)+1}\n{timestamp(now)} --> {timestamp(now+length)}\n{scene[lang]}\n\n")
             now+=round(scene["duration"]*30)/30

@@ -8,6 +8,7 @@ import wave
 import numpy as np
 
 from gemini import speech_body
+from alignment import Gemini
 from narration import Take, RATE, narrate
 from pacing import paced, word_count
 
@@ -20,6 +21,35 @@ def tone():
 
 
 class Tests(unittest.TestCase):
+    def test_natural_is_default_for_both_models(self):
+        turns=[dict(host=h,french=FR,slow=False) for h in ("Emma","Lucas")]
+        for model in ("gemini-2.5-flash-preview-tts","gemini-3.8-flash-tts"):
+            body=json.dumps(speech_body(model,turns))
+            self.assertIn("normal, unhurried French podcast pace",body)
+            self.assertNotIn("words per minute",body)
+            self.assertNotIn("Speak slowly",body)
+
+    def test_natural_audio_preserves_every_sample(self):
+        with TemporaryDirectory() as temp:
+            root=Path(temp)
+            job=dict(id="ep-0123456789ab",pace="natural",minutes=1)
+            turns=["Tu as vu la fin ?", "Non, je regardais ailleurs.", "Ah bon ?"]
+            script=dict(format="podcast",scenes=[dict(type="listen",part=1,role="story",
+                speaker=i%2,fr=text,en="Test") for i,text in enumerate(turns)])
+            (root/"script.json").write_text(json.dumps(script))
+            words=[dict(start=i*1.11+.05,end=i*1.11+.95,word=t) for i,t in enumerate(turns)]
+            (root/"speech-01.words.json").write_text(json.dumps(words))
+            raw=np.random.default_rng(1).integers(-32768,32768,size=RATE*3+7351,dtype="<i2")
+            with wave.open(str(root/"speech-01.wav"),"wb") as w:
+                w.setparams((1,2,RATE,0,"NONE",""))
+                w.writeframes(raw.tobytes())
+            narrate(job,root,Gemini(job,root),root)
+            with wave.open(str(root/(job["id"]+".wav"))) as w:
+                audio=np.frombuffer(w.readframes(w.getnframes()),"<i2")
+            np.testing.assert_array_equal(audio[:len(raw)],raw)
+            self.assertLess(len(audio)-len(raw),RATE//30)
+            self.assertFalse(audio[len(raw):].any())
+
     def test_slow_without_pitch_shift(self):
         original=tone()
         scene=dict(fr=FR,role="question")

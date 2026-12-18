@@ -50,7 +50,7 @@ def lines(folder,num):
     return recording_plan({"scenes":groups[num-1]})
 
 
-def speech_body(model,turns,pace="slow"):
+def speech_body(model,turns,pace="natural"):
     delivery=direction(pace)
     if model.startswith("gemini-3.8-"):
         content=[]
@@ -70,7 +70,7 @@ def speech_body(model,turns,pace="slow"):
            else "Act like co-hosts who know each other well. Emma sounds curious and warm. "
                 "Lucas sounds relaxed and gently amused. Respond to each other with subtle changes "
                 "of tone. Give the joke a beat, the definition space, and the sign-off a genuine smile. ")
-    text=("Read the transcript in natural standard French as a warm teaching podcast. "
+    text=("Perform this French podcast conversation as two friends recording together in the same room. "
           "Emma is a woman and Lucas is a man. "+delivery+" "+style+"Read every line exactly once, "
           "without the names, stage directions or additional words.\n\n"+
           "\n".join(t["host"]+": "+t["french"] for t in turns))
