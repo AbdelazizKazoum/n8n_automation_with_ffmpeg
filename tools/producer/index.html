@@ -64,6 +64,7 @@ a.watch{background:#192338;color:#fff4dc}progress{width:100%;accent-color:#16766
 </details>
 <small>Automatic rotates six looks between episodes. Previews run locally and use no Gemini quota.</small>
 </fieldset>
+<p id="longForm" hidden>Long-form podcast · Includes a story preview, illustrated anecdotes, a listening challenge and a vocabulary quiz. Recording starts after script review.</p>
 <p id="notice">Gemini sends your topic and French script to Google through n8n. Each target minute requests a draft, a review and one recording. Podcasts of three minutes or more also request an outline. Google quota or charges may apply.</p>
 <button type="submit">Create episode</button><div id="error" role="alert"></div>
 </form>
@@ -113,6 +114,7 @@ function estimate(){
  const notice=document.querySelector("#notice"),minutes=Number(form.elements.minutes.value);
  notice.hidden=form.elements.provider.value!=="gemini";
  const plan=form.elements.format.value==="podcast" && minutes>=3;
+ document.querySelector("#longForm").hidden=!plan||minutes<5;
  const calls=minutes*3+Number(plan);
  notice.textContent="Google receives your topic and script. Expect "+calls+" Gemini generation requests"+
    (plan?" including an episode outline":"")+" for this length. Quota or charges may apply.";

@@ -50,8 +50,19 @@ def lines(folder,num):
     return recording_plan({"scenes":groups[num-1]})
 
 
-def speech_body(model,turns,pace="natural"):
+def speech_body(model,turns,pace="natural",performance=""):
     delivery=direction(pace)
+    if performance:
+        delivery+=" "+performance
+        # Consecutive subtitle lines form one spoken turn. Preserve the individual
+        # scene boundaries for word alignment and the bilingual captions.
+        grouped=[]
+        for turn in turns:
+            if grouped and grouped[-1]["host"]==turn["host"]:
+                grouped[-1]["french"]+=" "+turn["french"]
+            else:
+                grouped.append(turn.copy())
+        turns=grouped
     if model.startswith("gemini-3.8-"):
         content=[]
         for t in turns:
@@ -85,7 +96,19 @@ def request_for(job,folder):
     stage=job["stage"]
     num=next(i for i in range(1,job["minutes"]+1) if not chapter_path(folder,stage,i).exists())
     if stage=="voice":
-        body=speech_body(job["tts"],lines(folder,num),job.get("pace","natural"))
+        performance=""
+        if job.get("format")=="podcast" and job["minutes"]>=5:
+            performance=("Keep consistent voices and microphone distance throughout. Emma's humor is dry and "
+                         "warm, Lucas improvises with quiet amusement. Let a longer memory flow like a single "
+                         "thought. Breathe at changes of idea. React to surprising details before replying. "
+                         "Use subtle shifts in pitch and energy without speaking over one another. ")
+            if num>1:
+                performance+="Pick up mid-conversation, with no introduction. "
+            if num<job["minutes"]:
+                performance+="Leave the final line open, with no sign-off."
+            else:
+                performance+="Let the resolution land, then thank the listeners warmly."
+        body=speech_body(job["tts"],lines(folder,num),job.get("pace","natural"),performance)
         action="interactions" if "input" in body else "speech"
         return dict(action=action,model=job["tts"],chapter=num,body=body)
     if job.get("format")=="podcast":
@@ -173,7 +196,13 @@ def accept(job,folder,request,result):
     chapters=read_chapters(folder,stage,num-1)
     known={norm(t["fr"]) for c in chapters for t in c["lines"] if len(t["fr"])>28}
     show=job.get("format")=="podcast"
-    chapter=podcast.validate_part(data,chapters,num,job["minutes"]) if show else validate(data,known)
+    try:
+        chapter=podcast.validate_part(data,chapters,num,job["minutes"]) if show else validate(data,known)
+    except (KeyError,TypeError,ValueError):
+        # Preserve just the generated text for local inspection or repair. Never
+        # cache response metadata, URLs or tokens, or mark this part complete.
+        save(folder/f"rejected-{stage}-{num:02}.json",data)
+        raise
     chapters.append(chapter)
     if num==job["minutes"]:
         (podcast.compile_show if show else compile_script)(job,folder,chapters)

@@ -93,7 +93,7 @@ def clip(scene, fade_in=True, fade_out=True):
         if fade_out:
             pcm[-len(fade):] *= fade[::-1]
     # A short, soft two-note cue distinguishes practice and answer reveals.
-    if scene["type"] in ("practice", "quiz", "intro"):
+    if scene["type"] in ("practice", "quiz", "intro", "recall"):
         start = round(scene.get("reveal", 0) * RATE)
         for i, hz in enumerate([523.25, 784]):
             t = np.arange(int(.38 * RATE)) / RATE
@@ -133,6 +133,20 @@ def render(lesson, work):
             total += len(levels)
     if animated:
         from studio.encode import encode
+        # Keep camera motion and illustration time continuous across caption changes.
+        start=0
+        while start<len(parts):
+            scene=parts[start][0]
+            stop=start+1
+            if scene.get("shot") in ("illustrated","portrait","medium"):
+                while stop<len(parts) and parts[stop][0].get("shot")==scene["shot"]:
+                    stop+=1
+                duration=sum(len(levels) for _,levels in parts[start:stop])/FPS
+                offset=0
+                for segment,levels in parts[start:stop]:
+                    segment.update(camera_offset=offset,camera_duration=duration)
+                    offset+=len(levels)/FPS
+            start=stop
         return encode(work, parts, total, FPS), total/FPS
     movie = work / "lesson.mp4"
     command = [

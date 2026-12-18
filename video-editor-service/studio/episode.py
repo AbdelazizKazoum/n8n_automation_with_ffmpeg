@@ -6,6 +6,7 @@ from PIL import Image, ImageDraw
 from art import font, label
 from .decor import background, foreground
 from .podcast import chapter_card, flashcard
+from .story import illustrate, recall
 from .patisserie import terrace, serving, air, prop, steam
 from .performance import act
 from .sets import set_image
@@ -148,12 +149,16 @@ def still(scene,t,now):
 
 def render_frame(scene,t,now,level,fraction):
     kind=scene["type"]
-    if kind not in ("listen","quiz"):
+    if kind=="recall":
+        im=recall(scene,t)
+    elif kind not in ("listen","quiz"):
         im=still(scene,t,now)
     else:
         quiz=kind=="quiz"
         shot=scene.get("shot")
-        focus=scene.get("speaker",scene.get("answer",0)%2) if shot not in ("studio","cafe") else None
+        camera_t=t+scene.get("camera_offset",0)
+        progress=camera_t/scene.get("camera_duration",scene["duration"])
+        focus=scene.get("speaker",scene.get("answer",0)%2) if shot not in ("studio","cafe","medium","portrait") else None
         outdoors=shot!="studio" and not scene.get("podcast")
         visuals=scene.get("visuals")
         if visuals:
@@ -172,11 +177,18 @@ def render_frame(scene,t,now,level,fraction):
         im=Image.new("RGB",(1920,1080),INK)
         d=ImageDraw.Draw(im)
         idx=sum(b<=t for b in scene.get("beats",[]))-1
-        if focus is None:
+        if shot in ("medium","portrait"):
+            # Push closer on the two friends, keeping their eyes and gestures visible.
+            zoom=1.105+.045*(1-sin(pi/2+pi*progress))
+            center=960 if shot=="medium" else 960+70*(scene["speaker"]*2-1)
+            half=960/zoom
+            im.paste(stage.resize((1920,794),Image.Resampling.BILINEAR,
+                     box=(center-half,0,center+half,794/zoom)))
+        elif focus is None:
             im.paste(stage)
         else:
             # Slow push in as the host introduces a new word.
-            k=(1-sin(pi/2+pi*t/scene["duration"]))/2
+            k=(1-sin(pi/2+pi*progress))/2
             width=854-50*k
             x=(1480 if focus else 440)-width/2
             y=9+15*k
@@ -184,6 +196,8 @@ def render_frame(scene,t,now,level,fraction):
                                   box=(x,y,x+width,y+width*794/960)),(960*focus,0))
             if quiz:
                 board=question(scene,t)
+            elif shot=="illustrated":
+                board=illustrate(scene,camera_t)
             elif scene.get("podcast"):
                 board=flashcard(scene,t)
             else:

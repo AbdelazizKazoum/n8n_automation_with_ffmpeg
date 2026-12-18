@@ -72,8 +72,8 @@ def act(im, right, scene, t, now, volume, cafe, close):
     lift = 8 if (query or surprised) and pulse>.56 else 4 if reaction>.3 else 0
     gaze = 0 if close or pleased or phase%9<1 else 6
     if scene.get("podcast") and scene["type"]=="listen":
-        audience=role in ("welcome","topic","invite","question","subscribe","thanks","goodbye")
-        amused=role in ("hook","banter","callback")
+        audience=role in ("welcome","topic","invite","question","recall","answer","subscribe","thanks","goodbye")
+        amused=role in ("teaser","hook","banter","callback")
         gaze=0 if close or audience and active else 9
         if not active:
             # Respond to emphasis in the incoming line and lean toward the next turn.
@@ -107,5 +107,7 @@ def act(im, right, scene, t, now, volume, cafe, close):
     place(im,face,x,y+round(5*reaction+2*volume*active),right)
     point = active and (query or scene.get("shot") in ("phrase","build"))
     turn = sin(pi*min(1,t/scene["duration"]))**2
+    if role=="memory":
+        turn=sin(pi*(t+scene.get("camera_offset",0))/scene.get("camera_duration",scene["duration"]))**2
     angle = (21 if point else 14 if active else 3)*turn + 4*reaction
     place(im,hand(right,point,round(angle),color,style.get("watch",False)),x-57,410,right)
