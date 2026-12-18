@@ -13,7 +13,8 @@ import numpy as np
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, constr
 from fastapi.responses import FileResponse
-from art import draw_frame
+from art import draw_frame as classic_frame
+from studio.renderer import draw_frame as studio_frame
 
 app = FastAPI()
 lock = threading.Lock()
@@ -83,6 +84,7 @@ def continuous(left, right):
 
 
 def render(lesson, work):
+    draw_frame = studio_frame if lesson.get("design") == "paris" else classic_frame
     parts = []
     total = 0
     with wave.open(str(work / "track.wav"), "wb") as track:
@@ -95,6 +97,9 @@ def render(lesson, work):
             track.writeframes(np.clip(samples, -32767, 32767).astype("<i2").tobytes())
             rms = np.sqrt(np.mean(samples.reshape(-1, SPF) ** 2, axis=1))
             levels = np.clip(rms / max(300, np.percentile(rms, 95)), 0, 1)
+            if draw_frame is studio_frame:
+                # Short smoothing window for a less jittery speaking pose.
+                levels = np.convolve(np.pad(levels, 1), [.22,.56,.22], mode="valid")
             parts.append((scene, levels))
             total += len(levels)
     movie = work / "lesson.mp4"
@@ -118,6 +123,25 @@ def render(lesson, work):
     return movie, total/FPS
 
 
+def read_lesson(source):
+    """Reuse an existing audio timeline for a different set of camera and teaching cues."""
+    lesson = json.loads(source.read_text())
+    if "timeline" in lesson:
+        name = lesson["timeline"]
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,60}", name):
+            raise ValueError("Invalid timeline name")
+        timeline = source.with_name(name + ".json")
+        if timeline.is_symlink():
+            raise ValueError("Timeline must be a regular file")
+        scenes = json.loads(timeline.read_text())["scenes"]
+        for index, cues in lesson.get("cues", {}).items():
+            if not 0 <= int(index) < len(scenes):
+                raise ValueError("Invalid scene index")
+            scenes[int(index)].update(cues)
+        lesson["scenes"] = scenes
+    return lesson
+
+
 @app.post("/render")
 def run(job: Request):
     source = Path("/lessons") / (job.lesson + ".json")
@@ -131,7 +155,7 @@ def run(job: Request):
         if target.exists():
             return {"status": "exists", "file": "/data/videos/" + target.name}
         with tempfile.TemporaryDirectory(dir="/videos", prefix=".lesson-") as tmp:
-            movie, duration = render(json.loads(source.read_text()), Path(tmp))
+            movie, duration = render(read_lesson(source), Path(tmp))
             target.hardlink_to(movie)
         return {"status": "created", "file": "/data/videos/" + target.name,
                 "duration": duration, "render_seconds": round(time.monotonic() - started, 2)}

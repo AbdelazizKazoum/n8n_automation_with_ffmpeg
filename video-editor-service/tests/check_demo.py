@@ -1,5 +1,6 @@
 """Smoke checks for the finished lesson. Run inside the editor via stdin."""
 import hashlib
+import sys
 import json
 from pathlib import Path
 import subprocess
@@ -8,12 +9,14 @@ import wave
 
 import numpy as np
 
-movie = Path("/videos/etre-a1.mp4")
+lesson = sys.argv[1] if len(sys.argv)>1 else "etre-a1"
+assert lesson in ("etre-a1", "paris-a1")
+movie = Path("/videos") / (lesson + ".mp4")
 base = "http://127.0.0.1:8000"
-with urllib.request.urlopen(base+"/watch/etre-a1") as stream:
+with urllib.request.urlopen(base+"/watch/"+lesson) as stream:
     assert stream.headers.get_content_type() == "video/mp4"
     assert hashlib.sha256(stream.read()).digest() == hashlib.sha256(movie.read_bytes()).digest()
-request = urllib.request.Request(base+"/render", data=b'{"lesson":"etre-a1"}',
+request = urllib.request.Request(base+"/render", data=json.dumps({"lesson":lesson}).encode(),
                                  headers={"Content-Type": "application/json"})
 assert json.load(urllib.request.urlopen(request))["status"] == "exists"
 streams = json.loads(subprocess.check_output([
@@ -43,6 +46,11 @@ assert np.max(np.abs(audio[33*24000:35*24000])) < .001
 frames = np.frombuffer(decode("-vf","fps=1,scale=480:270","-pix_fmt","rgb24","-f","rawvideo"),
                        dtype=np.uint8).reshape(-1,270,480,3)
 # The second option changes from cream to mint green after the countdown.
-assert frames[39,120,300,0] > 200 and frames[42,120,300,0] < 150
-assert frames[42,120,300,1] > 190
+x,y = (300,120) if lesson == "etre-a1" else (162,133)
+assert frames[39,y,x,0] > 200 and frames[42,y,x,0] < 150
+assert frames[42,y,x,1] > 190
+if lesson == "paris-a1":
+    # Verify the quiz host changes pose while the answer is on screen.
+    host = frames[41:44, 30:200, 270:450].astype(float)
+    assert np.mean(abs(host[0] - host[1])) > 1
 print("Practice silence, full decode and quiz reveal OK")

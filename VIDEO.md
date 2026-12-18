@@ -52,3 +52,21 @@ docker compose exec -T video-editor-service python3 preview.py
 The preview command writes a six-frame design sheet to `assets/videos/etre-a1-preview.jpg`. Playback and rendering are bound to loopback port 8091. Within Compose, n8n uses `http://video-editor-service:8000/render`. The editor runs as UID and GID 1000 by default. Set EDITOR_UID and EDITOR_GID to the owner of the videos directory if needed on a different machine. On a new n8n installation import `workflows/french-lesson.json` once for manual execution.
 
 Verify a completed demo with `docker compose exec -T video-editor-service python3 - < video-editor-service/tests/check_demo.py`. This checks the local playback endpoint, duplicate protection, media streams, audio alignment, practice pause and quiz answer reveal.
+
+## Paris studio preview
+
+[Watch Emma and Lucas](http://localhost:8091/watch/paris-a1) or open `assets/videos/paris-a1.mp4`. The six-frame design sheet is `assets/videos/paris-a1-preview.jpg`. Compare it with the [first demo](http://localhost:8091/watch/etre-a1) using the same audio edits and caption timings.
+
+The editor accepts `{"lesson":"paris-a1"}` at the same POST endpoint as the first demo. The original n8n demo workflow continues to request `etre-a1`. To use the new look in another lesson, set `design` to `paris` and provide `level`, `episode` and `scenes`. Alternatively, reference a local lesson with `timeline` and override individual scenes using the zero-based `cues` in `video-editor-service/lessons/paris-a1.json`.
+
+- A listening scene defaults to both hosts. Set `speaker` to 0 for Emma or 1 for Lucas. The highlighted word follows the caption timing. Mouth shapes use smoothed volume and a spelling cue for rounded vowels.
+- For a close-up, set `focus` to the host index and supply `heading`, `main`, `secondary` and `tip` for the teaching panel. Set `silent` to true to mark a silent final letter. Quiz and practice scenes use `focus` with the existing exercise fields.
+- Artwork lives in `video-editor-service/studio`. Edit the character layers in `hosts.py`, the set in `decor.py`, and the cameras and teaching panels in `renderer.py`. The container uses librsvg to prepare reusable layers, then composites poses locally.
+
+To reproduce the preview after building the service and restoring the two source WAVs, run the following commands.
+
+```sh
+curl --fail -H 'Content-Type: application/json' -d '{"lesson":"paris-a1"}' http://localhost:8091/render
+docker compose exec -T video-editor-service python3 -m studio.proof
+docker compose exec -T video-editor-service python3 - paris-a1 < video-editor-service/tests/check_demo.py
+```

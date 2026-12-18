@@ -1,0 +1,18 @@
+{
+  "design": "paris",
+  "timeline": "etre-a1",
+  "level": "A1",
+  "episode": "01",
+  "cues": {
+    "2": {"focus": 1, "heading": "Bienvenue", "main": "Lucas", "secondary": "Votre coanimateur", "tip": "Welcome to Speak French Easy"},
+    "4": {"focus": 0, "heading": "Première personne", "main": "je", "secondary": "I", "tip": "Singulier   /   Singular"},
+    "5": {"focus": 0, "heading": "Première personne", "main": "je suis", "secondary": "I am", "tip": "Être au présent"},
+    "6": {"focus": 0, "heading": "Prononciation", "main": "je suis", "secondary": "Listen to the ending", "tip": "Écoutez bien"},
+    "7": {"focus": 0, "heading": "Prononciation", "main": "suis", "silent": true, "secondary": "The final s is silent here.", "tip": "Je suis prêt."},
+    "10": {"focus": 1},
+    "11": {"focus": 0, "heading": "Deuxième personne", "main": "tu", "secondary": "you", "tip": "Singulier   /   Singular"},
+    "12": {"focus": 0, "heading": "Deuxième personne", "main": "tu es", "secondary": "you are", "tip": "Être au présent"},
+    "14": {"focus": 0},
+    "15": {"focus": 1}
+  }
+}
