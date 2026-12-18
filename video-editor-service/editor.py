@@ -31,12 +31,18 @@ def health():
     return {"ready": True, "rendering": lock.locked()}
 
 
+def lesson_path(lesson):
+    if re.fullmatch("ep-[0-9a-f]{12}",lesson):
+        return Path("/episodes") / lesson / "timeline.json"
+    return Path("/lessons") / (lesson + ".json")
+
+
 @app.get("/watch/{lesson}")
 def watch(lesson: str):
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,60}", lesson):
         raise HTTPException(404)
     path = Path("/videos") / (lesson + ".mp4")
-    if not (Path("/lessons") / (lesson + ".json")).is_file() or path.is_symlink() or not path.is_file():
+    if not lesson_path(lesson).is_file() or path.is_symlink() or not path.is_file():
         raise HTTPException(404, "Lesson has not been rendered")
     return FileResponse(path, media_type="video/mp4")
 
@@ -85,7 +91,7 @@ def continuous(left, right):
 
 def render(lesson, work):
     draw_frame = studio_frame if lesson.get("design") == "paris" else classic_frame
-    cafe = lesson.get("design") == "cafe"
+    animated = lesson.get("design") in ("cafe","podcast")
     parts = []
     total = 0
     with wave.open(str(work / "track.wav"), "wb") as track:
@@ -94,16 +100,18 @@ def render(lesson, work):
         for pos, scene in enumerate(scenes):
             before = scenes[pos-1] if pos else {}
             after = scenes[pos+1] if pos+1 < len(scenes) else {}
+            if lesson.get("design") == "podcast":
+                scene = dict(scene, podcast=True)
             samples = clip(scene, not continuous(before, scene), not continuous(scene, after))
             track.writeframes(np.clip(samples, -32767, 32767).astype("<i2").tobytes())
             rms = np.sqrt(np.mean(samples.reshape(-1, SPF) ** 2, axis=1))
             levels = np.clip(rms / max(300, np.percentile(rms, 95)), 0, 1)
-            if cafe or draw_frame is studio_frame:
+            if animated or draw_frame is studio_frame:
                 # Short smoothing window for a less jittery speaking pose.
                 levels = np.convolve(np.pad(levels, 1), [.22,.56,.22], mode="valid")
             parts.append((scene, levels))
             total += len(levels)
-    if cafe:
+    if animated:
         from studio.encode import encode
         return encode(work, parts, total, FPS), total/FPS
     movie = work / "lesson.mp4"
@@ -148,7 +156,7 @@ def read_lesson(source):
 
 @app.post("/render")
 def run(job: Request):
-    source = Path("/lessons") / (job.lesson + ".json")
+    source = lesson_path(job.lesson)
     if not source.is_file() or source.is_symlink():
         raise HTTPException(404, "Unknown lesson")
     if not lock.acquire(blocking=False):

@@ -38,11 +38,33 @@ services:
       - ./assets/audio:/audio:ro
       - ./assets/videos:/videos
       - ./video-editor-service/lessons:/lessons:ro
+      - ./assets/episodes:/episodes:ro
     healthcheck:
       test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 30s
       timeout: 5s
       retries: 3
+
+  lesson-model:
+    image: ghcr.io/ggml-org/llama.cpp@sha256:b5197d09c3a2c93bd2b8348b4e9c1080975213ed101f3af1b96276f27ab9a30b
+    restart: unless-stopped
+    volumes:
+      - ./assets/models:/models:ro
+    command: ["-m", "/models/qwen3-4b-instruct.gguf", "--host", "0.0.0.0", "--port", "8080", "-t", "6", "-c", "8192", "-np", "1", "--jinja"]
+
+  lesson-producer:
+    build:
+      context: ./tools
+      dockerfile: producer/Dockerfile
+    restart: unless-stopped
+    user: "${EDITOR_UID:-1000}:${EDITOR_GID:-1000}"
+    ports:
+      - "127.0.0.1:8092:8092"
+    volumes:
+      - ./assets/models/voices:/voices:ro
+      - ./assets/episodes:/episodes
+      - ./assets/audio/episodes:/audio/episodes
+      - ./assets/videos:/videos:ro
 
   whisper-service:
     build: ./whisper-service

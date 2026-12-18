@@ -114,3 +114,92 @@ sets, split-screen camera moves and progressive sentence cards. It renders three
 groups in parallel, then joins the pictures with a single continuous audio track.
 The café test validates speech alignment, quiz colors, frame timing, playback and
 practice pauses, and generates the scene sheet directly from the video.
+
+## Topic to animated French podcast
+
+Open the [episode studio](http://localhost:8092/), enter a topic in English or French,
+choose a level and a target length, and select **Create episode**. A1 and two minutes
+are the defaults. Try one minute first. Leave Docker running. The page can be closed
+after submission. It shows the current stage, errors, downloads and playback links.
+
+The [n8n workflow](http://localhost:5678/workflow/FrenchTopicsAuto1) checks the queue
+every 15 seconds. It starts one production stage at a time. An idle queue does
+no model inference. Unpublish the workflow to pause new stages. A running stage can
+finish. Use **Retry stage** on stopped jobs after resolving the error. Completed
+chapters are cached. A restart can repeat an interrupted stage. Run only one
+producer instance per queue.
+
+1. The local Qwen model drafts seven exchanges and three phrases per chapter.
+   Each target minute requests one chapter. Actual length depends on the speech.
+2. The same model reviews the script. The producer checks sentence lengths
+   and verifies that translations are present, phrases appear in the conversation
+   and quiz choices are distinct. It creates the teaching cards, practice pauses and answer key.
+3. Piper synthesizes each line separately. Word highlighting uses phoneme timing
+   where available and estimates some word boundaries. The producer exports
+   separate French and English SRT files from the timed script.
+4. The editor animates Emma and Lucas, chooses cards from a small illustration
+   library, and renders a 1920×1080, 30 fps H.264/AAC MP4. The countdown gives
+   viewers time to answer before the reveal. It collects no viewer input.
+5. The producer decodes the file and checks duration and frame count. **Preview ready**
+   indicates a technical pass. Review accuracy, naturalness and usage rights
+   before publication. This workflow has no YouTube upload or Google API calls.
+
+Files are stored in `assets/episodes/<id>/` (draft, review, script, timeline,
+subtitles and job status), `assets/audio/episodes/<id>.wav` (concatenated takes)
+and `assets/videos/<id>.mp4` (final video). Back up these ignored paths separately.
+Each submission creates a fresh ID. Use this HTTP request in another n8n workflow
+to enqueue a topic from a sheet or other source.
+
+```http
+POST http://lesson-producer:8092/jobs
+Content-Type: application/json
+
+{"topic":"Asking for directions","level":"A1","minutes":1}
+```
+
+From the host use `http://localhost:8092/jobs`. A successful submission returns HTTP
+202 with the ID. GET the same URL to list jobs. Levels are A1, A2, B1 and B2.
+Length is an integer from 1 to 20. Longer jobs use more CPU time. The script
+model, voices and editor run locally after the initial downloads. Keep the
+producer and editor bound to loopback.
+
+### Future Google AI Studio narration
+
+For a reviewed episode, **Voice script** downloads the French lines with
+Emma and Lucas labels in recording order. GET
+`http://lesson-producer:8092/jobs/<id>/recordings` from n8n to get the same
+plan as JSON. Each item includes the scene index, host, French text and a
+slow-practice flag. These exports contain no voices, keys or English cues.
+
+The voice adapter in `tools/producer/narration.py` takes the host name, French
+text and slow-practice flag. Its result contains mono 24 kHz floating-point
+audio, word start times and mouth poses relative to that recording. The
+producer uses the actual recording length to recalculate scenes, subtitle
+times and audio offsets. A future Google adapter must retrieve the new
+recordings, normalize and align them and provide these timing cues. Configure
+separate Emma and Lucas voices and keep the API key in a credential or
+service secret. Only the local Piper adapter is implemented today.
+
+### Restore the topic workflow on a new installation
+
+Run setup from the project root before starting the model. It downloads
+and verifies the script model and both preview voices. The generated assets
+directories must be writable by the Compose editor and producer user. The
+last three commands are for a fresh n8n instance with the owner already set up.
+Alternatively import `workflows/topic-to-video.json` once and publish it in the UI.
+
+```sh
+sh tools/producer/setup.sh
+docker compose up -d --build
+docker cp workflows/topic-to-video.json n8n:/tmp/topic-to-video.json
+docker exec n8n n8n import:workflow --input=/tmp/topic-to-video.json
+docker exec n8n n8n publish:workflow --id=FrenchTopicsAuto1
+```
+
+To test without generating a new episode, run the producer tests and replace
+the ID in the last command with an existing completed episode.
+
+```sh
+docker compose exec -T lesson-producer python - < tools/producer/tests/check_producer.py
+docker compose exec -T video-editor-service python3 - ep-eab5724a36bd < video-editor-service/tests/check_episode.py
+```

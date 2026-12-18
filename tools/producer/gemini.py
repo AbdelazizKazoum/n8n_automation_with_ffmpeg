@@ -1,0 +1,157 @@
+"""Gemini request bodies and validated responses. Only n8n holds credentials."""
+import base64
+from pathlib import Path
+import io
+import json
+import math
+import wave
+
+import numpy as np
+from scipy.signal import resample_poly
+from narration import RATE, recording_plan
+from planning import CHAPTER, SYSTEM, REVIEW, compile_script, norm, save, validate
+
+VOICES={"Emma":"Zephyr","Lucas":"Puck"}
+TEXT=("gemini-2.5-pro","gemini-3.8-flash","gemini-3.6-flash","gemini-3.5-flash","gemini-2.5-flash")
+SPEECH=("gemini-2.5-flash-preview-tts","gemini-3.8-flash-tts","gemini-3.1-flash-tts-preview",
+        "gemini-3.8-flash-lite-tts")
+
+
+def select_models(job, result):
+    names={m["name"].removeprefix("models/") for m in result.get("models",[])}
+    for field,choices in (("writer",TEXT),("tts",SPEECH)):
+        model=next((name for name in choices if name in names),None)
+        if not model:
+            raise ValueError(f"No supported Gemini {field} model listed for this credential")
+        job[field]=model
+    job["voices"]=VOICES
+
+
+def chapter_path(folder,stage,num):
+    prefix={"script":"chapter","review":"reviewed","voice":"speech"}[stage]
+    return folder/f"{prefix}-{num:02}.{'wav' if stage=='voice' else 'json'}"
+
+
+def read_chapters(folder,stage,count):
+    return [json.loads(chapter_path(folder,stage,i).read_text()) for i in range(1,count+1)]
+
+
+def lines(folder,num):
+    script=json.loads((folder/"script.json").read_text())
+    groups=[]
+    for scene in script["scenes"]:
+        if scene["type"]=="title":
+            groups.append([])
+        groups[-1].append(scene)
+    return recording_plan({"scenes":groups[num-1]})
+
+
+def speech_body(model,turns):
+    if model.startswith("gemini-3.8-"):
+        content=[]
+        for t in turns:
+            style="Speak natural Parisian French, warm and clear, with a brief pause between speakers."
+            if t["slow"]:
+                style+=" Isolate this phrase and say it slowly once for the learner."
+            annotation=dict(type="speech_metadata",speaker=t["host"],style=style)
+            content.append(dict(type="text",text=t["french"],annotations=[annotation]))
+        speakers=[dict(speaker=name,voice=voice) for name,voice in VOICES.items()]
+        return dict(model=model,store=False,input=[dict(type="user_input",content=content)],
+                    response_format=dict(type="audio"),
+                    generation_config=dict(speech_config=dict(speakers=speakers)))
+    speakers=[dict(speaker=name,voiceConfig={"prebuiltVoiceConfig":{"voiceName":voice}})
+              for name,voice in VOICES.items()]
+    text=("Read the transcript in natural standard French as a warm teaching podcast. "
+          "Emma is a woman and Lucas is a man. Speak clearly. Leave a short pause between "
+          "turns. Say the last three practice phrases slowly. Read every line exactly once, "
+          "without the names, stage directions or additional words.\n\n"+
+          "\n".join(t["host"]+": "+t["french"] for t in turns))
+    return dict(contents=[dict(role="user",parts=[dict(text=text)])],
+                generationConfig=dict(responseModalities=["AUDIO"],
+                 speechConfig=dict(multiSpeakerVoiceConfig=dict(speakerVoiceConfigs=speakers))))
+
+
+def request_for(job,folder):
+    if not job.get("tts"):
+        return dict(action="catalog",chapter=0,body={})
+    stage=job["stage"]
+    num=next(i for i in range(1,job["minutes"]+1) if not chapter_path(folder,stage,i).exists())
+    if stage=="voice":
+        body=speech_body(job["tts"],lines(folder,num))
+        action="interactions" if "input" in body else "speech"
+        return dict(action=action,model=job["tts"],chapter=num,body=body)
+    previous=read_chapters(folder,stage,num-1)
+    brief=dict(topic=job["topic"],level=job["level"],chapter=num,total=job["minutes"],
+               previous=[dict(title=c["title"],words=[w["fr"] for w in c["vocabulary"]]) for c in previous])
+    if stage=="review":
+        brief["draft"]=json.loads(chapter_path(folder,"script",num).read_text())
+    instructions=SYSTEM+"\nMake each chapter a new part of the same podcast. No repeated lessons."
+    if stage=="review":
+        instructions+="\n"+REVIEW
+    body=dict(systemInstruction=dict(parts=[dict(text=instructions)]),
+              contents=[dict(role="user",parts=[dict(text=json.dumps(brief,ensure_ascii=False))])],
+              generationConfig=dict(responseMimeType="application/json",responseJsonSchema=CHAPTER))
+    return dict(action="write",model=job["writer"],chapter=num,body=body)
+
+
+def audio_bytes(result):
+    if "steps" in result:
+        blocks=[p for s in result["steps"] if s.get("type")=="model_output"
+                for p in s.get("content",[]) if p.get("type")=="audio"]
+        if not blocks:
+            raise ValueError("No Gemini audio returned")
+        data=base64.b64decode(blocks[-1]["data"],validate=True)
+    else:
+        parts=result["candidates"][0]["content"]["parts"]
+        blocks=[p["inlineData"] for p in parts if "inlineData" in p]
+        if not blocks or not all(b.get("mimeType","").lower().startswith("audio/") for b in blocks):
+            raise ValueError("Gemini did not return an audio track")
+        data=b"".join(base64.b64decode(b["data"],validate=True) for b in blocks)
+        if not data.startswith(b"RIFF") and not all(
+                b["mimeType"].lower().startswith(("audio/l16","audio/pcm")) and
+                ("rate=" not in b["mimeType"] or "rate=24000" in b["mimeType"]) for b in blocks):
+            raise ValueError("Expected 24 kHz PCM or WAV")
+    if data.startswith(b"RIFF"):
+        with wave.open(io.BytesIO(data)) as w:
+            if w.getsampwidth()!=2 or w.getnchannels()!=1:
+                raise ValueError("Expected mono PCM16 WAV")
+            rate=w.getframerate()
+            data=w.readframes(w.getnframes())
+            if rate!=RATE:
+                factor=math.gcd(rate,RATE)
+                samples=resample_poly(np.frombuffer(data,"<i2").astype(float),RATE//factor,rate//factor)
+                data=np.clip(samples,-32768,32767).astype("<i2").tobytes()
+    elif "steps" in result:
+        raise ValueError("Gemini returned an unexpected audio format")
+    if len(data)%2 or not RATE*2*4<len(data)<RATE*2*180 or np.max(np.abs(np.frombuffer(data,"<i2")))<650:
+        raise ValueError("Silent or invalid two-host recording")
+    return data
+
+
+def accept(job,folder,request,result):
+    if request["action"]=="catalog":
+        select_models(job,result)
+        return
+    stage=job["stage"]
+    num=request["chapter"]
+    target=chapter_path(folder,stage,num)
+    if stage=="voice":
+        pcm=audio_bytes(result)
+        tmp=target.with_suffix(".part")
+        with wave.open(str(tmp),"wb") as w:
+            w.setparams((1,2,RATE,0,"NONE",""))
+            w.writeframes(pcm)
+        tmp.replace(target)
+        if num==job["minutes"]:
+            job["stage"]="align"
+        return
+    parts=result["candidates"][0]["content"]["parts"]
+    data=json.loads("".join(p.get("text","") for p in parts if not p.get("thought")))
+    chapters=read_chapters(folder,stage,num-1)
+    known={norm(t["fr"]) for c in chapters for t in c["lines"] if len(t["fr"])>28}
+    chapter=validate(data,known)
+    chapters.append(chapter)
+    if num==job["minutes"]:
+        compile_script(job,folder,chapters)
+        job.update(title=chapters[0]["title"],stage="review" if stage=="script" else "voice")
+    save(target,chapter)

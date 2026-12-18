@@ -5,6 +5,7 @@ from functools import lru_cache
 from PIL import Image, ImageDraw
 from art import font, label
 from .decor import background, foreground
+from .podcast import chapter_card, flashcard
 from .patisserie import terrace, serving, air, prop, steam
 from .performance import act
 from .renderer import GOLD, CORAL, MINT, GREEN, PAPER, INK, DENIM, question
@@ -120,6 +121,8 @@ def title_art(end):
 
 def still(scene,t,now):
     kind=scene["type"]
+    if kind in ("title","end") and scene.get("podcast"):
+        return chapter_card(scene,t,now)
     if kind in ("title","end"):
         im=title_art(kind=="end").copy()
         for j,item in enumerate(["table","croissant","takeaway"]):
@@ -149,9 +152,9 @@ def render_frame(scene,t,now,level,fraction):
     else:
         quiz=kind=="quiz"
         shot=scene.get("shot")
-        focus=scene.get("speaker",scene.get("answer",0)) if shot not in ("studio","cafe") else None
-        outdoors=shot!="studio"
-        stage=(terrace(focus is None) if outdoors else background()).copy()
+        focus=scene.get("speaker",scene.get("answer",0)%2) if shot not in ("studio","cafe") else None
+        outdoors=shot!="studio" and not scene.get("podcast")
+        stage=(terrace(focus is None) if outdoors else background(focus is None)).copy()
         for side in (0,1):
             if focus in (None,side):
                 act(stage,side,scene,t,now,level,outdoors,focus is not None)
@@ -171,7 +174,12 @@ def render_frame(scene,t,now,level,fraction):
             y=9+15*k
             im.paste(stage.resize((960,794), Image.Resampling.BILINEAR,
                                   box=(x,y,x+width,y+width*794/960)),(960*focus,0))
-            board=question(scene,t) if quiz else illustrated(scene,t,idx)
+            if quiz:
+                board=question(scene,t)
+            elif scene.get("podcast"):
+                board=flashcard(scene,t)
+            else:
+                board=illustrated(scene,t,idx)
             im.paste(board,(960*(1-focus),0))
         if quiz:
             left=scene["reveal"]-t
@@ -180,9 +188,10 @@ def render_frame(scene,t,now,level,fraction):
                 d.arc((1250,864,1370,984),-90,-90+360*left/scene["reveal"],GOLD,10)
                 label(d,(1310,922),str(ceil(left)),54,GOLD)
             else:
-                label(d,(960,897),scene["options"][scene["answer"]]+" !",68,MINT,"Black")
-                label(d,(960,984),"You’re staying at the café." if scene["answer"] else
-                      "You’re taking your coffee with you.",50,PAPER,"Medium")
+                label(d,(960,897),scene["options"][scene["answer"]],68,MINT,"Black",limit=1650)
+                explanation=scene.get("meaning") or ("You’re staying at the café." if scene["answer"] else
+                                                    "You’re taking your coffee with you.")
+                label(d,(960,984),explanation,50,PAPER,"Medium",limit=1650)
         else:
             im.paste(caption(scene["fr"],scene["en"],idx),(0,794))
             identify(im,scene["speaker"],level,now)

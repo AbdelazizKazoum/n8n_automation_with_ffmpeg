@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Episode studio · Speak French Easy</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#1a2535;background:#f7f3ea;font:16px/1.5 system-ui,sans-serif}
+main{max-width:960px;margin:auto;padding:34px 24px 80px}
+header,.row,.buttons{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{font-weight:800;font-size:20px;margin-bottom:28px}header small{margin-left:auto}
+svg{width:41px;height:41px}small,.meta{color:#576271;font-size:14px;font-weight:500}
+section{background:#192338;color:#fff4dc;border-radius:26px;padding:clamp(22px,4vw,44px);box-shadow:0 12px 32px #41231710}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(31px,5vw,47px);letter-spacing:-1.6px;line-height:1.12}
+section p{color:#d4deeb;margin:12px 0 26px}label{font-size:14px;font-weight:650;display:block}
+input,select,button,a{font:inherit;border:0;border-radius:11px;padding:13px 15px;color:#192338;background:white}
+input,select{display:block;margin:6px 0 18px;width:100%;font-size:17px;font-weight:500}
+form .row{align-items:flex-start;gap:16px}form .row label{flex:1}
+button,a{display:inline-block;text-decoration:none;font-size:15px;font-weight:750;cursor:pointer;background:#ffe4ab}
+button:hover,a:hover{filter:brightness(.94)}button:disabled{opacity:.65}button[type=submit]{background:#93e6c9;width:100%;font-size:18px;padding:15px}
+h2{font-size:24px;letter-spacing:-.5px;margin:36px 0 16px}article{background:white;padding:22px;border:1px solid #e9dfcd;border-radius:18px;margin-bottom:12px}
+article h3{flex:1;overflow-wrap:anywhere;min-width:180px;line-height:1.35}b{color:#07604f;font-size:14px;padding:5px 12px;background:#e0f6ec;border-radius:20px}
+.meta{margin-top:8px}.buttons:not(:empty){margin-top:15px}article a,article button{background:#f1efe9;padding:9px 13px}
+a.watch{background:#192338;color:#fff4dc}progress{width:100%;accent-color:#167669;height:10px;margin-top:13px}
+#error,.problem{color:#bf4232;margin-top:10px;overflow-wrap:anywhere}#error{color:#ffc7ac}footer{margin-top:27px}
+@media(max-width:530px){main{padding:20px 14px}header small{display:none}form .row{display:block}}
+</style>
+<main>
+<header><svg viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" fill="#192338" rx="12"/><path d="M9 18v6m6-12v18m6-23v28m6-22v16m6-11v6" stroke="#ffd18b" stroke-width="3" stroke-linecap="round"/></svg> Speak French Easy <small>Episode studio</small></header>
+<section>
+<h1>What will Emma and Lucas teach?</h1>
+<p>Enter a topic in English or French. Get a French conversation, bilingual captions, speaking practice and a quiz.</p>
+<form>
+<label>Episode topic<input required name="topic" minlength="3" maxlength="160" placeholder="e.g. Buying fruit at a market in Lyon" autocomplete="off"></label>
+<div class="row"><label>French level<select name="level"><option value="A1">A1 · Beginner</option><option value="A2">A2 · Elementary</option><option value="B1">B1 · Intermediate</option><option value="B2">B2 · Upper intermediate</option></select></label>
+<label>Target length<select name="minutes"><option value="1">1 min · Quick test</option><option value="2" selected>2 min · Short lesson</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option></select></label></div>
+<label>Script and voices<select name="provider"><option value="gemini">Google Gemini · Emma and Lucas</option><option value="local">Offline · Qwen and Piper</option></select></label>
+<p id="notice">Gemini sends your topic and French script to Google through n8n. Each chapter requests a draft, a review and a two-voice recording. Google quota or charges may apply.</p>
+<button type="submit">Create episode</button><div id="error" role="alert"></div>
+</form>
+</section>
+<h2>Production queue</h2>
+<div id="jobs"></div>
+<footer class="meta">Length varies with dialogue. You can close this page while Docker runs. Review the French before publishing. Nothing uploads to YouTube.</footer>
+</main>
+<script>
+const form=document.querySelector("form"),error=document.querySelector("#error"),queue=document.querySelector("#jobs");
+const steps={script:"Writing dialogue",review:"Reviewing French",voice:"Recording voices",align:"Syncing speakers",render:"Animating",check:"Checking video",ready:"Preview ready"};
+function add(el,tag,text,cls=""){
+ const child=document.createElement(tag);child.textContent=text;child.className=cls;el.append(child);return child;
+}
+function show(j){
+ const card=add(queue,"article",""),row=add(card,"div","","row");
+ add(row,"h3",j.title||j.topic);
+ add(row,"b",j.error?"Stopped":j.stage==="ready"?steps.ready:(j.active?"":"Queued · ")+steps[j.stage]);
+ add(card,"p",[j.title?j.topic:null,j.level,j.provider==="gemini"?"Gemini":"Local",j.duration?Math.round(j.duration)+" sec":j.minutes+" min target",new Date(j.created).toLocaleString()].filter(Boolean).join(" · "),"meta");
+ if(j.stage!=="ready"){let bar=add(card,"progress","");bar.max=Object.keys(steps).length-1;bar.value=Object.keys(steps).indexOf(j.stage);bar.setAttribute("aria-label","Completed stages")}
+ if(j.error) add(card,"p",j.error,"problem");
+ if(j.stage==="ready")add(card,"p","Video checks passed. Review the French and translations before publishing.","meta");
+ const links=add(card,"div","","buttons");
+ if(j.error){const retry=add(links,"button","Retry stage");retry.onclick=()=>post("/jobs/"+j.id+"/retry",{});}
+ if(j.stage==="ready"){let a=add(links,"a","Watch video","watch");a.href="http://"+location.hostname+":8091/watch/"+j.id;a.target="_blank";a.rel="noopener"}
+ if(!["script","review"].includes(j.stage))add(links,"a","Voice script").href="/files/"+j.id+"/voices.txt";
+ if(j.title)add(links,"a",j.stage==="review"?"Draft JSON":"Script JSON").href="/files/"+j.id+"/script.json";
+ if(["render","check","ready"].includes(j.stage))for(const lang of ["fr","en"])add(links,"a",lang.toUpperCase()+" subtitles").href="/files/"+j.id+"/"+lang+".srt";
+}
+let previous;
+async function refresh(){
+ try{let r=await fetch("/jobs",{cache:"no-store"});if(!r.ok)throw Error();let jobs=await r.json(),snapshot=JSON.stringify(jobs);
+ if(previous!==snapshot){queue.replaceChildren();jobs.forEach(show);if(!jobs.length)add(queue,"p","Your first episode will appear here.","meta");previous=snapshot}}
+ catch{previous=null;queue.textContent="Waiting for the local service…"}
+}
+async function post(path,payload){
+ error.textContent="";
+ try{const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+ if(!r.ok){let data=await r.json();throw Error(typeof data.detail==="string"?data.detail:"Please check your topic and length.")}
+ await refresh();return true}catch(e){error.textContent=e.message;return false}
+}
+form.elements.provider.onchange=()=>{document.querySelector("#notice").hidden=form.elements.provider.value!=="gemini"};
+form.onsubmit=async e=>{e.preventDefault();let b=form.querySelector("button");b.disabled=true;
+ if(await post("/jobs",Object.fromEntries(new FormData(form))))form.elements.topic.value="";b.disabled=false};
+refresh();setInterval(refresh,4000);
+</script></html>

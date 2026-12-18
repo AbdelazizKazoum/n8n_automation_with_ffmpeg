@@ -8,7 +8,6 @@ import numpy as np
 from piper_tts import PiperVoice, SynthesisConfig
 from scipy.signal import resample_poly
 
-ROOT = Path(__file__).resolve().parents[2]
 RATE = 24000
 FPS = 30
 FRAME = RATE // FPS
@@ -26,7 +25,7 @@ def viseme(phone):
     return "soft"
 
 
-def speak(voice, text, speed):
+def speak(voice, text, speed, *, demo=False):
     chunks, shapes, starts = [], [], []
     pos = 0
     config = SynthesisConfig(length_scale=speed, noise_scale=.48, noise_w_scale=.3)
@@ -57,9 +56,9 @@ def speak(voice, text, speed):
     audio = np.pad(audio, (0, padding))
     shapes.append([round(pos/RATE,3),"rest"])
     words = text.replace(" !","!").replace(" ?","?").split()
-    if len(starts) == len(words)+1 and "prenez-vous" in text:
+    if demo and len(starts) == len(words)+1 and "prenez-vous" in text:
         del starts[3]
-    if len(starts)==len(words)-1 and "qu’est-ce que" in text:
+    if demo and len(starts)==len(words)-1 and "qu’est-ce que" in text:
         starts.insert(2,round(.34*starts[1]+.66*starts[2],3))
     if len(starts) != len(words):
         # eSpeak may join words during liaison. Use grapheme proportions as a fallback.
@@ -70,6 +69,7 @@ def speak(voice, text, speed):
 
 
 def main(folder):
+    ROOT = Path(__file__).resolve().parents[2]
     voices = [PiperVoice.load(folder/(name+'.onnx'),folder/(name+'.json'),include_alignments=True)
               for name in ("siwis","tom")]
     lines = json.loads(Path(__file__).with_name("dialogue.json").read_text())
@@ -99,7 +99,7 @@ def main(folder):
                     samples = np.frombuffer(buf,"<i2")/32767
                     mouth,beats=old["mouth"],old["beats"]
                 else:
-                    samples, mouth, beats = speak(voices[speaker],text,speed)
+                    samples, mouth, beats = speak(voices[speaker],text,speed,demo=True)
                 scenes.append(dict(type="listen",shot=shot,fr=text,en=en,speaker=speaker,
                                    audio="episodes/"+path.name,start=track.getnframes()/RATE,
                                    duration=len(samples)/RATE,beats=beats,mouth=mouth))
