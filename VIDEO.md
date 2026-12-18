@@ -28,3 +28,27 @@ docker cp workflows/folder-video.json n8n:/tmp/folder-video.json
 docker exec n8n n8n import:workflow --input=/tmp/folder-video.json
 docker exec n8n n8n publish:workflow --id=FolderVideoAuto1
 ```
+
+## Animated French lesson demo
+
+[Watch the rendered lesson](http://localhost:8091/watch/etre-a1) or open `assets/videos/etre-a1.mp4`. The [manual demo workflow](http://localhost:5678/workflow/FrenchLessonTest1) is independent of the inbox schedule. It makes one request from n8n to the editor. No upload step is configured.
+
+The demo uses local excerpts of `assets/audio/audio_1.wav` and `audio_2.wav`. The scene list in `video-editor-service/lessons/etre-a1.json` contains reviewed French text, English translations and word timings. These timings came from a separate local Whisper Base transcription pass and manual corrections. The render itself needs no speech model or network access. For a different recording, prepare a new scene list with matching timings.
+
+- Each scene has a duration in seconds. Use multiples of 1/30 second. Audio inputs are mono 24 kHz PCM16 WAV files. The start value is the source offset in seconds.
+- A listen scene uses speaker 0 (left) or 1 (right). Each beats entry is the start time of a whitespace-separated French word relative to the scene. The host's mouth and the center meter respond to the volume of that audio segment.
+- Practice scenes leave space for the learner to speak. A quiz has three options, a zero-based answer index and a reveal time. It does not record the viewer's response.
+- The renderer accepts one job at a time. It returns HTTP 409 when busy. An existing MP4 is preserved. To regenerate, move the existing file out of the output directory first or use a new lesson ID.
+
+To restore on a fresh checkout with the audio in place, build the service and run the demo directly from the project root.
+
+```sh
+docker compose up -d --build video-editor-service
+curl --fail http://localhost:8091/health
+curl --fail -H 'Content-Type: application/json' -d '{"lesson":"etre-a1"}' http://localhost:8091/render
+docker compose exec -T video-editor-service python3 preview.py
+```
+
+The preview command writes a six-frame design sheet to `assets/videos/etre-a1-preview.jpg`. Playback and rendering are bound to loopback port 8091. Within Compose, n8n uses `http://video-editor-service:8000/render`. The editor runs as UID and GID 1000 by default. Set EDITOR_UID and EDITOR_GID to the owner of the videos directory if needed on a different machine. On a new n8n installation import `workflows/french-lesson.json` once for manual execution.
+
+Verify a completed demo with `docker compose exec -T video-editor-service python3 - < video-editor-service/tests/check_demo.py`. This checks the local playback endpoint, duplicate protection, media streams, audio alignment, practice pause and quiz answer reveal.

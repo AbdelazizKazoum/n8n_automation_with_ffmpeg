@@ -1,0 +1,259 @@
+{
+  "title": "Être au présent • Je et tu",
+  "scenes": [
+    {
+      "type": "intro",
+      "duration": 3,
+      "tag": "A1   /   LEÇON 01",
+      "fr": "Être au présent",
+      "en": "Je suis   •   Tu es",
+      "note": "Learn to say “I am” and “you are” in French.",
+      "footer": "Listen, repeat, then try the quiz.",
+      "hint": "French for beginners"
+    },
+    {
+      "type": "listen",
+      "tag": "A1   /   BIENVENUE",
+      "speaker": 1,
+      "audio": "audio_1.wav",
+      "start": 0,
+      "duration": 1.8,
+      "fr": "Bonjour et bienvenue à tous",
+      "en": "Hello and welcome, everyone,",
+      "beats": [
+        0,
+        0.68,
+        0.92,
+        1.3,
+        1.54
+      ]
+    },
+    {
+      "type": "listen",
+      "tag": "A1   /   BIENVENUE",
+      "speaker": 1,
+      "audio": "audio_1.wav",
+      "start": 1.8,
+      "duration": 2.7,
+      "fr": "dans ce nouvel épisode de Speak French Easy.",
+      "en": "to this new episode of Speak French Easy.",
+      "beats": [
+        0,
+        0.14,
+        0.32,
+        0.56,
+        1.06,
+        1.42,
+        1.58,
+        1.98
+      ]
+    },
+    {
+      "type": "listen",
+      "tag": "A1   /   ÉCOUTE",
+      "speaker": 0,
+      "audio": "audio_2.wav",
+      "start": 18.7,
+      "duration": 2.7,
+      "fr": "Répétez après moi au fur et à mesure.",
+      "en": "Repeat after me as we go.",
+      "beats": [
+        0.23,
+        0.66,
+        0.88,
+        1.2,
+        1.46,
+        1.64,
+        1.68,
+        1.82
+      ]
+    },
+    {
+      "type": "listen",
+      "tag": "A1   /   JE",
+      "speaker": 0,
+      "audio": "audio_2.wav",
+      "start": 21.4,
+      "duration": 1.9,
+      "fr": "Pour la première personne du singulier,",
+      "en": "For the first person singular,",
+      "beats": [
+        0.15,
+        0.28,
+        0.44,
+        0.68,
+        1.14,
+        1.32
+      ]
+    },
+    {
+      "type": "listen",
+      "tag": "A1   /   JE",
+      "speaker": 0,
+      "audio": "audio_2.wav",
+      "start": 23.3,
+      "duration": 1.8,
+      "fr": "nous disons “je suis”.",
+      "en": "we say “je suis” (I am).",
+      "beats": [
+        0.1,
+        0.32,
+        0.83,
+        1.03
+      ]
+    },
+    {
+      "type": "listen",
+      "tag": "A1   /   PRONONCIATION",
+      "speaker": 0,
+      "audio": "audio_2.wav",
+      "start": 25.1,
+      "duration": 1.7,
+      "fr": "Écoutez bien le son final.",
+      "en": "Listen closely to the final sound.",
+      "beats": [
+        0.16,
+        0.52,
+        0.78,
+        0.94,
+        1.14
+      ]
+    },
+    {
+      "type": "listen",
+      "tag": "A1   /   PRONONCIATION",
+      "speaker": 0,
+      "audio": "audio_2.wav",
+      "start": 26.8,
+      "duration": 2.3,
+      "fr": "Le s de suis ne se prononce pas.",
+      "en": "The final s in suis is silent here.",
+      "beats": [
+        0,
+        0.26,
+        0.62,
+        0.82,
+        1.08,
+        1.36,
+        1.54,
+        1.82
+      ]
+    },
+    {
+      "type": "listen",
+      "tag": "A1   /   JE",
+      "speaker": 0,
+      "audio": "audio_2.wav",
+      "start": 29.1,
+      "duration": 1.8,
+      "fr": "On dit simplement “je suis”.",
+      "en": "Just say “je suis”.",
+      "beats": [
+        0.05,
+        0.2,
+        0.44,
+        1.02,
+        1.28
+      ]
+    },
+    {
+      "type": "listen",
+      "tag": "A1   /   JE",
+      "speaker": 0,
+      "audio": "audio_2.wav",
+      "start": 30.9,
+      "duration": 2.2,
+      "fr": "Par exemple, je suis prêt.",
+      "en": "For example, I’m ready.",
+      "beats": [
+        0.1,
+        0.32,
+        0.92,
+        1.08,
+        1.36
+      ]
+    },
+    {
+      "type": "practice",
+      "tag": "A1   /   JE",
+      "duration": 4,
+      "fr": "Je suis prêt.",
+      "en": "I’m ready.",
+      "note": "For a feminine form, say “Je suis prête.”"
+    },
+    {
+      "type": "listen",
+      "tag": "A1   /   TU",
+      "speaker": 0,
+      "audio": "audio_2.wav",
+      "start": 33.1,
+      "duration": 2.6,
+      "fr": "Ensuite, pour la deuxième personne du singulier,",
+      "en": "Next, for the second person singular,",
+      "beats": [
+        0.14,
+        0.86,
+        0.92,
+        1.08,
+        1.34,
+        1.78,
+        1.94
+      ]
+    },
+    {
+      "type": "listen",
+      "tag": "A1   /   TU",
+      "speaker": 0,
+      "audio": "audio_2.wav",
+      "start": 35.7,
+      "duration": 1.2,
+      "fr": "c’est “tu es”.",
+      "en": "it’s “tu es” (you are).",
+      "beats": [
+        0.16,
+        0.51,
+        0.75
+      ]
+    },
+    {
+      "type": "listen",
+      "tag": "A1   /   TU",
+      "speaker": 0,
+      "audio": "audio_2.wav",
+      "start": 42,
+      "duration": 2.1,
+      "fr": "Par exemple, tu es gentil.",
+      "en": "For example, you’re kind.",
+      "beats": [
+        0.19,
+        0.36,
+        0.89,
+        1.15,
+        1.28
+      ]
+    },
+    {
+      "type": "practice",
+      "tag": "A1   /   TU",
+      "duration": 4,
+      "fr": "Tu es gentil.",
+      "en": "You’re kind.",
+      "note": "Use tu with one person you know well."
+    },
+    {
+      "type": "quiz",
+      "tag": "A1   /   QUIZ",
+      "duration": 9,
+      "reveal": 5,
+      "question": "Tu ___ prêt ?",
+      "options": [
+        "suis",
+        "es",
+        "est"
+      ],
+      "answer": 1,
+      "explanation": "Tu es prêt ?    •    Are you ready?",
+      "meaning": "Use es with tu. Use suis with je."
+    }
+  ]
+}

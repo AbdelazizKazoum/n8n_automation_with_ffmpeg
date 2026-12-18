@@ -28,6 +28,22 @@ services:
       - ./assets:/data
       - ./temp:/temp
 
+  video-editor-service:
+    build: ./video-editor-service
+    ports:
+      - "127.0.0.1:8091:8000"
+    restart: unless-stopped
+    user: "${EDITOR_UID:-1000}:${EDITOR_GID:-1000}"
+    volumes:
+      - ./assets/audio:/audio:ro
+      - ./assets/videos:/videos
+      - ./video-editor-service/lessons:/lessons:ro
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
   whisper-service:
     build: ./whisper-service
     container_name: whisper-service

@@ -1,0 +1,54 @@
+{
+  "name": "French lesson • Être au présent (demo)",
+  "id": "FrenchLessonTest1",
+  "active": false,
+  "nodes": [
+    {
+      "id": "57431104-7bef-42a1-add4-36f1516ab347",
+      "name": "Start demo",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "548e975b-9455-42d0-be33-3c03b7231696",
+      "name": "Render French lesson",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        320,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://video-editor-service:8000/render",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"lesson\":\"etre-a1\"}",
+        "options": {
+          "timeout": 600000
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Start demo": {
+      "main": [
+        [
+          {
+            "node": "Render French lesson",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
