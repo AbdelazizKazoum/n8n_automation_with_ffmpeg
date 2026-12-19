@@ -1,0 +1,4 @@
+planner-ui/node_modules
+planner-ui/dist
+planner-ui/*.tsbuildinfo
+**/__pycache__

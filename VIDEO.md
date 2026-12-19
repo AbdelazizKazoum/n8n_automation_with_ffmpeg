@@ -117,7 +117,111 @@ practice pauses, and generates the scene sheet directly from the video.
 
 ## Topic to animated French podcast
 
-Open the [episode studio](http://localhost:8092/), enter a topic in English or French,
+The [planning app](http://localhost:8092/) is the default interface. Add topic
+plans, choose styling, and activate individual creation dates or a reusable
+schedule. The browser can close after saving; the backend handles the timing.
+
+### Start the planning app
+
+For this existing installation, run from the repository root:
+
+```sh
+mkdir -p assets/planner
+docker compose up -d --build --no-deps lesson-producer
+curl --fail http://localhost:8092/planner
+```
+
+Open **http://localhost:8092/app/**. The build compiles React/TypeScript with Vite
+and serves it from Python; no separate frontend process is needed. The new
+directory must be writable by `EDITOR_UID:EDITOR_GID` (default `1000:1000`), as
+with the existing episode/audio directories. If Docker previously created it
+as root, run `sudo chown "${EDITOR_UID:-1000}:${EDITOR_GID:-1000}" assets/planner`.
+For a completely new installation, follow the model, voice and workflow setup
+below first, then run `docker compose up -d --build`.
+
+Keep Docker running and `FrenchTopicsAuto1` published in n8n, with its existing
+Gemini credential selected. There is no workflow reimport or credential change
+for this feature. Scheduling checks every 15 seconds; the existing n8n worker
+then advances one actual production stage at a time. A queued video may start
+later than its creation date when another episode is still in production.
+
+1. **Topic plans:** add, edit, duplicate or bulk-add up to 100 topics (one per
+   line). Set level, target minutes, pace, provider, collection and queue order.
+   New topics default to drafts. Duplicate creates a draft with dates cleared.
+2. **Visual style:** use automatic rotation, a preset or custom environment,
+   lighting, clothes, colors, hairstyles and accessories. The preview uses the
+   existing editor API and no Google quota. Automatic styling is resolved on
+   production handoff, then saved with the episode for retries.
+3. **Timing:** activate the plan and set a creation date in its chosen IANA
+   timezone (default Africa/Casablanca). Leave the date empty to let a reusable
+   schedule take the topic. Save an intended publishing date for planning only.
+   An active past date can create immediately according to its missed-date rule.
+4. **Creation schedules:** choose weekdays, local time and optionally a
+   collection, then enable. Each occurrence takes one active undated topic,
+   lowest queue order first. If none is eligible, that occurrence is consumed.
+5. **Episode library:** inspect actual stages/errors, retry stopped stages,
+   watch/download finished MP4s, and download scripts and French/English SRTs.
+   The topic shows its episode link. Submitted plans are locked; duplicate for
+   another episode. **Video finished** is distinct from **YouTube: not published**.
+
+If the computer is off, **Catch up once** creates each overdue individually dated
+plan once; a recurring schedule creates at most one topic on return and moves
+to its next future occurrence. **Skip missed creation** ignores dates more than
+60 seconds late, marking individual plans missed. Pausing a recurring schedule
+keeps its next date, so this same policy applies on resume. Repeated clock times
+run once at the first occurrence; nonexistent weekly clock times are skipped
+and nonexistent individual times are rejected. The backend uses packaged IANA
+timezone data rather than a fixed UTC offset. See [the scheduling contract](docs/planner.md).
+
+Plans live separately in `assets/planner/plans.sqlite3`. Back up that whole
+directory with episodes/audio/videos/exports while the producer is stopped.
+Restart recovery reuses the saved episode ID and styling; do not delete a plan
+reservation to retry an episode. Set `PLANNER_SCHEDULER_ENABLED=0` when starting
+the producer to pause all new scheduled handoffs, for example:
+
+```sh
+PLANNER_SCHEDULER_ENABLED=0 docker compose up -d --no-deps lesson-producer
+```
+
+This does not pause n8n work already queued. Restore `1` or unset the variable
+and recreate the service to resume; missed-date policies apply.
+
+For frontend development, use Node 22.12+ (the container handles this in normal
+use; see [Vite requirements](https://vite.dev/guide/)):
+
+```sh
+cd tools/planner-ui
+npm ci
+npm run dev
+```
+
+Open `http://127.0.0.1:5173/app/`. Vite proxies APIs to the producer on port 8092.
+Use drafts when working against a live queue. For offline verification, use the
+mocked frontend tests and isolated backend container instead:
+
+```sh
+npm --prefix tools/planner-ui ci
+npm --prefix tools/planner-ui test
+npm --prefix tools/planner-ui run build
+docker build -f tools/producer/Dockerfile -t sfe-planner-check:local tools
+docker run --rm --network none -v "$PWD/tools/producer/tests:/tests:ro" sfe-planner-check:local sh -ec 'for f in /tests/check_*.py; do python - < "$f"; done'
+```
+
+Run those commands from the repository root. Tests use temporary jobs/databases,
+synthetic audio and mocked Gemini/dispatch. The isolated container has no user
+asset mounts or network and submits no real jobs. They cover dates, timezones,
+missed schedules, browser-independent startup, SQLite restart recovery, crash
+boundaries, repeated/concurrent requests, duplicate prevention and API integration.
+
+**Later YouTube integration:** intended dates are stored now. OAuth credentials,
+channel selection, metadata approval, resumable upload, YouTube video IDs,
+scheduled publication and remote status checks remain to be implemented. This
+version never uploads or publishes. The approved animation, current graphics
+and corrected text are retained; polished-art Remotion work is paused.
+
+### Immediate creation in the legacy Studio
+
+Open the [legacy episode studio](http://localhost:8092/legacy), enter a topic in English or French,
 choose a level, target length and speaking pace, and select **Create episode**.
 The defaults are Podcast, A1, two minutes, Natural and Google Gemini. Google receives the topic and script
 and may bill your account. Choose **Offline** to run Qwen and Piper locally. Try one minute first. Leave Docker running. The page can be closed

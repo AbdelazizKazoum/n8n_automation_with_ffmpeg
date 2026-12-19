@@ -62,7 +62,11 @@ services:
     user: "${EDITOR_UID:-1000}:${EDITOR_GID:-1000}"
     ports:
       - "127.0.0.1:8092:8092"
+    environment:
+      - PLANNER_DB=/planner/plans.sqlite3
+      - PLANNER_SCHEDULER_ENABLED=${PLANNER_SCHEDULER_ENABLED:-1}
     volumes:
+      - ./assets/planner:/planner
       - ./assets/models/voices:/voices:ro
       - ./assets/episodes:/episodes
       - ./assets/audio/episodes:/audio/episodes

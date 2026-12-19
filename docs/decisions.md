@@ -1,5 +1,17 @@
 # Technical decisions
 
+- **Local plans, backend scheduling, existing production.** React/TypeScript/Vite
+  is served by the producer on port 8092. A separate SQLite store persists topic
+  plans and weekly creation schedules; a FastAPI lifespan thread checks due work
+  every 15 seconds. A transactional outbox saves an episode ID and resolved look
+  before idempotent producer submission. The existing n8n worker remains the
+  production coordinator. Dates use IANA timezones (Africa/Casablanca by default),
+  with explicit catch-up-once/skip behavior. Publishing dates are informational;
+  YouTube uploading is deferred. See [planner.md](planner.md).
+- **Keep the approved visual production path.** The first approved natural
+  animation, current graphics and corrected text remain in production. The
+  polished-art Remotion experiment is paused, with its files intact.
+
 - **n8n coordinates Gemini requests.** The producer returns request bodies to `FrenchTopicsAuto1`; the workflow holds the Gemini credential and returns the response. This keeps API credentials out of the producer and importable templates. See `tools/producer/main.py`, `gemini.py` and `workflows/topic-to-video.json`.
 - **One complete Gemini script for new podcasts.** The earlier per-minute script format made exchanges repetitive. `tools/producer/full_script.py` asks for five connected sections with speaker-labelled French and English captions. Audio remains split into section requests to match the original workflow's recording approach and permit retries.
 - **Separate online and offline voice paths.** Gemini receives natural pacing directions and its recorded tempo is preserved. Local Whisper aligns subtitles and mouth cues. Offline Piper retains its own pacing behavior. See `tools/producer/pacing.py`, `narration.py` and `alignment.py`.

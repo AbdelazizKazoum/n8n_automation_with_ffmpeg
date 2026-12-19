@@ -2,6 +2,17 @@
 
 ## Implemented
 
+- Local React/TypeScript/Vite planning app: topic editing/duplication/bulk entry,
+  collections and queue order, presets/custom host styling and existing preview,
+  individual dates and weekly creation schedules, intended publication dates,
+  real production stages/errors, playback and downloads. Separate SQLite plans
+  and a backend scheduler survive browser closure and producer restarts. Durable
+  reservations prevent duplicate handoffs and freeze styling. Timezone and
+  catch-up/skip contracts are documented in [planner.md](planner.md). Development
+  verification passes 40 backend checks (18 planner), seven frontend flows,
+  TypeScript/Vite and container builds, nonroot startup, and mocked desktop/mobile
+  browser checks. Tests use temporary stores and no real production requests.
+
 - Docker Compose services for n8n, folder rendering, podcast production, animated editing, local Qwen and Whisper.
 - Scheduled folder-to-video workflow and scheduled topic-to-video worker. A separate manual Sheets entry can queue Gemini topics. The original single-host workflow remains separate.
 - Speak French Easy Studio with levels, natural or slower speaking choices, visual presets, wardrobe controls and preview.
@@ -25,6 +36,11 @@ should begin by checking Git status and the live n8n workflow and queue.
 The editor was rebuilt and activated after confirming it was idle. Its health
 reports natural mode, the Studio preview works, and duplicate-render protection
 was checked against an existing finished episode.
+
+The planning app is implemented and packaged in the producer build; startup and
+offline verification are in `VIDEO.md`. The live worker was active and the queue
+idle during development; no production job was submitted. The polished-art
+experiment is paused. Actual YouTube uploading/publishing remains a later phase.
 
 - Review new Gemini scripts and recordings for learner level, natural delivery, voice consistency and educational accuracy. Prompt compliance and exact episode duration vary between generations.
 - Review thumbnails and YouTube metadata drafts before publishing. They are generated locally from the finished episode. Uploading to YouTube is not implemented.

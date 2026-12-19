@@ -1,7 +1,9 @@
 """Durable local queue. One editor and one local model serve one stage at a time."""
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import re
 import secrets
@@ -13,11 +15,14 @@ from alignment import Gemini
 from urllib.request import Request, urlopen
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, PlainTextResponse, Response
+from fastapi.responses import FileResponse, PlainTextResponse, Response, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from appearance import Look, PRESETS, automatic
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from pydantic import BaseModel, Field
-from typing import Literal
+from pydantic import BaseModel
+from contracts import Topic
+from scheduler import Planner
+from planner_api import router as planner_router
 import imageio_ffmpeg
 
 from planning import save, write
@@ -25,22 +30,45 @@ from narration import Piper, narrate, recording_plan
 from package import EXPORT_ROOT, episode_name, export_episode
 
 ROOT=Path("/episodes")
-app=FastAPI(docs_url=None,redoc_url=None)
+VIDEO_ROOT=Path("/videos")
+SCHEDULER_ENABLED=os.environ.get("PLANNER_SCHEDULER_ENABLED","1")=="1"
+planner=None
+
+
+@asynccontextmanager
+async def lifespan(app):
+    global planner
+    planner=Planner(os.environ.get("PLANNER_DB","/planner/plans.sqlite3"),resolve_planned,enqueue)
+    stop=threading.Event()
+    def run():
+        while not stop.is_set():
+            try:
+                planner.tick()
+            except Exception as exc:
+                planner.last_error=f"Scheduling paused for this tick ({type(exc).__name__}); retrying in 15 seconds"
+            stop.wait(15)
+    worker=threading.Thread(target=run,name="creation-scheduler",daemon=True)
+    if SCHEDULER_ENABLED:
+        worker.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        if worker.is_alive():
+            import asyncio
+            await asyncio.to_thread(worker.join)
+
+
+app=FastAPI(docs_url=None,redoc_url=None,lifespan=lifespan)
 app.add_middleware(TrustedHostMiddleware,allowed_hosts=["localhost","127.0.0.1","lesson-producer"])
+app.include_router(planner_router(lambda:planner,SCHEDULER_ENABLED))
+UI_ROOT=Path(os.environ.get("PLANNER_UI","/app/planner-ui"))
+if UI_ROOT.is_dir():
+    app.mount("/app",StaticFiles(directory=UI_ROOT,html=True),name="planner-ui")
 lock=threading.Lock()
 pool=ThreadPoolExecutor(max_workers=1)
 running=None
 stages=("script","review","voice","render","check","ready")
-
-
-class Topic(BaseModel):
-    visuals:Look|None=None
-    topic:str=Field(min_length=3,max_length=160)
-    level:Literal["A1","A2","B1","B2"]="A1"
-    pace:Literal["natural","slow","extra_slow"]="natural"
-    format:Literal["podcast","lesson"]="podcast"
-    provider:Literal["local","gemini"]="local"
-    minutes:int=Field(default=2,ge=1,le=20)
 
 
 def read(folder):
@@ -59,6 +87,13 @@ def path_for(episode):
 
 @app.get("/")
 def home():
+    if UI_ROOT.is_dir():
+        return RedirectResponse("/app/")
+    return FileResponse("index.html")
+
+
+@app.get("/legacy")
+def legacy():
     return FileResponse("index.html")
 
 
@@ -80,20 +115,57 @@ def submit(data:Topic):
     topic=" ".join(data.topic.split())
     if len(topic)<3 or not any(c.isalpha() for c in topic):
         raise HTTPException(422,"Enter a lesson topic")
-    episode="ep-"+secrets.token_hex(6)
+    return enqueue(data,"ep-"+secrets.token_hex(6))
+
+
+def resolve_planned(data):
+    with lock:
+        return data.model_copy(update={"visuals":data.visuals or PRESETS[automatic(jobs())]})
+
+
+def enqueue(data,episode):
+    """Idempotent queue handoff. The planner commits this ID and look first."""
+    if not re.fullmatch("ep-[0-9a-f]{12}",episode):
+        raise ValueError("Invalid episode ID")
     folder=ROOT/episode
-    folder.mkdir()
-    job=dict(id=episode,pace=data.pace,format=data.format,provider=data.provider,topic=topic,level=data.level,minutes=data.minutes,
+    job=dict(id=episode,pace=data.pace,format=data.format,provider=data.provider,topic=" ".join(data.topic.split()),level=data.level,minutes=data.minutes,
              created=datetime.now(timezone.utc).isoformat(),stage="script")
     # Persist the contract so a restart can still resume older queued chapter jobs.
     if data.format=="podcast" and data.provider=="gemini":
         job["script_mode"]="full"
     with lock:
+        if (folder/"job.json").is_file():
+            existing=read(folder)
+            for key in ("topic","level","pace","format","provider","minutes"):
+                if existing[key]!=getattr(data,key):
+                    raise ValueError("Episode ID already belongs to another submission")
+            if data.visuals and existing["visuals"]!=data.visuals.model_dump():
+                raise ValueError("Episode ID already has a different look")
+            return existing
+        folder.mkdir(parents=True,exist_ok=True)
         selection=data.visuals or PRESETS[automatic(jobs())]
         job["visuals"]=selection.model_dump()
         job["look_name"]=next((name for name,v in PRESETS.items() if v==selection),"Custom")
         save(folder/"job.json",job)
+        # SQLite must never acknowledge a handoff before its job file is durable.
+        with (folder/"job.json").open("rb") as handle:
+            os.fsync(handle.fileno())
+        for directory in (folder,ROOT):
+            descriptor=os.open(directory,os.O_RDONLY)
+            try:
+                os.fsync(descriptor)
+            finally:
+                os.close(descriptor)
     return job
+
+
+@app.get("/media/{episode}")
+def media(episode:str,download:bool=False):
+    folder=path_for(episode)
+    video=VIDEO_ROOT/(episode+".mp4")
+    if read(folder)["stage"]!="ready" or not video.is_file():
+        raise HTTPException(404,"Finished video is not available")
+    return FileResponse(video,media_type="video/mp4",filename=video.name if download else None)
 
 
 @app.get("/jobs")

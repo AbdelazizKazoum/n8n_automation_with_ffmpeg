@@ -1,2 +1,6 @@
 assets
 n8n_data
+tools/planner-ui/node_modules/
+tools/planner-ui/dist/
+tools/planner-ui/*.tsbuildinfo
+__pycache__/
