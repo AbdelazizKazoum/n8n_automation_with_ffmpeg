@@ -28,6 +28,11 @@ and the render API. It animates exported host layers with current measured
 teaching/caption graphics over 30 seconds of saved audio. Its optional runtime
 and fresh `assets/previews/` outputs preserve production job formats and paths.
 
+`prototypes/host-motion/polished/` separately tests the higher-detail character
+concept with feathered portrait regions and generated facial-pose plates. It
+uses saved dialogue and a local Remotion runtime; this single-view art proof is
+not wired into the producer or production renderer.
+
 ## Persistent paths
 
 - `assets/episodes/ep-*/` holds job state, scripts, section recordings, Whisper word times, subtitles and timelines.

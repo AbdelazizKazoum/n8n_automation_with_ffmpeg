@@ -299,6 +299,16 @@ eyelid and fallback checks; run it offline with editor source mounted as above.
 
 ### Isolated 30-second host-motion prototype
 
+There is also a separate higher-detail artwork test under
+`prototypes/host-motion/polished/`. Its checked 8.57-second review is
+`assets/previews/polished-motion-20261219-d/review.html`; the full-size video is
+`polished-conversation.mp4` beside it. It retains saved audio at original speed
+and evaluates gentle portrait movement, blinks and facial-pose changes. It is
+not the production renderer or a complete character rig. Hands remain resting,
+head angles are limited and lip poses are heuristic. See
+[the polished-art README](prototypes/host-motion/polished/README.md) for the
+offline reproduction command, prerequisites and remaining rigging work.
+
 The optional Remotion evaluation is in `prototypes/host-motion/`; setup and offline
 reproduction are in [its README](prototypes/host-motion/README.md). It reuses saved
 audio at its original speed and preserves wardrobe art, modern teaching graphics
