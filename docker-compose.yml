@@ -34,6 +34,8 @@ services:
       - "127.0.0.1:8091:8000"
     restart: unless-stopped
     user: "${EDITOR_UID:-1000}:${EDITOR_GID:-1000}"
+    environment:
+      - PODCAST_ANIMATION=${PODCAST_ANIMATION:-natural}
     volumes:
       - ./assets/audio:/audio:ro
       - ./assets/videos:/videos

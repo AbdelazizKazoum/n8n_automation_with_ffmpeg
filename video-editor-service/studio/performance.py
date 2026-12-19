@@ -44,6 +44,9 @@ def apron():
 
 
 def act(im, right, scene, t, now, volume, cafe, close):
+    if scene.get("podcast") and scene["type"] == "listen" and scene.get("_animation") == "natural":
+        from .natural import act as natural_act
+        return natural_act(im, right, scene, t, now, volume, cafe, close)
     appearance=scene.get("visuals",{})
     style=appearance.get("lucas" if right else "emma",{})
     outfit,color=style.get("outfit"),style.get("color")

@@ -1,0 +1,16 @@
+{
+  "name": "speak-french-easy-host-motion-proof",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "render": "node render.mjs",
+    "test": "node --test motion.test.mjs"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.550",
+    "@remotion/renderer": "4.0.550",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "remotion": "4.0.550"
+  }
+}

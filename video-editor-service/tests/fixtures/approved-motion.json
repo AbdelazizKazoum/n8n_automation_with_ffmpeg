@@ -1,0 +1,1155 @@
+{
+  "source": "prototypes/host-motion/motion.mjs",
+  "cases": [
+    {
+      "now": 0,
+      "level": 0.4,
+      "info": {
+        "start": 0,
+        "scene": {
+          "speaker": 0,
+          "fr": "Bonjour."
+        },
+        "teaching": false,
+        "turn": {
+          "start": 0,
+          "end": 2.8,
+          "beats": [
+            0,
+            0.2,
+            0.4,
+            0.6,
+            0.8,
+            1,
+            1.2,
+            1.4,
+            1.6,
+            1.8,
+            2,
+            2.2,
+            2.4,
+            2.6
+          ]
+        }
+      },
+      "previous": null,
+      "poses": [
+        {
+          "active": true,
+          "headAngle": 0,
+          "headX": 0,
+          "headY": 0,
+          "headScaleX": 0.991,
+          "bodyY": 0,
+          "shoulderAngle": 0,
+          "armAngle": 1.1,
+          "gaze": 6.5,
+          "eyeOpen": 1,
+          "brow": 0,
+          "smile": 0
+        },
+        {
+          "active": false,
+          "headAngle": 0.6145889542837569,
+          "headX": 1.2035663065229623,
+          "headY": 0.3974990099797198,
+          "headScaleX": 0.991,
+          "bodyY": 0.5714048268458471,
+          "shoulderAngle": 0.21918701071047209,
+          "armAngle": 1.1,
+          "gaze": 6.8601902017146354,
+          "eyeOpen": 1,
+          "brow": 0,
+          "smile": 0
+        }
+      ]
+    },
+    {
+      "now": 0.1,
+      "level": 0.4,
+      "info": {
+        "start": 0,
+        "scene": {
+          "speaker": 0,
+          "fr": "Bonjour."
+        },
+        "teaching": false,
+        "turn": {
+          "start": 0,
+          "end": 2.8,
+          "beats": [
+            0,
+            0.2,
+            0.4,
+            0.6,
+            0.8,
+            1,
+            1.2,
+            1.4,
+            1.6,
+            1.8,
+            2,
+            2.2,
+            2.4,
+            2.6
+          ]
+        }
+      },
+      "previous": null,
+      "poses": [
+        {
+          "active": true,
+          "headAngle": 0.005092140397045329,
+          "headX": 0.2440490404653199,
+          "headY": 0.10798551430278674,
+          "headScaleX": 0.991,
+          "bodyY": 0.12967362125470036,
+          "shoulderAngle": -0.003707387756109735,
+          "armAngle": 1.277777777777778,
+          "gaze": 6.517995200383985,
+          "eyeOpen": 1,
+          "brow": 0.08888888888888889,
+          "smile": 0
+        },
+        {
+          "active": false,
+          "headAngle": 0.5951909685155645,
+          "headX": 1.2270495685752763,
+          "headY": 0.3166795436729747,
+          "headScaleX": 0.991,
+          "bodyY": 0.45522684402990105,
+          "shoulderAngle": 0.21994677992270684,
+          "armAngle": 1.1,
+          "gaze": 6.870689059366543,
+          "eyeOpen": 1,
+          "brow": 0,
+          "smile": 0
+        }
+      ]
+    },
+    {
+      "now": 1.16,
+      "level": 0.4,
+      "info": {
+        "start": 0,
+        "scene": {
+          "speaker": 0,
+          "fr": "Bonjour."
+        },
+        "teaching": false,
+        "turn": {
+          "start": 0,
+          "end": 2.8,
+          "beats": [
+            0,
+            0.2,
+            0.4,
+            0.6,
+            0.8,
+            1,
+            1.2,
+            1.4,
+            1.6,
+            1.8,
+            2,
+            2.2,
+            2.4,
+            2.6
+          ]
+        }
+      },
+      "previous": null,
+      "poses": [
+        {
+          "active": true,
+          "headAngle": -0.605749745060904,
+          "headX": 3.1249967598771704,
+          "headY": 1.013112737950071,
+          "headScaleX": 0.9915804701948754,
+          "bodyY": 1.111349560803227,
+          "shoulderAngle": -0.09126717564572942,
+          "armAngle": 9.513047124436316,
+          "gaze": 6.282159466041226,
+          "eyeOpen": 1,
+          "brow": 1.2,
+          "smile": 0
+        },
+        {
+          "active": false,
+          "headAngle": 0.18461827987173657,
+          "headX": 1.2730423133495063,
+          "headY": -0.5687370302702143,
+          "headScaleX": 0.991,
+          "bodyY": -0.817559481013433,
+          "shoulderAngle": 0.17428225905299313,
+          "armAngle": 1.1,
+          "gaze": 6.9428263129066545,
+          "eyeOpen": 1,
+          "brow": 0,
+          "smile": 0
+        }
+      ]
+    },
+    {
+      "now": 1.25,
+      "level": 0.4,
+      "info": {
+        "start": 0,
+        "scene": {
+          "speaker": 0,
+          "fr": "Bonjour."
+        },
+        "teaching": false,
+        "turn": {
+          "start": 0,
+          "end": 2.8,
+          "beats": [
+            0,
+            0.2,
+            0.4,
+            0.6,
+            0.8,
+            1,
+            1.2,
+            1.4,
+            1.6,
+            1.8,
+            2,
+            2.2,
+            2.4,
+            2.6
+          ]
+        }
+      },
+      "previous": null,
+      "poses": [
+        {
+          "active": true,
+          "headAngle": -0.5942834835966133,
+          "headX": 3.1737448391681964,
+          "headY": 1.0299978213516723,
+          "headScaleX": 0.9918919318014782,
+          "bodyY": 1.1356218681930286,
+          "shoulderAngle": -0.08218166000210497,
+          "armAngle": 9.698111563759197,
+          "gaze": 6.07156852463765,
+          "eyeOpen": 0,
+          "brow": 1.2,
+          "smile": 0
+        },
+        {
+          "active": false,
+          "headAngle": 0.13816309030611684,
+          "headX": 1.2596171234996056,
+          "headY": -0.6229179657743908,
+          "headScaleX": 0.991,
+          "bodyY": -0.8954445758006868,
+          "shoulderAngle": 0.16626413661547093,
+          "armAngle": 1.1,
+          "gaze": 6.94541986269686,
+          "eyeOpen": 1,
+          "brow": 0,
+          "smile": 0
+        }
+      ]
+    },
+    {
+      "now": 2.78,
+      "level": 0.4,
+      "info": {
+        "start": 0,
+        "scene": {
+          "speaker": 0,
+          "fr": "Bonjour."
+        },
+        "teaching": false,
+        "turn": {
+          "start": 0,
+          "end": 2.8,
+          "beats": [
+            0,
+            0.2,
+            0.4,
+            0.6,
+            0.8,
+            1,
+            1.2,
+            1.4,
+            1.6,
+            1.8,
+            2,
+            2.2,
+            2.4,
+            2.6
+          ]
+        }
+      },
+      "previous": null,
+      "poses": [
+        {
+          "active": true,
+          "headAngle": 0.49005276856760444,
+          "headX": 1.2926367591348993,
+          "headY": 0.000936345093103812,
+          "headScaleX": 0.9977205162339785,
+          "bodyY": 0.0002215516268922728,
+          "shoulderAngle": 0.21445751426289442,
+          "armAngle": 1.1235758453358085,
+          "gaze": 2.0497576285412418,
+          "eyeOpen": 1,
+          "brow": 0.003911111111111154,
+          "smile": 0
+        },
+        {
+          "active": false,
+          "headAngle": -1.5710546046949434,
+          "headX": 0.6690374930983194,
+          "headY": 0.7624077622469932,
+          "headScaleX": 0.991,
+          "bodyY": -0.5715970838017136,
+          "shoulderAngle": -0.02686241632823146,
+          "armAngle": 1.698730589004393,
+          "gaze": 6.901367892929021,
+          "eyeOpen": 1,
+          "brow": 0.9729372071321387,
+          "smile": 0.15716677961365316
+        }
+      ]
+    },
+    {
+      "now": 2.8,
+      "level": 0.4,
+      "info": {
+        "start": 2.8,
+        "scene": {
+          "speaker": 1,
+          "fr": "Comment ?"
+        },
+        "teaching": false,
+        "turn": {
+          "start": 2.8,
+          "end": 5.5,
+          "beats": [
+            2.8,
+            3.1,
+            3.4,
+            3.8
+          ]
+        }
+      },
+      "previous": {
+        "start": 0,
+        "scene": {
+          "speaker": 0,
+          "fr": "Bonjour."
+        },
+        "teaching": false,
+        "turn": {
+          "start": 0,
+          "end": 2.8,
+          "beats": [
+            0,
+            0.2,
+            0.4,
+            0.6,
+            0.8,
+            1,
+            1.2,
+            1.4,
+            1.6,
+            1.8,
+            2,
+            2.2,
+            2.4,
+            2.6
+          ]
+        }
+      },
+      "poses": [
+        {
+          "active": false,
+          "headAngle": 0.48643682328875254,
+          "headX": 1.2867684922353722,
+          "headY": -0.017924377101018834,
+          "headScaleX": 0.9977039693989842,
+          "bodyY": -0.025766292082714568,
+          "shoulderAngle": 0.21463949436377905,
+          "armAngle": 1.1,
+          "gaze": 2.0632895219352916,
+          "eyeOpen": 1,
+          "brow": 0,
+          "smile": 0
+        },
+        {
+          "active": true,
+          "headAngle": -1.422803272986662,
+          "headX": 0.6576337124745855,
+          "headY": 0.6018773717124827,
+          "headScaleX": 0.991,
+          "bodyY": -0.5489008082469329,
+          "shoulderAngle": -0.029655068948247806,
+          "armAngle": 1.6077271805068842,
+          "gaze": 6.899727232404749,
+          "eyeOpen": 1,
+          "brow": 0.825056668323687,
+          "smile": 0.1332783848830571
+        }
+      ]
+    },
+    {
+      "now": 2.9,
+      "level": 0.4,
+      "info": {
+        "start": 2.8,
+        "scene": {
+          "speaker": 1,
+          "fr": "Comment ?"
+        },
+        "teaching": false,
+        "turn": {
+          "start": 2.8,
+          "end": 5.5,
+          "beats": [
+            2.8,
+            3.1,
+            3.4,
+            3.8
+          ]
+        }
+      },
+      "previous": {
+        "start": 0,
+        "scene": {
+          "speaker": 0,
+          "fr": "Bonjour."
+        },
+        "teaching": false,
+        "turn": {
+          "start": 0,
+          "end": 2.8,
+          "beats": [
+            0,
+            0.2,
+            0.4,
+            0.6,
+            0.8,
+            1,
+            1.2,
+            1.4,
+            1.6,
+            1.8,
+            2,
+            2.2,
+            2.4,
+            2.6
+          ]
+        }
+      },
+      "poses": [
+        {
+          "active": false,
+          "headAngle": 0.44948870082990316,
+          "headX": 1.2945265774842791,
+          "headY": -0.10799515194396932,
+          "headScaleX": 0.9958645431042515,
+          "bodyY": -0.15524303091945588,
+          "shoulderAngle": 0.2111129610730446,
+          "armAngle": 1.1,
+          "gaze": 3.399280268098929,
+          "eyeOpen": 1,
+          "brow": 0,
+          "smile": 0
+        },
+        {
+          "active": true,
+          "headAngle": -0.7371627031519538,
+          "headX": 0.6457030253709087,
+          "headY": -0.09602713126104717,
+          "headScaleX": 0.991,
+          "bodyY": -0.4314509829815463,
+          "shoulderAngle": -0.04814538483607053,
+          "armAngle": 1.2490601501995753,
+          "gaze": 6.891142350881383,
+          "eyeOpen": 1,
+          "brow": 0.23454098824440558,
+          "smile": 0.027029523995289656
+        }
+      ]
+    },
+    {
+      "now": 3.03,
+      "level": 0.4,
+      "info": {
+        "start": 2.8,
+        "scene": {
+          "speaker": 1,
+          "fr": "Comment ?"
+        },
+        "teaching": false,
+        "turn": {
+          "start": 2.8,
+          "end": 5.5,
+          "beats": [
+            2.8,
+            3.1,
+            3.4,
+            3.8
+          ]
+        }
+      },
+      "previous": {
+        "start": 0,
+        "scene": {
+          "speaker": 0,
+          "fr": "Bonjour."
+        },
+        "teaching": false,
+        "turn": {
+          "start": 0,
+          "end": 2.8,
+          "beats": [
+            0,
+            0.2,
+            0.4,
+            0.6,
+            0.8,
+            1,
+            1.2,
+            1.4,
+            1.6,
+            1.8,
+            2,
+            2.2,
+            2.4,
+            2.6
+          ]
+        }
+      },
+      "poses": [
+        {
+          "active": false,
+          "headAngle": 0.39697989675511713,
+          "headX": 1.2995774821473136,
+          "headY": -0.22285791901982652,
+          "headScaleX": 0.9918634060077086,
+          "bodyY": -0.3203582585910006,
+          "shoulderAngle": 0.20523875104892045,
+          "armAngle": 1.1,
+          "gaze": 6.297773070326892,
+          "eyeOpen": 1,
+          "brow": 0,
+          "smile": 0
+        },
+        {
+          "active": true,
+          "headAngle": -0.21981545194981872,
+          "headX": 1.2008655784268822,
+          "headY": -0.12046404429906638,
+          "headScaleX": 0.991,
+          "bodyY": -0.27077168900912607,
+          "shoulderAngle": -0.12920592635333927,
+          "armAngle": 1.7789886979423875,
+          "gaze": 6.879048694236491,
+          "eyeOpen": 1,
+          "brow": 0.9901918511659813,
+          "smile": 0
+        }
+      ]
+    },
+    {
+      "now": 3.4,
+      "level": 0.4,
+      "info": {
+        "start": 2.8,
+        "scene": {
+          "speaker": 1,
+          "fr": "Comment ?"
+        },
+        "teaching": false,
+        "turn": {
+          "start": 2.8,
+          "end": 5.5,
+          "beats": [
+            2.8,
+            3.1,
+            3.4,
+            3.8
+          ]
+        }
+      },
+      "previous": {
+        "start": 0,
+        "scene": {
+          "speaker": 0,
+          "fr": "Bonjour."
+        },
+        "teaching": false,
+        "turn": {
+          "start": 0,
+          "end": 2.8,
+          "beats": [
+            0,
+            0.2,
+            0.4,
+            0.6,
+            0.8,
+            1,
+            1.2,
+            1.4,
+            1.6,
+            1.8,
+            2,
+            2.2,
+            2.4,
+            2.6
+          ]
+        }
+      },
+      "poses": [
+        {
+          "active": false,
+          "headAngle": 0.22507577821850278,
+          "headX": 1.2827253589396488,
+          "headY": -0.5156233516004531,
+          "headScaleX": 0.991,
+          "bodyY": -0.7412085679256513,
+          "shoulderAngle": 0.18092497257523338,
+          "armAngle": 1.1,
+          "gaze": 6.940039071095892,
+          "eyeOpen": 1,
+          "brow": 0,
+          "smile": 0
+        },
+        {
+          "active": true,
+          "headAngle": 0.750157136127337,
+          "headX": 2.6892685683133233,
+          "headY": 0.3835500407488542,
+          "headScaleX": 0.991,
+          "bodyY": 0.20635318357647786,
+          "shoulderAngle": -0.3491622624032359,
+          "armAngle": 3.5,
+          "gaze": 6.839140989086739,
+          "eyeOpen": 1,
+          "brow": 3.5,
+          "smile": 0
+        }
+      ]
+    },
+    {
+      "now": 4.5,
+      "level": 0.4,
+      "info": {
+        "start": 2.8,
+        "scene": {
+          "speaker": 1,
+          "fr": "Comment ?"
+        },
+        "teaching": false,
+        "turn": {
+          "start": 2.8,
+          "end": 5.5,
+          "beats": [
+            2.8,
+            3.1,
+            3.4,
+            3.8
+          ]
+        }
+      },
+      "previous": {
+        "start": 0,
+        "scene": {
+          "speaker": 0,
+          "fr": "Bonjour."
+        },
+        "teaching": false,
+        "turn": {
+          "start": 0,
+          "end": 2.8,
+          "beats": [
+            0,
+            0.2,
+            0.4,
+            0.6,
+            0.8,
+            1,
+            1.2,
+            1.4,
+            1.6,
+            1.8,
+            2,
+            2.2,
+            2.4,
+            2.6
+          ]
+        }
+      },
+      "poses": [
+        {
+          "active": false,
+          "headAngle": -0.3388637137303642,
+          "headX": 0.9737354342386495,
+          "headY": -0.7451039869275622,
+          "headScaleX": 0.991,
+          "bodyY": -1.0710869812083705,
+          "shoulderAngle": 0.05689625692544438,
+          "armAngle": 1.1,
+          "gaze": 6.938231433895188,
+          "eyeOpen": 1,
+          "brow": 0,
+          "smile": 0
+        },
+        {
+          "active": true,
+          "headAngle": 0.48829025972054285,
+          "headX": 1.9706272392435022,
+          "headY": 1.0313271774331172,
+          "headScaleX": 0.991,
+          "bodyY": 1.1375328175601056,
+          "shoulderAngle": -0.44684327732055784,
+          "armAngle": 9.669831013098866,
+          "gaze": 6.680855740636302,
+          "eyeOpen": 1,
+          "brow": 3.5,
+          "smile": 0
+        }
+      ]
+    },
+    {
+      "now": 5.48,
+      "level": 0.4,
+      "info": {
+        "start": 2.8,
+        "scene": {
+          "speaker": 1,
+          "fr": "Comment ?"
+        },
+        "teaching": false,
+        "turn": {
+          "start": 2.8,
+          "end": 5.5,
+          "beats": [
+            2.8,
+            3.1,
+            3.4,
+            3.8
+          ]
+        }
+      },
+      "previous": {
+        "start": 0,
+        "scene": {
+          "speaker": 0,
+          "fr": "Bonjour."
+        },
+        "teaching": false,
+        "turn": {
+          "start": 0,
+          "end": 2.8,
+          "beats": [
+            0,
+            0.2,
+            0.4,
+            0.6,
+            0.8,
+            1,
+            1.2,
+            1.4,
+            1.6,
+            1.8,
+            2,
+            2.2,
+            2.4,
+            2.6
+          ]
+        }
+      },
+      "poses": [
+        {
+          "active": false,
+          "headAngle": -1.6448625280514488,
+          "headX": 0.4418481017823084,
+          "headY": 1.087511996008009,
+          "headScaleX": 0.991,
+          "bodyY": -0.10425974777025344,
+          "shoulderAngle": -0.07865364437066057,
+          "armAngle": 1.698730589004393,
+          "gaze": 6.8659303208564415,
+          "eyeOpen": 1,
+          "brow": 0.9729372071321387,
+          "smile": 0.15716677961365316
+        },
+        {
+          "active": true,
+          "headAngle": 0.07773706615803158,
+          "headX": -0.9570902416220896,
+          "headY": 0.45958617476820907,
+          "headScaleX": 0.991,
+          "bodyY": 0.6595306817848561,
+          "shoulderAngle": -0.21223805197837087,
+          "armAngle": 1.107822222222222,
+          "gaze": 6.509715939076743,
+          "eyeOpen": 1,
+          "brow": 0.011407407407407144,
+          "smile": 0
+        }
+      ]
+    },
+    {
+      "now": 5.5,
+      "level": 0.4,
+      "info": {
+        "start": 5.5,
+        "scene": {
+          "speaker": 0,
+          "fr": "Écoutez."
+        },
+        "teaching": true,
+        "turn": {
+          "start": 5.5,
+          "end": 10,
+          "beats": [
+            5.5,
+            6,
+            7,
+            8,
+            9
+          ]
+        }
+      },
+      "previous": {
+        "start": 2.8,
+        "scene": {
+          "speaker": 1,
+          "fr": "Comment ?"
+        },
+        "teaching": false,
+        "turn": {
+          "start": 2.8,
+          "end": 5.5,
+          "beats": [
+            2.8,
+            3.1,
+            3.4,
+            3.8
+          ]
+        }
+      },
+      "poses": [
+        {
+          "active": true,
+          "headAngle": -1.493522573983808,
+          "headX": 0.4293547319607205,
+          "headY": 0.9292154246095148,
+          "headScaleX": 0.991,
+          "bodyY": -0.07835235720745329,
+          "shoulderAngle": -0.08127701087978496,
+          "armAngle": 1.6077271805068858,
+          "gaze": 6.863823381718816,
+          "eyeOpen": 1,
+          "brow": 0.8250566683236892,
+          "smile": 0.1332783848830575
+        },
+        {
+          "active": false,
+          "headAngle": 0.083756024334079,
+          "headX": -0.9737480890735344,
+          "headY": 0.44387687497915745,
+          "headScaleX": 0.991,
+          "bodyY": 0.6380730077825387,
+          "shoulderAngle": -0.2106613640152859,
+          "armAngle": 1.1,
+          "gaze": 6.50611650576351,
+          "eyeOpen": 1,
+          "brow": 0,
+          "smile": 0
+        }
+      ]
+    },
+    {
+      "now": 5.6,
+      "level": 0.4,
+      "info": {
+        "start": 5.5,
+        "scene": {
+          "speaker": 0,
+          "fr": "Écoutez."
+        },
+        "teaching": true,
+        "turn": {
+          "start": 5.5,
+          "end": 10,
+          "beats": [
+            5.5,
+            6,
+            7,
+            8,
+            9
+          ]
+        }
+      },
+      "previous": {
+        "start": 2.8,
+        "scene": {
+          "speaker": 1,
+          "fr": "Comment ?"
+        },
+        "teaching": false,
+        "turn": {
+          "start": 2.8,
+          "end": 5.5,
+          "beats": [
+            2.8,
+            3.1,
+            3.4,
+            3.8
+          ]
+        }
+      },
+      "poses": [
+        {
+          "active": true,
+          "headAngle": -0.8315393756873559,
+          "headX": 0.4123345284308714,
+          "headY": 0.23995243792989362,
+          "headScaleX": 0.991148687604309,
+          "bodyY": 0.05151964773042618,
+          "shoulderAngle": -0.09879463496690426,
+          "armAngle": 1.2490601501995764,
+          "gaze": 6.745556674287114,
+          "eyeOpen": 1,
+          "brow": 0.19037089222246,
+          "smile": 0.027029523995290114
+        },
+        {
+          "active": false,
+          "headAngle": 0.1362710393818566,
+          "headX": -1.0163885829943258,
+          "headY": 0.3659973593224824,
+          "headScaleX": 0.991148687604309,
+          "bodyY": 0.5261212040260684,
+          "shoulderAngle": -0.20617412172341978,
+          "armAngle": 1.1,
+          "gaze": 6.380732583199531,
+          "eyeOpen": 1,
+          "brow": 0,
+          "smile": 0
+        }
+      ]
+    },
+    {
+      "now": 5.8,
+      "level": 0.4,
+      "info": {
+        "start": 5.5,
+        "scene": {
+          "speaker": 0,
+          "fr": "Écoutez."
+        },
+        "teaching": true,
+        "turn": {
+          "start": 5.5,
+          "end": 10,
+          "beats": [
+            5.5,
+            6,
+            7,
+            8,
+            9
+          ]
+        }
+      },
+      "previous": {
+        "start": 2.8,
+        "scene": {
+          "speaker": 1,
+          "fr": "Comment ?"
+        },
+        "teaching": false,
+        "turn": {
+          "start": 2.8,
+          "end": 5.5,
+          "beats": [
+            2.8,
+            3.1,
+            3.4,
+            3.8
+          ]
+        }
+      },
+      "poses": [
+        {
+          "active": true,
+          "headAngle": -0.9743819736270652,
+          "headX": 1.4373319260214181,
+          "headY": 0.33401322025095276,
+          "headScaleX": 0.9949817933545744,
+          "bodyY": 0.3076440041107447,
+          "shoulderAngle": -0.23879448884459148,
+          "armAngle": 2.299999999999999,
+          "gaze": 3.953764504843202,
+          "eyeOpen": 0.8113025750204387,
+          "brow": 0.5999999999999994,
+          "smile": 0
+        },
+        {
+          "active": false,
+          "headAngle": 0.23820699106683377,
+          "headX": -1.0936363987974185,
+          "headY": 0.1972859133849005,
+          "headScaleX": 0.9949817933545744,
+          "bodyY": 0.28359850049079444,
+          "shoulderAngle": -0.1946888643096348,
+          "armAngle": 1.1,
+          "gaze": 3.5764673579786237,
+          "eyeOpen": 1,
+          "brow": 0,
+          "smile": 0
+        }
+      ]
+    },
+    {
+      "now": 6.6,
+      "level": 0.4,
+      "info": {
+        "start": 5.5,
+        "scene": {
+          "speaker": 0,
+          "fr": "Écoutez."
+        },
+        "teaching": true,
+        "turn": {
+          "start": 5.5,
+          "end": 10,
+          "beats": [
+            5.5,
+            6,
+            7,
+            8,
+            9
+          ]
+        }
+      },
+      "previous": {
+        "start": 2.8,
+        "scene": {
+          "speaker": 1,
+          "fr": "Comment ?"
+        },
+        "teaching": false,
+        "turn": {
+          "start": 2.8,
+          "end": 5.5,
+          "beats": [
+            2.8,
+            3.1,
+            3.4,
+            3.8
+          ]
+        }
+      },
+      "poses": [
+        {
+          "active": true,
+          "headAngle": -1.1473102663486554,
+          "headX": 2.1107128099159587,
+          "headY": 0.978094703143882,
+          "headScaleX": 1,
+          "bodyY": 1.0610111357693304,
+          "shoulderAngle": -0.4342797781811349,
+          "armAngle": 3.5,
+          "gaze": 0.21637017674489173,
+          "eyeOpen": 1,
+          "brow": 1.2,
+          "smile": 0
+        },
+        {
+          "active": false,
+          "headAngle": 0.557650407162239,
+          "headX": -1.2827284622801118,
+          "headY": -0.48721448181173743,
+          "headScaleX": 1,
+          "bodyY": -0.7003708176043725,
+          "shoulderAngle": -0.11953014534772144,
+          "armAngle": 1.1,
+          "gaze": -0.18612113403799413,
+          "eyeOpen": 1,
+          "brow": 0,
+          "smile": 0
+        }
+      ]
+    },
+    {
+      "now": 9.7,
+      "level": 0.4,
+      "info": {
+        "start": 5.5,
+        "scene": {
+          "speaker": 0,
+          "fr": "Écoutez."
+        },
+        "teaching": true,
+        "turn": {
+          "start": 5.5,
+          "end": 10,
+          "beats": [
+            5.5,
+            6,
+            7,
+            8,
+            9
+          ]
+        }
+      },
+      "previous": {
+        "start": 2.8,
+        "scene": {
+          "speaker": 1,
+          "fr": "Comment ?"
+        },
+        "teaching": false,
+        "turn": {
+          "start": 2.8,
+          "end": 5.5,
+          "beats": [
+            2.8,
+            3.1,
+            3.4,
+            3.8
+          ]
+        }
+      },
+      "poses": [
+        {
+          "active": true,
+          "headAngle": 0.32175151551863673,
+          "headX": -0.06438629084421144,
+          "headY": -0.6795218950850905,
+          "headScaleX": 1,
+          "bodyY": -1.1493127241848182,
+          "shoulderAngle": -0.13652518829117005,
+          "armAngle": 2.300000000000005,
+          "gaze": -0.30289991955460277,
+          "eyeOpen": 1,
+          "brow": 0.6000000000000026,
+          "smile": 0
+        },
+        {
+          "active": false,
+          "headAngle": -2.9568456258738465,
+          "headX": -0.1981060218629539,
+          "headY": 3.7627906270689566,
+          "headScaleX": 1,
+          "bodyY": 0.9776478417287575,
+          "shoulderAngle": 0.21714843444831053,
+          "armAngle": 2.691064660980104,
+          "gaze": -0.44794473630183457,
+          "eyeOpen": 1,
+          "brow": 2.585480074092669,
+          "smile": 0.41765447350727725
+        }
+      ]
+    }
+  ]
+}

@@ -10,10 +10,19 @@
 - Offline producer tests under `tools/producer/tests/` and media checks under `video-editor-service/tests/`.
 - Podcast visual direction with locally drawn examples, held framing, listener reactions and larger wrapped bilingual captions. Offline proofs use saved audio/timelines and fresh output directories; see `compare_visuals.py` and `VIDEO.md`.
 - Modern teaching graphics: measured phrase cards with spoken-word emphasis, numbered sentence steps, consistent quiz choices and focused repetition/listening challenges. Words share a font baseline in cards and subtitles, including accents and highlights. `teaching_preview.py` generates synthetic design proofs without recording audio or changing episodes.
+- Isolated 30-second Remotion host-motion proof in `prototypes/host-motion/`: reused artwork/audio, eased blinks/gaze/mouths, restrained head/shoulder/arm movement and listener acknowledgements. Comparisons include the saved video and a current Python-rig control. Offline motion, text-baseline, teaching-layout and 62-scene saved-render checks pass. See [the review](host-motion-prototype.md); production rendering, workflow and job formats are unchanged.
+- The user accepted the first prototype's more natural motion as the reference. A second 30-second daytime café proof tests different wardrobe/hair, no headphones and 11 speaker changes. It adds 300 ms pose easing at handoffs, with immediate saved speaker/mouth ownership; five motion tests, actual-segment continuity, media/sample identity and the existing renderer's 116-scene saved-asset checks pass. Fresh comparisons are under `assets/previews/host-motion-cafe-20261219-a/`.
+- Approved motion is integrated into the Python editor for new podcast renders, with `PODCAST_ANIMATION=classic` as the explicit fallback. Seven Python motion checks verify prototype parity, turn/envelope metadata and fallback behavior. Natural mode passes saved checks across 178 scenes. A full 55.47-second comparison preserves audio, captions and input files; classic reference frames match the prior renderer exactly. See `assets/previews/pipeline-animation-20261219-a/` and `VIDEO.md`.
 
 ## Current state and next work
 
-The visual design revision was checked against two longer saved episodes without replacing their videos or using Gemini. The running renderer must be rebuilt to use the revised source. New work should begin by checking Git status and the live n8n workflow and queue.
+The modern visuals and approved natural host motion are integrated into the editor;
+natural mode is the podcast default and classic mode remains available. Verification
+uses saved episodes without replacing finished videos or calling Gemini. New work
+should begin by checking Git status and the live n8n workflow and queue.
+The editor was rebuilt and activated after confirming it was idle. Its health
+reports natural mode, the Studio preview works, and duplicate-render protection
+was checked against an existing finished episode.
 
 - Review new Gemini scripts and recordings for learner level, natural delivery, voice consistency and educational accuracy. Prompt compliance and exact episode duration vary between generations.
 - Review thumbnails and YouTube metadata drafts before publishing. They are generated locally from the finished episode. Uploading to YouTube is not implemented.

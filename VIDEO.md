@@ -250,6 +250,76 @@ docker run --rm -i --network none \
   n8n-video-editor-service python3 - < video-editor-service/tests/check_teaching.py
 ```
 
+### Natural podcast animation and classic fallback
+
+New podcast renders use the approved natural motion: gradual eyelids, smooth gaze,
+small head/shoulder movement, eased forearm gestures, blended mouth cues and
+listener reactions. It runs inside the existing Python editor; Remotion remains
+a separate prototype. Existing cameras, modern teaching graphics, captions,
+recordings, saved-job fields and non-podcast lesson paths are retained. Finished
+videos are still protected by the render endpoint's existing-file check.
+
+The editor's `PODCAST_ANIMATION` setting accepts `natural` (default) or `classic`.
+`GET http://localhost:8091/health` reports `podcast_animation` and whether a render
+is active. Rebuild only the editor after source changes, when `rendering` is false:
+
+```sh
+docker compose up -d --no-deps --build video-editor-service
+```
+
+To switch future renders back to the prior animation without changing jobs/audio:
+
+```sh
+PODCAST_ANIMATION=classic docker compose up -d --no-deps --force-recreate video-editor-service
+```
+
+Use `PODCAST_ANIMATION=natural` in the same command to return to natural motion.
+Keep the chosen variable in your Compose environment for subsequent recreations.
+Switching mode does not replace existing MP4s. It is an explicit operator fallback;
+render errors are reported rather than silently changing animation style.
+
+The offline full-episode comparison is
+`assets/previews/pipeline-animation-20261219-a/comparison.mp4`; the full natural
+version is `natural/lesson.mp4` beside it. To reproduce into a **new** directory:
+
+```sh
+docker run --rm --network none --user "$(id -u):$(id -g)" \
+  -v "$PWD/video-editor-service:/editor:ro" \
+  -v "$PWD/assets/episodes:/episodes:ro" \
+  -v "$PWD/assets/audio:/audio:ro" \
+  -v "$PWD/assets/previews:/proof" \
+  n8n-video-editor-service python3 animation_preview.py \
+  /episodes/EPISODE_ID/timeline.json /proof/new-pipeline-animation-review
+```
+
+This compares both full render modes, audio samples/decoded soundtracks, captions,
+non-dialogue frames and input fingerprints without producer or Gemini requests.
+`tests/check_motion.py` adds numerical prototype parity, turn-context, envelope,
+eyelid and fallback checks; run it offline with editor source mounted as above.
+
+### Isolated 30-second host-motion prototype
+
+The optional Remotion evaluation is in `prototypes/host-motion/`; setup and offline
+reproduction are in [its README](prototypes/host-motion/README.md). It reuses saved
+audio at its original speed and preserves wardrobe art, modern teaching graphics
+and bilingual text baselines. No Gemini call or production rebuild is needed.
+
+Open `assets/previews/host-motion-20261219-b/review.html` for synchronized players,
+`comparison.mp4` for saved-video versus prototype, `rig-comparison.mp4` for current
+Python-rig versus prototype, or `after.mp4` for the full-size result. The reviewed
+segment is 56.5667–86.5667 seconds of a saved episode. Local rendering measurements,
+visual findings and limitations are in [the review](docs/host-motion-prototype.md).
+`verification.json` records sample identity, frame counts and unchanged source
+hashes. Private artifacts stay under ignored assets. Reproduction refuses existing
+output directories; choose another directory after an interrupted run.
+
+The follow-up test is `assets/previews/host-motion-cafe-20261219-a/review.html`:
+a different saved episode at 51.5667–81.5667 seconds, with a daytime café look and
+11 speaker changes. Its `comparison.mp4`, `rig-comparison.mp4` and `after.mp4`
+use the same naming. `motion-verification.json` records handoff continuity checks.
+The prototype runner accepts an optional third argument for the segment start;
+the duration remains 30 seconds. See the prototype README for the exact command.
+
 ### Studio and wardrobe
 
 **Automatic rotation** cycles through six year-round looks as topics enter the

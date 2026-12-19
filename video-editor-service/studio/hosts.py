@@ -118,17 +118,20 @@ def portrait(lucas, headphones=True,hair=None,earrings=True):
     return layer(470,579,svg,palette(lucas))
 
 
-@lru_cache(48)
-def expression(lucas, closed, lift, gaze, glasses=None):
+@lru_cache(128)
+def expression(lucas, closed, lift, gaze, glasses=None, openness=1, asymmetric=False):
     iris = "#815234" if lucas else "#276361"
     svg = ''
-    for x,scale in [(233,1),(349,.78)]:
+    for i,(x,scale) in enumerate([(233,1),(349,.78)]):
         y = 230
+        raised = lift*(.82 if asymmetric and i else 1)
         svg += f'<g transform="translate({x},{y}) scale({scale},1)">'
-        svg += f'<path d="M-42 {-27-lift} Q-22 {-49-lift} 30 {-35-lift} Q40 {-28-lift} 30 {-25-lift} Q-16 {-35-lift} -42 {-27-lift}" fill="#37202b"/>'
-        if closed:
+        svg += f'<path d="M-42 {-27-raised} Q-22 {-49-raised} 30 {-35-raised} Q40 {-28-raised} 30 {-25-raised} Q-16 {-35-raised} -42 {-27-raised}" fill="#37202b"/>'
+        if closed or openness <= .07:
             svg += '<path d="M-35 -2 Q-2 17 31 -2" fill="none" stroke="#321f29" stroke-width="5"/>'
         else:
+            if openness != 1:
+                svg += f'<g transform="scale(1,{openness})">'
             svg += f'''
             <path d="M-33 0 Q-8 -31 31 2 Q4 28 -33 0" fill="#fff6df"/>
             <g transform="translate({gaze} 0)">
@@ -137,6 +140,8 @@ def expression(lucas, closed, lift, gaze, glasses=None):
             <circle cx="-5" cy="5" r="1.8" fill="#fac47e"/></g>
             <path d="M-40 -8 Q-30 -5 -26 -9 Q0 -27 32 2 Q-2 -18 -29 4Z" fill="#2a1d27"/>
             <path d="M-24 12Q-9 21 8 16" fill="none" stroke="#ae604f" stroke-width="2"/>'''
+            if openness != 1:
+                svg += '</g>'
         svg += '</g>'
     if (lucas if glasses is None else glasses):
         svg += '''

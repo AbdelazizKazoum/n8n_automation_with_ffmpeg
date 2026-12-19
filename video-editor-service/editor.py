@@ -1,6 +1,7 @@
 """CPU lesson renderer. The HTTP caller can select only a local lesson by ID."""
 import json
 import math
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -23,6 +24,13 @@ RATE, FPS = 24000, 30
 SPF = RATE // FPS
 
 
+def animation_mode():
+    mode = os.environ.get("PODCAST_ANIMATION", "natural")
+    if mode not in ("natural", "classic"):
+        raise ValueError("PODCAST_ANIMATION must be natural or classic")
+    return mode
+
+
 class Request(BaseModel):
     lesson: constr(regex=r'^[a-z0-9][a-z0-9-]{0,60}$')
 
@@ -34,7 +42,8 @@ preview_lock=threading.Lock()
 def preview(visuals:dict):
     from studio.episode import render_frame
     sample=dict(type="listen",shot="studio",role="welcome",speaker=0,podcast=True,
-                fr="Bonjour !",en="Hello!",duration=3,mouth=[],visuals=visuals)
+                fr="Bonjour !",en="Hello!",duration=3,mouth=[],visuals=visuals,
+                _animation=animation_mode())
     try:
         with preview_lock:
             frame=render_frame(sample,1.2,1.2,0,0)
@@ -48,7 +57,7 @@ def preview(visuals:dict):
 
 @app.get("/health")
 def health():
-    return {"ready": True, "rendering": lock.locked()}
+    return {"ready": True, "rendering": lock.locked(), "podcast_animation": animation_mode()}
 
 
 def lesson_path(lesson):
@@ -112,6 +121,7 @@ def continuous(left, right):
 def render(lesson, work):
     draw_frame = studio_frame if lesson.get("design") == "paris" else classic_frame
     animated = lesson.get("design") in ("cafe","podcast")
+    mode = animation_mode() if lesson.get("design") == "podcast" else "classic"
     parts = []
     total = 0
     with wave.open(str(work / "track.wav"), "wb") as track:
@@ -132,6 +142,8 @@ def render(lesson, work):
             samples = clip(scene, not continuous(before, scene), not continuous(scene, after))
             track.writeframes(np.clip(samples, -32767, 32767).astype("<i2").tobytes())
             rms = np.sqrt(np.mean(samples.reshape(-1, SPF) ** 2, axis=1))
+            if lesson.get("design") == "podcast" and mode == "natural":
+                scene["_animation_raw_levels"] = np.clip(rms/4000, 0, 1)
             levels = np.clip(rms / max(300, np.percentile(rms, 95)), 0, 1)
             if animated or draw_frame is studio_frame:
                 # Short smoothing window for a less jittery speaking pose.
@@ -161,6 +173,9 @@ def render(lesson, work):
                         segment["caption_height"]=reserve
                     offset+=len(levels)/FPS
             start=stop
+        if lesson.get("design") == "podcast":
+            from studio.motion import prepare
+            parts = prepare(parts, mode, FPS)
         return encode(work, parts, total, FPS), total/FPS
     movie = work / "lesson.mp4"
     command = [

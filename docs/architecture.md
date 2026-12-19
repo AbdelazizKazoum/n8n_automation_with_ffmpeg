@@ -13,7 +13,20 @@ The editor is a Python FastAPI service. `video-editor-service/studio/` contains 
 
 Podcast renders apply local visual direction (`studio/direction.py`) to scene copies: concrete illustrated examples, held conversation framings and restrained reactions. `studio/captions.py` measures bilingual wrapping and reserves space for text and the speaker badge. Saved jobs, timelines, voices and SRT timing retain their existing format.
 
+Podcast dialogue uses the approved natural motion in `studio/motion.py` and
+`natural.py`, drawn with the existing Python/SVG/Pillow stack. `editor.py` attaches
+turn context and a visual audio envelope to disposable scene copies before encoder
+workers are split. This preserves handoffs across worker boundaries. Cameras,
+teaching graphics, exercise behavior and audio assembly remain shared with the
+classic path. `PODCAST_ANIMATION=classic` selects the prior animation; `/health`
+reports the selected mode. Non-podcast lesson renderers retain their original path.
+
 `studio/teaching.py` and `learning_layout.py` provide the shared word, expression, sentence-building, repetition and quiz graphics. Phrase emphasis uses existing word beats; layout changes need no new producer fields or recordings.
+
+`prototypes/host-motion/` is a separate offline Remotion evaluation outside Compose
+and the render API. It animates exported host layers with current measured
+teaching/caption graphics over 30 seconds of saved audio. Its optional runtime
+and fresh `assets/previews/` outputs preserve production job formats and paths.
 
 ## Persistent paths
 
