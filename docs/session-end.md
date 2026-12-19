@@ -1,0 +1,1 @@
+Update the relevant project documentation with the changes completed during this session, important decisions, unresolved issues, and next steps. Keep everything concise, avoid duplication, and remove outdated information.
