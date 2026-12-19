@@ -11,6 +11,8 @@ The producer is a Python FastAPI service. New Gemini podcasts use `tools/produce
 
 The editor is a Python FastAPI service. `video-editor-service/studio/` contains the animated hosts, sets, scenes and encoder. The producer calls its internal `/render` endpoint, then checks the MP4 and creates an organized copy with `tools/producer/package.py`. The separate `lesson-model` container runs local Qwen through llama.cpp for offline script generation. `whisper-service/app.py` loads faster-whisper with CPU fallback.
 
+Podcast renders apply local visual direction (`studio/direction.py`) to scene copies: concrete illustrated examples, held conversation framings and restrained reactions. `studio/captions.py` measures bilingual wrapping and reserves space for text and the speaker badge. Saved jobs, timelines, voices and SRT timing retain their existing format.
+
 ## Persistent paths
 
 - `assets/episodes/ep-*/` holds job state, scripts, section recordings, Whisper word times, subtitles and timelines.

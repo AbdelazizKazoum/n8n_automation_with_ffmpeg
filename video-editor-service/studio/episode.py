@@ -3,7 +3,7 @@ from math import sin, pi, ceil
 from functools import lru_cache
 
 from PIL import Image, ImageDraw
-from art import font, label
+from art import label
 from .decor import background, foreground
 from .podcast import chapter_card, flashcard
 from .story import illustrate, recall
@@ -11,31 +11,7 @@ from .patisserie import terrace, serving, air, prop, steam
 from .performance import act
 from .sets import set_image
 from .renderer import GOLD, CORAL, MINT, GREEN, PAPER, INK, DENIM, question
-
-
-def words(text):
-    return text.replace(" !"," !").replace(" ?"," ?").split(" ")
-
-
-@lru_cache(18)
-def caption(fr,en,current):
-    panel=Image.new("RGB",(1920,286),INK)
-    d=ImageDraw.Draw(panel)
-    chunks=words(fr)
-    size=74
-    while font(size).getlength(fr)>1680 and size>32:
-        size-=2
-    f=font(size)
-    gap=f.getlength(" ")
-    x=(1920-sum(f.getlength(w) for w in chunks)-gap*(len(chunks)-1))/2
-    for i,w in enumerate(chunks):
-        d.text((x,100),w,GOLD if i==current else PAPER,font=f,anchor="lm")
-        width=f.getlength(w)
-        if current==i:
-            d.rounded_rectangle((x,148,x+width,154),3,GOLD)
-        x+=width+gap
-    label(d,(960,201),en,52,"#d4e0e6","Medium",limit=1710)
-    return panel
+from .captions import caption, words
 
 
 @lru_cache(16)
@@ -47,14 +23,14 @@ def stamp(who):
     return tag
 
 
-def identify(im, speaker, level, now):
+def identify(im, speaker, level, now, top=794):
     tag=stamp(speaker)
-    im.paste(tag,(831,758),tag)
+    im.paste(tag,(831,top-36),tag)
     d=ImageDraw.Draw(im)
     for j in range(6):
         x=863+8*j
         h=3+level*(4+abs(sin(j*1.4+now*8))*15)
-        d.rounded_rectangle((x,790-h,x+4,790+h),2,INK)
+        d.rounded_rectangle((x,top-4-h,x+4,top-4+h),2,INK)
 
 
 @lru_cache(12)
@@ -137,13 +113,14 @@ def still(scene,t,now):
     im=Image.new("RGB",(1920,1080),INK)
     d=ImageDraw.Draw(im)
     label(d,(960,183),"À VOUS DE PARLER",44,MINT,"Black")
-    label(d,(960,403),scene["fr"],95,PAPER,"Black",limit=1660)
-    label(d,(960,553),scene["en"],58,GOLD,"Bold",limit=1620)
+    text=caption(scene["fr"],scene["en"],-1)
+    im.paste(text,(0,260))
+    wave_y=max(765,260+text.height+70)
     for j in range(41):
         x=560+20*j
         h=(7+38*abs(sin(now*4.7+j*.38)))*sin((j+1)*pi/42)
-        d.rounded_rectangle((x-5,765-h,x+5,765+h),4,MINT if j/41 < t/scene["duration"] else DENIM)
-    label(d,(960,895),"Répétez à voix haute",48,PAPER,"Bold")
+        d.rounded_rectangle((x-5,wave_y-h,x+5,wave_y+h),4,MINT if j/41 < t/scene["duration"] else DENIM)
+    label(d,(960,max(895,wave_y+110)),"Répétez à voix haute",48,PAPER,"Bold")
     return im
 
 
@@ -158,13 +135,14 @@ def render_frame(scene,t,now,level,fraction):
         shot=scene.get("shot")
         camera_t=t+scene.get("camera_offset",0)
         progress=camera_t/scene.get("camera_duration",scene["duration"])
-        focus=scene.get("speaker",scene.get("answer",0)%2) if shot not in ("studio","cafe","medium","portrait") else None
+        focus=scene.get("speaker",scene.get("answer",0)%2) if shot not in ("studio","cafe","medium","portrait","speaker") else None
         outdoors=shot!="studio" and not scene.get("podcast")
         visuals=scene.get("visuals")
+        wide=focus is None and shot!="speaker"
         if visuals:
-            stage=set_image(visuals["background"],visuals["lighting"],focus is None).copy()
+            stage=set_image(visuals["background"],visuals["lighting"],wide).copy()
         else:
-            stage=(terrace(focus is None) if outdoors else background(focus is None)).copy()
+            stage=(terrace(wide) if outdoors else background(wide)).copy()
         for side in (0,1):
             if focus in (None,side):
                 act(stage,side,scene,t,now,level,outdoors,focus is not None)
@@ -177,7 +155,18 @@ def render_frame(scene,t,now,level,fraction):
         im=Image.new("RGB",(1920,1080),INK)
         d=ImageDraw.Draw(im)
         idx=sum(b<=t for b in scene.get("beats",[]))-1
-        if shot in ("medium","portrait"):
+        if shot=="speaker":
+            # Give the speaker room and retain the listener's whole face in a quiet inset.
+            active=scene["speaker"]
+            x=870 if active else 0
+            hero=stage.resize((1280,794),Image.Resampling.BILINEAR,box=(x,0,x+1050,651.3))
+            listener_x=120 if active else 1160
+            listener=stage.crop((listener_x,0,listener_x+640,794))
+            im.paste(hero,(640 if active else 0,0))
+            im.paste(listener,(0 if active else 1280,0))
+            seam=640 if active else 1280
+            d.line((seam,0,seam,794),DENIM,4)
+        elif shot in ("medium","portrait"):
             # Push closer on the two friends, keeping their eyes and gestures visible.
             zoom=1.105+.045*(1-sin(pi/2+pi*progress))
             center=960 if shot=="medium" else 960+70*(scene["speaker"]*2-1)
@@ -192,8 +181,9 @@ def render_frame(scene,t,now,level,fraction):
             width=854-50*k
             x=(1480 if focus else 440)-width/2
             y=9+15*k
+            column=0 if scene.get("example") else focus
             im.paste(stage.resize((960,794), Image.Resampling.BILINEAR,
-                                  box=(x,y,x+width,y+width*794/960)),(960*focus,0))
+                                  box=(x,y,x+width,y+width*794/960)),(960*column,0))
             if quiz:
                 board=question(scene,t)
             elif shot=="illustrated":
@@ -202,7 +192,7 @@ def render_frame(scene,t,now,level,fraction):
                 board=flashcard(scene,t)
             else:
                 board=illustrated(scene,t,idx)
-            im.paste(board,(960*(1-focus),0))
+            im.paste(board,(960*(1-column),0))
         if quiz:
             left=scene["reveal"]-t
             if left>0:
@@ -215,8 +205,15 @@ def render_frame(scene,t,now,level,fraction):
                                                     "You’re taking your coffee with you.")
                 label(d,(960,984),explanation,50,PAPER,"Medium",limit=1650)
         else:
-            im.paste(caption(scene["fr"],scene["en"],idx),(0,794))
-            identify(im,scene["speaker"],level,now)
+            panel=caption(scene["fr"],scene["en"],idx,scene.get("caption_height",0))
+            top=1080-panel.height
+            if top!=794:
+                # Fit the complete set above the text, preserving faces and gestures.
+                visual=im.crop((0,0,1920,794)).resize((round(1920*top/794),top),Image.Resampling.BILINEAR)
+                im.paste(Image.new("RGB",(1920,top),INK),(0,0))
+                im.paste(visual,((1920-visual.width)//2,0))
+            im.paste(panel,(0,top))
+            identify(im,scene["speaker"],level,now,top)
     d=ImageDraw.Draw(im)
     d.rectangle((0,1069,1920,1080),DENIM)
     d.rectangle((0,1069,1920*fraction,1080),GOLD)

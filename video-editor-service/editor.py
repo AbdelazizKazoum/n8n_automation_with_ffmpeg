@@ -117,6 +117,13 @@ def render(lesson, work):
     with wave.open(str(work / "track.wav"), "wb") as track:
         track.setparams((1, 2, RATE, 0, "NONE", ""))
         scenes = lesson["scenes"]
+        if lesson.get("design") == "podcast":
+            from studio.direction import direct
+            from studio.captions import layout
+            scenes = direct(scenes)
+            for scene in scenes:
+                if scene["type"] in ("listen", "practice", "recall", "title", "end"):
+                    layout(scene["fr"], scene["en"])
         for pos, scene in enumerate(scenes):
             before = scenes[pos-1] if pos else {}
             after = scenes[pos+1] if pos+1 < len(scenes) else {}
@@ -138,13 +145,20 @@ def render(lesson, work):
         while start<len(parts):
             scene=parts[start][0]
             stop=start+1
-            if scene.get("shot") in ("illustrated","portrait","medium"):
-                while stop<len(parts) and parts[stop][0].get("shot")==scene["shot"]:
+            if "camera_duration" not in scene and scene.get("shot") in ("illustrated","portrait","medium"):
+                while (stop<len(parts) and "camera_duration" not in parts[stop][0]
+                       and all(parts[stop][0].get(key)==scene.get(key)
+                               for key in ("shot","speaker","illustration"))):
                     stop+=1
                 duration=sum(len(levels) for _,levels in parts[start:stop])/FPS
+                reserve=0
+                if lesson.get("design")=="podcast":
+                    reserve=max(layout(segment["fr"],segment["en"])[-1] for segment,_ in parts[start:stop])
                 offset=0
                 for segment,levels in parts[start:stop]:
                     segment.update(camera_offset=offset,camera_duration=duration)
+                    if reserve:
+                        segment["caption_height"]=reserve
                     offset+=len(levels)/FPS
             start=stop
         return encode(work, parts, total, FPS), total/FPS

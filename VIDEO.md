@@ -166,6 +166,65 @@ uploads or publishes these folders automatically.
    indicates a technical pass. Review accuracy, naturalness and usage rights
    before publication. This workflow does not upload to YouTube.
 
+### Podcast visual direction and offline review
+
+The editor now selects concrete examples from the spoken French using a small local
+illustration library (including phones, boxes, food, travel and everyday objects).
+It aims to hold a composition for 8–16 seconds, changing at caption boundaries;
+short replies, exercises and greetings can end a shot sooner. Speaker views retain
+the listening host, with small nods and context-based smiles. Unmatched topics use
+conversation framing or existing explicit story artwork. The art, hosts and look
+presets are retained. This needs no image service or extra Gemini request.
+
+French and English wrap independently at measured word boundaries, with minimum
+sizes of 68 and 58 pixels in the 1080p frame. Word highlights retain the audio's
+original indices. Taller captions reserve more space, fit the full set above the
+text, and move the speaker badge. Space stays constant within a held shot. Long
+practice, listening challenge and closing text also wrap. Captions beyond the
+readable area stop with a request to split matched bilingual units instead of
+clipping or silently dropping text; the producer's existing caption checks remain.
+
+Direction is applied to scene copies during rendering. Older saved jobs and
+timelines need no migration. Existing MP4s continue to be preserved by the render
+endpoint. Rebuild only the editor to enable the source changes:
+
+```sh
+docker compose up -d --build video-editor-service
+```
+
+For a review without replacing a finished episode, use a disposable container with
+networking disabled. Replace `EPISODE_ID` and choose a **new** output directory;
+the comparison tool refuses an existing directory. Set sample times within the
+episode. `--motion` adds four silent seconds per sample at 15 fps for visual review;
+it is not a finished episode or an audio quality check.
+
+```sh
+mkdir -p assets/previews
+docker run --rm --network none \
+  -v "$PWD/video-editor-service:/editor:ro" \
+  -v "$PWD/assets/episodes:/episodes:ro" \
+  -v "$PWD/assets/videos:/videos:ro" \
+  -v "$PWD/assets/audio:/audio:ro" \
+  -v "$PWD/assets/previews:/proof" \
+  n8n-video-editor-service python3 compare_visuals.py \
+  /episodes/EPISODE_ID/timeline.json /videos/EPISODE_ID.mp4 \
+  /proof/new-design-review --samples 20,60,100 --motion
+docker run --rm -i --network none \
+  -v "$PWD/video-editor-service:/editor:ro" \
+  n8n-video-editor-service python3 - < video-editor-service/tests/check_visuals.py
+docker run --rm -i --network none \
+  -v "$PWD/video-editor-service:/editor:ro" \
+  -v "$PWD/assets/episodes:/episodes:ro" \
+  -v "$PWD/assets/audio:/audio:ro" \
+  n8n-video-editor-service python3 - EPISODE_ID < video-editor-service/tests/check_saved_visuals.py
+```
+
+The proofs compare decoded original frames with new frames at matching times and
+include a separately labelled synthetic caption stress test at 390-pixel playback
+width. The saved-asset check assembles audio in temporary storage and renders scene
+samples without encoding a full video. Keyword matching cannot illustrate every
+topic or resolve every ambiguity; review the proofs before producing a new version.
+
 ### Studio and wardrobe
 
 **Automatic rotation** cycles through six year-round looks as topics enter the

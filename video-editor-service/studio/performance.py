@@ -73,7 +73,7 @@ def act(im, right, scene, t, now, volume, cafe, close):
     gaze = 0 if close or pleased or phase%9<1 else 6
     if scene.get("podcast") and scene["type"]=="listen":
         audience=role in ("welcome","topic","invite","question","recall","answer","subscribe","thanks","goodbye")
-        amused=role in ("teaser","hook","banter","callback")
+        amused=role in ("teaser","hook","banter","callback") or scene.get("reaction")=="warm"
         gaze=0 if close or audience and active else 9
         if not active:
             # Respond to emphasis in the incoming line and lean toward the next turn.
@@ -81,7 +81,10 @@ def act(im, right, scene, t, now, volume, cafe, close):
             cue=beats[max(0,len(beats)-2)] if beats else scene["duration"]*.60
             start=min(scene["duration"]-.57,max(.15,cue-.08))
             response=sin(pi*min(1,max(0,(t-start)/.60)))**2
-            reaction=max(response, .6*reaction)
+            # A restrained mid-thought acknowledgement as well as the final nod.
+            camera_t=t+scene.get("camera_offset",0)
+            nod=sin(pi*min(1,max(0,(camera_t-3.2)/1.15)))**2
+            reaction=max(response, .6*reaction, .45*nod)
             tilt=(-7 if amused else 5 if query else -4)*reaction
             lift=round(9*reaction) if amused or query else round(4*reaction)
             if amused and response>.35:

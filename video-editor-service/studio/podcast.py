@@ -77,13 +77,19 @@ def chapter_card(scene,t,now):
     img=Image.new("RGB",(1920,1080),INK)
     d=ImageDraw.Draw(img)
     label(d,(960,170),"SPEAK FRENCH EASY     /     "+scene["level"],41,GOLD,"Black")
-    for i in range(49):
+    from .captions import caption
+    wrapped=len(scene["fr"])>50 or len(scene["en"])>65
+    text=caption(scene["fr"],scene["en"],-1) if wrapped else None
+    for i in range(0 if text is not None and text.height>400 else 49):
         x=384+i*24
         h=6+(19+37*abs(sin(4*now+.37*i)))*sin(3.14159*i/48)
         d.rounded_rectangle((x-6,343-h,x+6,343+h),6,MINT if i<24 else CORAL)
     y=round(531+48*max(0,1-t/.4)**3)
-    label(d,(960,y),scene["fr"],120,PAPER,"Black",limit=1700)
-    label(d,(960,y+130),scene["en"],65,MINT,"Bold",limit=1680)
+    if text is not None:
+        img.paste(text,(0,300 if text.height>400 else 410))
+    else:
+        label(d,(960,y),scene["fr"],120,PAPER,"Black",limit=1700)
+        label(d,(960,y+130),scene["en"],65,MINT,"Bold",limit=1680)
     footer="Utilisez cette expression en commentaire !" if end else f'Emma  &  Lucas     •     Chapitre {scene["chapter"]:02}'
     if scene.get("show"):
         footer="Répondez en français dans les commentaires !" if end else "Le podcast d’Emma et Lucas"

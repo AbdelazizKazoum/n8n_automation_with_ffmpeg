@@ -59,6 +59,12 @@ def panel(kind,fr,en):
 
 def illustrate(scene,t):
     kind=scene["illustration"]
+    if scene.get("example"):
+        from .examples import illustrate_example
+        return illustrate_example(kind,t)
+    if kind not in {"city","phone","clock","coffee","book"}:
+        # Unfamiliar old metadata must not silently display an unrelated phone.
+        return panel("speech",scene["card"]["fr"],scene["card"]["en"]).copy()
     im=panel(kind,scene["card"]["fr"],scene["card"]["en"]).copy()
     d=ImageDraw.Draw(im,"RGBA")
     art=scene_art(kind)
@@ -111,14 +117,16 @@ def illustrate(scene,t):
 
 
 def recall(scene,t):
+    from .captions import caption
     im=Image.new("RGB",(1920,1080),INK)
     d=ImageDraw.Draw(im)
     label(d,(960,183),"DÉFI D’ÉCOUTE",49,MINT,"Black")
-    label(d,(960,381),scene["fr"],82,PAPER,"Heavy",limit=1690)
-    label(d,(960,505),scene["en"],51,GOLD,"Medium",limit=1640)
+    text=caption(scene["fr"],scene["en"],-1)
+    im.paste(text,(0,250))
+    center=max(724,250+text.height+115)
     left=scene["duration"]-t
-    d.ellipse((850,614,1070,834),outline="#38516b",width=12)
-    d.arc((850,614,1070,834),-90,-90+360*left/scene["duration"],MINT,12)
-    label(d,(960,721),str(ceil(left)),110,PAPER)
-    label(d,(960,930),"Répondez à voix haute",47,GOLD,"Heavy")
+    d.ellipse((870,center-90,1050,center+90),outline="#38516b",width=10)
+    d.arc((870,center-90,1050,center+90),-90,-90+360*left/scene["duration"],MINT,10)
+    label(d,(960,center),str(ceil(left)),96,PAPER)
+    label(d,(960,max(930,center+140)),"Répondez à voix haute",47,GOLD,"Heavy")
     return im
