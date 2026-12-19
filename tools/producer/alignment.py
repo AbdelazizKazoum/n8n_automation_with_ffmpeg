@@ -96,7 +96,7 @@ class Gemini:
         self.takes=self.prepare(job,folder)
 
     def prepare(self,job,folder):
-        for num in range(1,job["minutes"]+1):
+        for num in range(1,job.get("recordings",job["minutes"])+1):
             path=chapter_path(folder,"voice",num)
             cache=path.with_suffix(".words.json")
             with wave.open(str(path)) as src:

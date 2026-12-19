@@ -84,6 +84,9 @@ def submit(data:Topic):
     folder.mkdir()
     job=dict(id=episode,pace=data.pace,format=data.format,provider=data.provider,topic=topic,level=data.level,minutes=data.minutes,
              created=datetime.now(timezone.utc).isoformat(),stage="script")
+    # Persist the contract so a restart can still resume older queued chapter jobs.
+    if data.format=="podcast" and data.provider=="gemini":
+        job["script_mode"]="full"
     with lock:
         selection=data.visuals or PRESETS[automatic(jobs())]
         job["visuals"]=selection.model_dump()
@@ -113,7 +116,7 @@ def download(episode:str,name:str):
         text="\n".join(f"{line['host']}: {line['french']}" for line in recordings(episode))
         return PlainTextResponse(text+"\n", headers={
             "Content-Disposition":f'attachment; filename="{episode}-voices.txt"'})
-    if name not in ("script.json","fr.srt","en.srt") or not (root/name).is_file():
+    if name not in ("script.json","full-script.json","fr.srt","en.srt") or not (root/name).is_file():
         raise HTTPException(404)
     return FileResponse(root/name,filename=f"{episode}-{name}")
 
@@ -125,7 +128,7 @@ def retry(episode:str):
         j=read(folder)
         if "error" not in j or running==episode:
             raise HTTPException(409,"Only stopped episodes can be retried")
-        if j["stage"]=="voice" and not (folder/"reviewed-01.json").exists():
+        if j["stage"]=="voice" and j.get("script_mode")!="full" and not (folder/"reviewed-01.json").exists():
             j["stage"]="review"
         del j["error"]
         j["retry"]=j.get("retry",0)+1
@@ -236,8 +239,9 @@ def dispatch(cloud:bool=False):
                     return {"status":"busy"}
                 request=gemini.request_for(j,path.parent)
                 j["step"]=("Checking models" if request["action"]=="catalog" else
+                           "Writing the complete podcast" if j.get("script_mode")=="full" and j["stage"]=="script" else
                            "Planning the episode" if request["chapter"]==0 else
-                           f'Part {request["chapter"]} of {j["minutes"]}')
+                           f'Part {request["chapter"]} of {j.get("recordings",j["minutes"])}')
                 ticket=secrets.token_hex(16)
                 j["pending"]=dict(ticket=ticket,expires=time.time()+360,
                                   action=request["action"],chapter=request["chapter"])

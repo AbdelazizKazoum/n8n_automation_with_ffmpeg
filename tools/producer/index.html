@@ -65,7 +65,7 @@ a.watch{background:#192338;color:#fff4dc}progress{width:100%;accent-color:#16766
 <small>Automatic rotates six looks between episodes. Previews run locally and use no Gemini quota.</small>
 </fieldset>
 <p id="longForm" hidden>Long-form podcast · Includes a story preview, illustrated anecdotes, a listening challenge and a vocabulary quiz. Recording starts after script review.</p>
-<p id="notice">Gemini sends your topic and French script to Google through n8n. Each target minute requests a draft, a review and one recording. Podcasts of three minutes or more also request an outline. Google quota or charges may apply.</p>
+<p id="notice">Gemini sends your topic and French script to Google through n8n. Google quota or charges may apply.</p>
 <button type="submit">Create episode</button><div id="error" role="alert"></div>
 </form>
 </section>
@@ -95,6 +95,7 @@ function show(j){
  if(j.error){const retry=add(links,"button","Retry stage");retry.onclick=()=>post("/jobs/"+j.id+"/retry",{});}
  if(j.stage==="ready"){let a=add(links,"a","Watch video","watch");a.href="http://"+location.hostname+":8091/watch/"+j.id;a.target="_blank";a.rel="noopener"}
  if(!["script","review"].includes(j.stage))add(links,"a","Voice script").href="/files/"+j.id+"/voices.txt";
+ if(j.script_mode==="full" && j.title)add(links,"a","Gemini script").href="/files/"+j.id+"/full-script.json";
  if(j.title)add(links,"a",j.stage==="review"?"Draft JSON":"Script JSON").href="/files/"+j.id+"/script.json";
  if(["render","check","ready"].includes(j.stage))for(const lang of ["fr","en"])add(links,"a",lang.toUpperCase()+" subtitles").href="/files/"+j.id+"/"+lang+".srt";
 }
@@ -113,11 +114,13 @@ async function post(path,payload){
 function estimate(){
  const notice=document.querySelector("#notice"),minutes=Number(form.elements.minutes.value);
  notice.hidden=form.elements.provider.value!=="gemini";
- const plan=form.elements.format.value==="podcast" && minutes>=3;
- document.querySelector("#longForm").hidden=!plan||minutes<5;
- const calls=minutes*3+Number(plan);
- notice.textContent="Google receives your topic and script. Expect "+calls+" Gemini generation requests"+
-   (plan?" including an episode outline":"")+" for this length. Quota or charges may apply.";
+ const podcast=form.elements.format.value==="podcast";
+ document.querySelector("#longForm").hidden=!notice.hidden||!podcast||minutes<5;
+ const recordings=minutes<=2?1:5;
+ notice.textContent="Google receives your topic and script. "+(podcast?
+   "Gemini writes the complete five-section conversation in one request, then records "+
+   (recordings===1?"one combined preview":"each section separately")+" ("+(1+recordings)+" generation requests).":
+   "Expect "+minutes*3+" Gemini generation requests for this lesson.")+" Quota or charges may apply.";
 }
 const byId=id=>document.getElementById(id);
 const visuals=byId("visuals"),look=byId("look"),stage=byId("stage"),previewStatus=byId("previewStatus");

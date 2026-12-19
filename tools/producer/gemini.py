@@ -8,6 +8,7 @@ import wave
 
 import numpy as np
 import podcast
+import full_script
 from pacing import direction
 from scipy.signal import resample_poly
 from narration import RATE, recording_plan
@@ -94,10 +95,22 @@ def request_for(job,folder):
     if not job.get("tts"):
         return dict(action="catalog",chapter=0,body={})
     stage=job["stage"]
-    num=next(i for i in range(1,job["minutes"]+1) if not chapter_path(folder,stage,i).exists())
+    full=job.get("script_mode")=="full"
+    if full and stage=="script":
+        return text_request(job,0,*full_script.writing_request(job))
+    count=job.get("recordings",job["minutes"])
+    num=next(i for i in range(1,count+1) if not chapter_path(folder,stage,i).exists())
     if stage=="voice":
         performance=""
-        if job.get("format")=="podcast" and job["minutes"]>=5:
+        if full:
+            performance=("Speak clear, easy French for learners. Keep normal connected speech, with gentle "
+                         "pauses between ideas. Treat each paragraph as one thought, and respond warmly. "
+                         "Keep the same two voices and microphone distance throughout. ")
+            if num>1:
+                performance+="Continue the conversation without introducing the hosts again. "
+            if num<count:
+                performance+="This is mid-episode. Leave the conversation open."
+        elif job.get("format")=="podcast" and job["minutes"]>=5:
             performance=("Keep consistent voices and microphone distance throughout. Emma's humor is dry and "
                          "warm, Lucas improvises with quiet amusement. Let a longer memory flow like a single "
                          "thought. Breathe at changes of idea. React to surprising details before replying. "
@@ -109,6 +122,8 @@ def request_for(job,folder):
             else:
                 performance+="Let the resolution land, then thank the listeners warmly."
         body=speech_body(job["tts"],lines(folder,num),job.get("pace","natural"),performance)
+        if full and "generationConfig" in body:
+            body["generationConfig"]["temperature"]=1
         action="interactions" if "input" in body else "speech"
         return dict(action=action,model=job["tts"],chapter=num,body=body)
     if job.get("format")=="podcast":
@@ -137,7 +152,7 @@ def text_request(job,num,instructions,brief,schema):
     return dict(action="write",model=job["writer"],chapter=num,body=body)
 
 
-def audio_bytes(result):
+def audio_bytes(result,max_seconds=180):
     if "steps" in result:
         blocks=[p for s in result["steps"] if s.get("type")=="model_output"
                 for p in s.get("content",[]) if p.get("type")=="audio"]
@@ -166,7 +181,7 @@ def audio_bytes(result):
                 data=np.clip(samples,-32768,32767).astype("<i2").tobytes()
     elif "steps" in result:
         raise ValueError("Gemini returned an unexpected audio format")
-    if len(data)%2 or not RATE*2*4<len(data)<RATE*2*180 or np.max(np.abs(np.frombuffer(data,"<i2")))<650:
+    if len(data)%2 or not RATE*2*4<len(data)<RATE*2*max_seconds or np.max(np.abs(np.frombuffer(data,"<i2")))<650:
         raise ValueError("Silent or invalid two-host recording")
     return data
 
@@ -179,17 +194,24 @@ def accept(job,folder,request,result):
     num=request["chapter"]
     target=chapter_path(folder,stage,num)
     if stage=="voice":
-        pcm=audio_bytes(result)
+        pcm=audio_bytes(result,480 if job.get("script_mode")=="full" else 180)
         tmp=target.with_suffix(".part")
         with wave.open(str(tmp),"wb") as w:
             w.setparams((1,2,RATE,0,"NONE",""))
             w.writeframes(pcm)
         tmp.replace(target)
-        if num==job["minutes"]:
+        if num==job.get("recordings",job["minutes"]):
             job["stage"]="align"
         return
-    parts=result["candidates"][0]["content"]["parts"]
+    candidate=result["candidates"][0]
+    if candidate.get("finishReason")=="MAX_TOKENS":
+        raise ValueError("Gemini returned an incomplete script. No audio requested.")
+    parts=candidate["content"]["parts"]
     data=json.loads("".join(p.get("text","") for p in parts if not p.get("thought")))
+    if job.get("script_mode")=="full":
+        save(folder/"full-script.json",data)
+        full_script.compile_show(job,folder,data)
+        return
     if job.get("format")=="podcast" and num==0:
         podcast.store_outline(job,folder,data)
         return

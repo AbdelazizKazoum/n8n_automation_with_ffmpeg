@@ -130,12 +130,14 @@ finish. Use **Retry stage** on stopped jobs after resolving the error. Completed
 chapters are cached. A restart can repeat an interrupted stage. Run only one
 producer instance per queue.
 
-1. Choose **Podcast** for a continuous show on any topic or **Lesson** for a
-   role-play with three phrases, practice and a quiz in each chapter. Each target
-   minute requests one recording part. Actual length depends on the speech.
-2. The same model reviews the script. The producer checks sentence lengths
-   and verifies that translations are present, phrases appear in the conversation
-   and quiz choices are distinct. It creates the teaching cards, practice pauses and answer key.
+1. For **Podcast** with Gemini, the writer returns one complete French
+   conversation in five connected sections. Each section contains ordered
+   captions for Emma or Lucas, with English translations for the editor.
+   The writer chooses how long each person speaks. Choose **Lesson** for
+   role-play, separate practice and quizzes in each chapter.
+2. The producer checks the sections, speakers, channel welcome, translations
+   and overall length before recording. It selects captions to illustrate and
+   prepares a quiz when three distinct phrases and meanings are available.
 3. Gemini records Emma and Lucas together. Local Whisper finds word times and
    the producer lines them up with the original text. Offline mode synthesizes
    each line separately with Piper. The producer exports French and English
@@ -188,35 +190,32 @@ original audio.
 
 ### Hosting a longer show
 
-For a ten-minute A2 podcast, try a topic such as “Why we keep looking at our
-phones, even when friends are sitting right next to us”. A specific situation
-gives the hosts something to disagree about and an opening story to revisit.
+Select **A1** for complete beginners. Try a topic such as “Commander un petit
+déjeuner au café”. **A2** adds simple past and future expressions. The level
+sets vocabulary and grammar. The separate speaking pace control changes delivery.
 
-- Emma and Lucas introduce Speak French Easy once, state the topic and ask
-  listeners about their own experience. The comment invitation comes before
-  Lucas's opening anecdote so Emma can react immediately. The review includes
-  the exact spoken order with speaker names. The listener's expressions follow
-  questions, jokes and word timing. The hosts come back to the opening story
-  at the end and leave a question on screen for comments. The last exchange
-  thanks listeners, invites them to subscribe and signs off with the channel
-  name. It occurs only once, after the last story beat.
-- Starting at three target minutes the writer first creates `outline.json`.
-  Each writing request includes its place in the story, the opening anecdote,
-  the previous four lines when available and previously explained terms.
-  The review also sees the following part's first line when available.
-- Both hosts tell stories. The script includes playful exchanges and selected
-  expressions with a French definition, an example and an English gloss.
-  Longer episodes space out pronunciation pauses. A recap quiz appears near
-  the end when there are three distinct translations.
-- The editor joins the parts without repeating the welcome, title card or
-  sign-off. The audio requests are separate, so voice delivery can vary.
-  Review the result before publishing, especially the humor and definitions.
-- For Gemini, ten target minutes normally takes 31 generation requests,
-  and twenty takes 61. The studio shows an estimate before submission.
-  Model discovery and any manual retries are separate. Offline mode makes
-  no Gemini calls.
+New Gemini podcasts use the French instructions in `tools/producer/full_script.py`,
+adapted from the original single-host workflow. The writer handles the welcome,
+subscription invitation, examples, everyday grammar, pronunciation, cultural tip,
+closing exercise and sign-off in a single pass. A twenty-minute target requests
+400 to 600 French words in each of five sections. Shorter targets scale the
+word budget. Actual duration depends on the spoken performance.
 
-Files are stored in `assets/episodes/<id>/` (draft, review, script, timeline,
+- **Gemini script** downloads the writer's original response from `full-script.json`.
+  The `description` of each section is an ordered list of bilingual captions.
+  Each caption has a speaker. Consecutive captions from one host are joined for
+  recording. Only the French dialogue and speaker labels go into the spoken
+  script. The English, titles and visual metadata stay out of the recording.
+- **Script JSON** contains the scenes and **Voice script** lists the French lines.
+  The audio follows the original speaker order. The studio adds no spoken lines.
+- Three to twenty target minutes use one writing request and five two-voice
+  recordings. One- and two-minute tests combine all five short sections into
+  a single recording. Model discovery and manual retries are extra. A failed
+  recording can resume from the first missing WAV without rewriting the script.
+- Offline podcasts, lessons and jobs created before this change retain the
+  chapter-based generation and review process. Offline mode uses no Gemini quota.
+
+Files are stored in `assets/episodes/<id>/` (script, timeline,
 subtitles and job status), `assets/audio/episodes/<id>.wav` (concatenated takes)
 and `assets/videos/<id>.mp4` (final video). Back up these ignored paths separately.
 Each submission creates a fresh ID. Use this HTTP request in another n8n workflow
@@ -248,8 +247,7 @@ The [published worker](http://localhost:5678/workflow/FrenchTopicsAuto1) checks
 the account's model list for each new Gemini episode. It prefers the original
 Gemini 2.5 Pro and Flash Preview TTS model IDs when listed. Other supported
 models are listed in `tools/producer/gemini.py`. All three Google HTTP nodes
-use n8n's Gemini credential. Each chapter normally takes two text generations
-(draft and review) and one recording. The voice mapping is Emma / Zephyr and
+use n8n's Gemini credential. The voice mapping is Emma / Zephyr and
 Lucas / Puck. Full chapter recordings live in the episode folder as
 `speech-01.wav`, `speech-02.wav`, and so on. The animation uses the actual
 audio length and keeps the spoken order, with added time for practice and quizzes.
@@ -291,6 +289,7 @@ the ID in the last command with an existing completed episode.
 ```sh
 docker compose exec -T lesson-producer python - < tools/producer/tests/check_producer.py
 docker compose exec -T lesson-producer python - < tools/producer/tests/check_gemini.py
+docker compose exec -T lesson-producer python - < tools/producer/tests/check_full_script.py
 docker compose exec -T lesson-producer python - < tools/producer/tests/check_podcast.py
 docker compose exec -T lesson-producer python - < tools/producer/tests/check_pacing.py
 docker compose exec -T video-editor-service python3 - ep-eab5724a36bd < video-editor-service/tests/check_episode.py
