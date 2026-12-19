@@ -117,7 +117,7 @@ function estimate(){
  const podcast=form.elements.format.value==="podcast";
  document.querySelector("#longForm").hidden=!notice.hidden||!podcast||minutes<5;
  const recordings=minutes<=2?1:5;
- notice.textContent="Google receives your topic and script. "+(podcast?
+ notice.textContent="Gemini sets the pace while recording. The studio preserves the original speech speed. Google receives your topic and script. "+(podcast?
    "Gemini writes the complete five-section conversation in one request, then records "+
    (recordings===1?"one combined preview":"each section separately")+" ("+(1+recordings)+" generation requests).":
    "Expect "+minutes*3+" Gemini generation requests for this lesson.")+" Quota or charges may apply.";

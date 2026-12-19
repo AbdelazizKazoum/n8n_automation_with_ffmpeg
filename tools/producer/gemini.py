@@ -103,8 +103,7 @@ def request_for(job,folder):
     if stage=="voice":
         performance=""
         if full:
-            performance=("Speak clear, easy French for learners. Keep normal connected speech, with gentle "
-                         "pauses between ideas. Treat each paragraph as one thought, and respond warmly. "
+            performance=("Treat each paragraph as one thought, and respond warmly. "
                          "Keep the same two voices and microphone distance throughout. ")
             if num>1:
                 performance+="Continue the conversation without introducing the hosts again. "

@@ -1,12 +1,12 @@
-"""Learner-friendly pacing for finished takes. Times exclude cards and exercises."""
+"""Direct Gemini during recording. Only offline Piper takes use tempo filters."""
 import re
 import subprocess
 import numpy as np
 
 from narration import RATE, Take
 
-# Words per minute including the short breaks between speakers. Avoid extreme stretching.
-PROFILES={"slow":(115,.74,.34),"extra_slow":(95,.68,.50)}
+# Offline Piper only: words per minute, minimum tempo and pause length.
+PIPER_PROFILES={"slow":(115,.74,.34),"extra_slow":(95,.68,.50)}
 
 
 def word_count(text):
@@ -14,16 +14,20 @@ def word_count(text):
 
 
 def direction(pace):
-    if pace not in PROFILES:
-        return ("Speak at a normal, unhurried French podcast pace. Listen to each other and pick up "
-                "the other speaker’s thought. Let short reactions come quickly and let a new idea "
-                "breathe. Keep everyday French phrasing and connected speech. Vary the rhythm "
-                "with the meaning, without a fixed beat or an announcer voice.")
-    target=PROFILES[pace][0]
-    return (f"Speak slowly in French for language learners, about {target} words per minute. "
-            "Keep French rhythm, liaisons and natural pitch. Let short thought groups breathe. "
-            "Pause between speakers and longer after a question. Keep this relaxed tempo "
-            "through the final goodbye. Do not rush, chant, or separate every syllable.")
+    if pace=="slow":
+        tempo=("Speak French at a calm, comfortable pace for beginners, a little slower than "
+               "everyday conversation. Give listeners a short moment to absorb each new idea.")
+    elif pace=="extra_slow":
+        tempo=("Speak French at a very relaxed pace for first-time learners. Use short thought "
+               "groups and leave more breathing room between ideas, especially after examples.")
+    else:
+        tempo="Speak at a normal, unhurried French podcast pace. Let new ideas breathe."
+    return (tempo+" Sound like a friendly French teacher chatting with a close friend. "
+            "Listen to the other person and respond to the emotion in their voice. "
+            "Let brief reactions come easily. Vary your rhythm with the meaning. "
+            "Keep natural French pronunciation, liaisons and connected speech within each phrase. "
+            "Pause where a person would take a breath. Avoid rushing, stretching vowels, "
+            "separating syllables or pausing after every word.")
 
 
 def stretch(samples,speed):
@@ -43,10 +47,10 @@ def stretch(samples,speed):
     return output
 
 
-def paced(take,scene,pace):
-    if pace not in PROFILES:
+def pace_piper(take,scene,pace):
+    if pace not in PIPER_PROFILES:
         return take
-    target,minimum,gap=PROFILES[pace]
+    target,minimum,gap=PIPER_PROFILES[pace]
     role=scene.get("role")
     if role in ("explanation","example") or scene.get("slow"):
         gap+=.20

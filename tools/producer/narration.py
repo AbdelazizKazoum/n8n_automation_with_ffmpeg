@@ -51,7 +51,7 @@ def recording_plan(lesson):
 
 def narrate(job, folder, provider: Narrator, audio_root=Path("/audio/episodes")):
     lesson=json.loads((folder/"script.json").read_text())
-    from pacing import paced, word_count
+    from pacing import pace_piper, word_count
     lesson["voice_provider"]=provider.name
     if "visuals" in job:
         lesson["visuals"]=job["visuals"]
@@ -69,7 +69,8 @@ def narrate(job, folder, provider: Narrator, audio_root=Path("/audio/episodes"))
                 request=next(plan)
                 host=request["host"]
                 take=provider.record(host,request["french"],request["slow"])
-                take=paced(take,scene,pace)
+                if provider.name=="piper":
+                    take=pace_piper(take,scene,pace)
                 audio=np.asarray(take.pcm)
                 if (audio.ndim!=1 or not 0<len(audio)<=30*RATE or not np.isfinite(audio).all()
                         or abs(audio).max()<.02):

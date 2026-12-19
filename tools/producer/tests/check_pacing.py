@@ -10,7 +10,7 @@ import numpy as np
 from gemini import speech_body
 from alignment import Gemini
 from narration import Take, RATE, narrate
-from pacing import paced, word_count
+from pacing import pace_piper, word_count
 
 FR="Tu connais déjà la fin du film ?"
 
@@ -29,7 +29,7 @@ class Tests(unittest.TestCase):
             self.assertNotIn("words per minute",body)
             self.assertNotIn("Speak slowly",body)
 
-    def test_natural_audio_preserves_every_sample(self):
+    def test_gemini_preserves_samples_and_cues_at_every_pace(self):
         with TemporaryDirectory() as temp:
             root=Path(temp)
             job=dict(id="ep-0123456789ab",pace="natural",minutes=1)
@@ -43,19 +43,28 @@ class Tests(unittest.TestCase):
             with wave.open(str(root/"speech-01.wav"),"wb") as w:
                 w.setparams((1,2,RATE,0,"NONE",""))
                 w.writeframes(raw.tobytes())
-            narrate(job,root,Gemini(job,root),root)
-            with wave.open(str(root/(job["id"]+".wav"))) as w:
-                audio=np.frombuffer(w.readframes(w.getnframes()),"<i2")
-            np.testing.assert_array_equal(audio[:len(raw)],raw)
-            self.assertLess(len(audio)-len(raw),RATE//30)
-            self.assertFalse(audio[len(raw):].any())
+            baseline=None
+            for pace in ("natural","slow","extra_slow"):
+                with self.subTest(pace=pace):
+                    job["pace"]=pace
+                    narrate(job,root,Gemini(job,root),root)
+                    with wave.open(str(root/(job["id"]+".wav"))) as w:
+                        audio=np.frombuffer(w.readframes(w.getnframes()),"<i2")
+                    np.testing.assert_array_equal(audio[:len(raw)],raw)
+                    self.assertLess(len(audio)-len(raw),RATE//30)
+                    self.assertFalse(audio[len(raw):].any())
+                    cues=(json.loads((root/"timeline.json").read_text())["scenes"],
+                          (root/"fr.srt").read_bytes(),(root/"en.srt").read_bytes())
+                    if baseline is None:
+                        baseline=cues
+                    self.assertEqual(cues,baseline)
 
-    def test_slow_without_pitch_shift(self):
+    def test_piper_slow_without_pitch_shift(self):
         original=tone()
         scene=dict(fr=FR,role="question")
-        self.assertIs(paced(original,scene,"natural"),original)
-        slow=paced(original,scene,"slow")
-        extra=paced(original,scene,"extra_slow")
+        self.assertIs(pace_piper(original,scene,"natural"),original)
+        slow=pace_piper(original,scene,"slow")
+        extra=pace_piper(original,scene,"extra_slow")
         self.assertGreater(len(slow.pcm),len(original.pcm))
         self.assertGreater(len(extra.pcm),len(slow.pcm))
         for result in (slow,extra):
@@ -66,25 +75,28 @@ class Tests(unittest.TestCase):
             peak=np.argmax(abs(np.fft.rfft(result.pcm[RATE//2:RATE*3//2])))
             self.assertAlmostEqual(peak,220,delta=2)
 
-    def test_keep_existing_space(self):
+    def test_piper_keep_existing_space(self):
         take=tone()
         take.pcm=np.pad(take.pcm,(0,RATE))
-        result=paced(take,dict(fr="C’est vrai !",role="banter"),"slow")
+        result=pace_piper(take,dict(fr="C’est vrai !",role="banter"),"slow")
         np.testing.assert_array_equal(result.pcm,take.pcm)
         self.assertEqual(word_count("Est-ce qu’aujourd’hui, ça va ?"),4)
 
     def test_two_speech_formats(self):
         turns=[dict(host=h,french=FR,slow=False) for h in ("Emma","Lucas")]
         for model in ("gemini-2.5-flash-preview-tts","gemini-3.8-flash-tts"):
-            for pace,rate in (("slow",115),("extra_slow",95)):
+            for pace,cue in (("slow","calm, comfortable pace"),("extra_slow","more breathing room")):
                 body=json.dumps(speech_body(model,turns,pace))
-                self.assertIn(str(rate)+" words per minute",body)
+                self.assertIn(cue,body)
+                self.assertIn("connected speech",body)
+                self.assertIn("friendly French teacher",body)
+                self.assertNotIn("words per minute",body)
                 self.assertIn("Zephyr",body)
                 self.assertIn("Puck",body)
 
-    def test_retimed_subtitles(self):
+    def test_piper_retimed_subtitles(self):
         class Provider:
-            name="sample"
+            name="piper"
             def record(self,host,french,slow):
                 return tone()
         with TemporaryDirectory() as temp:

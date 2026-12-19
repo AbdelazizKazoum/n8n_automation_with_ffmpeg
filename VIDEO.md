@@ -171,22 +171,24 @@ Use `http://localhost:8092` from the host machine.
 
 ### Speaking pace
 
-- **Natural** is the default for new studio, API and Sheets jobs. Gemini is
-  directed to perform the conversation at a normal podcast pace, with connected
-  French speech and reactions that follow the meaning. The producer preserves
-  the recording's speed and the gaps between speakers. Speaker changes are
-  matched to nearby video frames without inserting silence between turns.
-  Each recording part may have less than one frame of padding at the end.
-- **Slow** targets about 115 words per minute and allows extra listening time.
-- **Extra slow** targets about 95 words per minute and leaves longer pauses.
+Gemini receives the speaking pace in the voice prompt for both hosts.
 
-Only the two slower settings use FFmpeg's tempo filter on fast lines and
-extend pauses after questions and examples. The targets are approximate.
-Word cues, mouth movements, audio offsets and both subtitle tracks follow the
-processed audio. The studio reports words per minute including pauses between
-turns and excluding non-spoken scenes. A slower pace can extend the video.
-The raw chapter WAV files remain unchanged. Existing episodes retain their
-original audio.
+- **Natural** is the default. Emma and Lucas speak at a relaxed conversational
+  pace with short reactions and natural French pronunciation.
+- **Slow** asks them to speak a little more slowly for beginners and pause
+  briefly between ideas.
+- **Extra slow** asks for shorter groups of words and more time to absorb
+  examples. Speech stays connected within each phrase.
+
+The studio preserves Gemini's speed and pauses at all three settings. Local
+Whisper follows the recorded speech for mouth movements and both subtitle tracks.
+Speaker changes align to the nearest video frame. The end of each recording may
+have less than one frame of padding. Practice and quiz scenes keep their timers.
+The displayed words per minute measure the recording, including conversational
+pauses and excluding non-spoken scenes. Actual delivery varies between recordings.
+
+Offline Piper keeps its existing tempo filter and pause adjustments on Slow and
+Extra slow. Existing videos stay unchanged.
 
 ### Hosting a longer show
 

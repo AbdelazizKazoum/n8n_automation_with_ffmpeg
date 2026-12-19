@@ -24,7 +24,7 @@ def letters(s):
     return "".join(c for c in unicodedata.normalize("NFKD",s.casefold()) if c.isalnum())
 
 
-def split(turns,pcm,words,*,align_frames=False):
+def split(turns,pcm,words):
     wanted=""
     indices=[]
     for turn in turns:
@@ -69,8 +69,7 @@ def split(turns,pcm,words,*,align_frames=False):
             cut=int(candidates[cost.argmin()])*hop
             # Snap the visual handoff to a frame boundary so the WAV stays
             # continuous, without adding silence at every speaker change.
-            if align_frames:
-                cut=round(cut/FRAME)*FRAME
+            cut=round(cut/FRAME)*FRAME
             cuts.append(cut)
     cuts.append(len(pcm))
     for group,left,right in zip(indices,cuts,cuts[1:]):
@@ -103,7 +102,7 @@ class Gemini:
                 pcm=np.frombuffer(src.readframes(src.getnframes()),"<i2").astype(np.float32)/32768
             words=json.loads(cache.read_text()) if cache.exists() else transcript(path)
             turns=lines(folder,num)
-            takes=list(split(turns,pcm,words,align_frames=job.get("pace","natural")=="natural"))
+            takes=list(split(turns,pcm,words))
             if not cache.exists():
                 save(cache,words)
             yield from zip(turns,takes)
