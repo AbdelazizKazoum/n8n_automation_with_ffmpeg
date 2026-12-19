@@ -54,16 +54,8 @@ def vocabulary(shot):
 
 @lru_cache(12)
 def build_phrase(pastry,part):
-    panel=Image.new("RGB",(960,794),PAPER)
-    d=ImageDraw.Draw(panel)
-    label(d,(480,102),"LA COMMANDE",38,GREEN,"Black")
-    labels=["Je voudrais","un croissant" if pastry else "un café","s’il vous plaît."]
-    for i,text in enumerate(labels):
-        y=184+i*173
-        d.rounded_rectangle((108,y,852,y+132),38,[GOLD,MINT,CORAL][i] if i<=part else "#ecdcbc")
-        label(d,(480,y+62),text if i<=part else "…",73,INK,"Black",limit=685)
-        if i!=2: label(d,(480,y+151),"+",34,GREEN,"Black")
-    return panel
+    from .teaching import sentence_build
+    return sentence_build(pastry,part)
 
 
 def illustrated(scene,t,idx):
@@ -110,18 +102,8 @@ def still(scene,t,now):
             im.paste(art,(x,y),art)
             if j==0: steam(ImageDraw.Draw(im,"RGBA"),x+189,y+68,t,.87)
         return im
-    im=Image.new("RGB",(1920,1080),INK)
-    d=ImageDraw.Draw(im)
-    label(d,(960,183),"À VOUS DE PARLER",44,MINT,"Black")
-    text=caption(scene["fr"],scene["en"],-1)
-    im.paste(text,(0,260))
-    wave_y=max(765,260+text.height+70)
-    for j in range(41):
-        x=560+20*j
-        h=(7+38*abs(sin(now*4.7+j*.38)))*sin((j+1)*pi/42)
-        d.rounded_rectangle((x-5,wave_y-h,x+5,wave_y+h),4,MINT if j/41 < t/scene["duration"] else DENIM)
-    label(d,(960,max(895,wave_y+110)),"Répétez à voix haute",48,PAPER,"Bold")
-    return im
+    from .teaching import exercise
+    return exercise(scene,t)
 
 
 def render_frame(scene,t,now,level,fraction):
@@ -188,6 +170,8 @@ def render_frame(scene,t,now,level,fraction):
                 board=question(scene,t)
             elif shot=="illustrated":
                 board=illustrate(scene,camera_t)
+            elif shot=="build":
+                board=illustrated(scene,t,idx)
             elif scene.get("podcast"):
                 board=flashcard(scene,t)
             else:

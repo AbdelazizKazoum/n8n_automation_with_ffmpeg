@@ -1,25 +1,14 @@
 """Reusable studio graphics driven entirely by the lesson metadata."""
 from functools import lru_cache
 from math import sin
-import re
 from PIL import Image, ImageDraw
 from art import label
-from .renderer import PAPER,INK,MINT,GOLD,CORAL,GREEN
+from .renderer import PAPER,INK,MINT,GOLD,CORAL
 from .patisserie import prop
 from .vector import layer
 
 
-# Choose artwork by an exact word, with a speech bubble for unfamiliar concepts.
-SYMBOLS={
-    "rush":"train station métro gare railway trains",
-    "table":"coffee café espresso coffees tea thé",
-    "croissant":"croissant croissants",
-    "book":"book library novel livre livres read reading bibliothèque",
-    "time":"clock time hour hours heure minutes appointment rendez",
-    "speech":"question questions speak parler phrase mot",
-    "place":"city town paris street place rue ville direction directions address chemin gauche droite carrefour avenue route road here there",
-    "shop":"shopping store shop market supermarket marché magasin panier price buy acheter"
-}
+# Shared artwork for illustrated conversation cutaways.
 SVG={
     "place":'''<path d="M30 125L126 84L249 130L351 88V258L251 295L128 257L30 296Z" fill="#65c0aa"/>
         <path d="M126 84L249 130V295L126 257Z" fill="#3e948b"/>
@@ -51,25 +40,13 @@ def icon(key):
 
 @lru_cache(48)
 def card(fr,en,slow):
-    img=Image.new("RGB",(960,794),PAPER)
-    d=ImageDraw.Draw(img)
-    label(d,(480,93),"RÉPÉTEZ APRÈS MOI" if slow else "À RETENIR",36,GREEN,"Black")
-    d.rounded_rectangle((427,137,533,143),3,CORAL)
-    d.ellipse((293,173,667,547),"#f5dcb6")
-    label(d,(480,608),fr,86,INK,"Black",limit=845)
-    label(d,(480,702),en,50,GREEN,"Bold",limit=840)
-    return img
+    from .teaching import word_card
+    return word_card(fr,en,slow)
 
 
 def flashcard(scene,t):
-    fr,en=scene["card"]["fr"],scene["card"]["en"]
-    img=card(fr,en,scene.get("slow",False)).copy()
-    terms=set(re.findall(r"\w+",(fr+" "+en).casefold()))
-    key=next((k for k,v in SYMBOLS.items() if terms.intersection(v.split())),"speech")
-    item=icon(key)
-    y=round(203+48*max(0,1-t/.42)**3+4*sin(3*t))
-    img.paste(item,(290,y),item)
-    return img
+    from .teaching import flashcard as teaching_card
+    return teaching_card(scene,t)
 
 
 def chapter_card(scene,t,now):

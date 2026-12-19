@@ -9,6 +9,7 @@
 - Finished episodes are checked and copied into dated folders under `assets/Speak French Easy/`. Existing completed episodes were organized when this feature was introduced.
 - Offline producer tests under `tools/producer/tests/` and media checks under `video-editor-service/tests/`.
 - Podcast visual direction with locally drawn examples, held framing, listener reactions and larger wrapped bilingual captions. Offline proofs use saved audio/timelines and fresh output directories; see `compare_visuals.py` and `VIDEO.md`.
+- Modern teaching graphics: measured phrase cards with spoken-word emphasis, numbered sentence steps, consistent quiz choices and focused repetition/listening challenges. Words share a font baseline in cards and subtitles, including accents and highlights. `teaching_preview.py` generates synthetic design proofs without recording audio or changing episodes.
 
 ## Current state and next work
 

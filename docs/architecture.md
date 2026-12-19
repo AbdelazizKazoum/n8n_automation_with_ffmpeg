@@ -13,6 +13,8 @@ The editor is a Python FastAPI service. `video-editor-service/studio/` contains 
 
 Podcast renders apply local visual direction (`studio/direction.py`) to scene copies: concrete illustrated examples, held conversation framings and restrained reactions. `studio/captions.py` measures bilingual wrapping and reserves space for text and the speaker badge. Saved jobs, timelines, voices and SRT timing retain their existing format.
 
+`studio/teaching.py` and `learning_layout.py` provide the shared word, expression, sentence-building, repetition and quiz graphics. Phrase emphasis uses existing word beats; layout changes need no new producer fields or recordings.
+
 ## Persistent paths
 
 - `assets/episodes/ep-*/` holds job state, scripts, section recordings, Whisper word times, subtitles and timelines.

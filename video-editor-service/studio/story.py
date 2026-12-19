@@ -1,6 +1,6 @@
 """Animated illustrations for a single uninterrupted anecdote and a listening break."""
 from functools import lru_cache
-from math import ceil, cos, pi, sin
+from math import cos, pi, sin
 from PIL import Image, ImageDraw
 from art import label
 from .decor import city
@@ -117,16 +117,5 @@ def illustrate(scene,t):
 
 
 def recall(scene,t):
-    from .captions import caption
-    im=Image.new("RGB",(1920,1080),INK)
-    d=ImageDraw.Draw(im)
-    label(d,(960,183),"DÉFI D’ÉCOUTE",49,MINT,"Black")
-    text=caption(scene["fr"],scene["en"],-1)
-    im.paste(text,(0,250))
-    center=max(724,250+text.height+115)
-    left=scene["duration"]-t
-    d.ellipse((870,center-90,1050,center+90),outline="#38516b",width=10)
-    d.arc((870,center-90,1050,center+90),-90,-90+360*left/scene["duration"],MINT,10)
-    label(d,(960,center),str(ceil(left)),96,PAPER)
-    label(d,(960,max(930,center+140)),"Répondez à voix haute",47,GOLD,"Heavy")
-    return im
+    from .teaching import exercise
+    return exercise(scene,t,recall=True)

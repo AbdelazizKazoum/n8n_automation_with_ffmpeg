@@ -46,13 +46,15 @@ def layout(fr, en, width=1728):
 
 def draw_lines(d, lines, size, y, width, fill, weight="Heavy", current=-1, highlight=False):
     f = font(size, weight)
+    ascent = f.getmetrics()[0]
     gap = f.getlength(" ")
     for line in lines:
+        baseline = y + ascent
         length = sum(f.getlength(token) for token, _ in line) + gap * (len(line) - 1)
         x = (width - length) / 2
         for token, index in line:
             active = highlight and index == current
-            d.text((x, y), token, GOLD if active else fill, font=f, anchor="lt")
+            d.text((x, baseline), token, GOLD if active else fill, font=f, anchor="ls")
             length = f.getlength(token)
             if active:
                 d.rounded_rectangle((x, y + size + 3, x + length, y + size + 8), 2, GOLD)

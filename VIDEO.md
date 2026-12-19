@@ -225,6 +225,31 @@ width. The saved-asset check assembles audio in temporary storage and renders sc
 samples without encoding a full video. Keyword matching cannot illustrate every
 topic or resolve every ambiguity; review the proofs before producing a new version.
 
+Word and expression panels use a shared modern layout: warm reading surfaces,
+navy French text, quieter English translations, mint emphasis and small coral
+accents. Long phrases wrap with balanced lines. Cards and subtitles align words
+to a shared baseline so accents and highlights do not raise neighbouring words.
+Phrase highlights follow saved
+word beats only when the displayed phrase matches the spoken text. Legacy silent
+letter annotations, progressive sentence building and quiz reveal times are kept.
+Repetition and listening challenges use a static reading card with a compact
+countdown; they do not record or assess the learner's voice. Characters, look
+presets, captions, recordings and saved job fields retain their existing behavior.
+
+Generate a separate synthetic teaching-design sheet and an optional 18-second
+silent preview using a fresh output directory (no Gemini or saved episode needed):
+
+```sh
+mkdir -p assets/previews
+docker run --rm --network none \
+  -v "$PWD/video-editor-service:/editor:ro" \
+  -v "$PWD/assets/previews:/proof" \
+  n8n-video-editor-service python3 teaching_preview.py /proof/new-teaching-review --motion
+docker run --rm -i --network none \
+  -v "$PWD/video-editor-service:/editor:ro" \
+  n8n-video-editor-service python3 - < video-editor-service/tests/check_teaching.py
+```
+
 ### Studio and wardrobe
 
 **Automatic rotation** cycles through six year-round looks as topics enter the

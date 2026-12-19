@@ -44,39 +44,15 @@ def header(d, x, y, title):
 
 @lru_cache(maxsize=16)
 def board(title, main, secondary, tip, silent):
-    panel = Image.new("RGB",(960,832), PAPER)
-    d = ImageDraw.Draw(panel)
-    header(d,480,164,title)
-    size = min(146,round(835/font(146,"Black").getlength(main)*146))
-    label(d,(480,348),main,size,INK,"Black",limit=836)
-    if silent:
-        # Mark the final letter without crossing out the rest of the word.
-        f = font(size,"Black")
-        right = 480 + f.getlength(main)/2
-        d.line((right-f.getlength(main[-1]),402,right+4,313),"#df573b",10)
-    label(d,(480,470),secondary,49,GREEN,"Bold",limit=860)
-    d.rounded_rectangle((53,590,907,686),24,"#f4dec2")
-    label(d,(480,636),tip,36,INK,"Bold",limit=810)
+    from .teaching import word_card
+    panel=Image.new("RGB",(960,832),PAPER)
+    panel.paste(word_card(main,secondary,heading=title,tip=tip,silent=silent))
     return panel
 
 
 def question(scene, t):
-    panel = Image.new("RGB",(960,832),PAPER)
-    d = ImageDraw.Draw(panel)
-    header(d,480,93,"À vous de choisir")
-    label(d,(480,225),scene["question"],78,INK,"Black",limit=844)
-    reveal = t >= scene["reveal"]
-    for i,opt in enumerate(scene["options"]):
-        y = 330+145*i
-        correct = reveal and i == scene["answer"]
-        x = 94+round(46*max(0,1-(t-i*.09)/.35)**3)
-        d.rounded_rectangle((x,y,x+772,y+116),28,MINT if correct else "#efd8b9")
-        d.ellipse((x+25,y+20,x+101,y+96),INK)
-        label(d,(x+63,y+56),"ABC"[i],36,PAPER,"Black")
-        label(d,(x+141,y+54),opt,56,INK,"Black","lm",515)
-        if correct:
-            d.line([(x+660,y+57),(x+680,y+77),(x+717,y+37)],GREEN,10,joint="curve")
-    return panel
+    from .teaching import choice
+    return choice(scene,t)
 
 
 @lru_cache(80)
