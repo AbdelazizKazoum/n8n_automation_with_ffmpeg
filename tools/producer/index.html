@@ -87,6 +87,7 @@ function show(j){
  if(j.stage!=="ready"){let bar=add(card,"progress","");bar.max=Object.keys(steps).length-1;bar.value=Object.keys(steps).indexOf(j.stage);bar.setAttribute("aria-label","Completed stages")}
  if(j.error) add(card,"p",j.error,"problem");
  if(j.stage==="ready")add(card,"p","Video checks passed. Review the French and translations before publishing.","meta");
+ if(j.export_folder)add(card,"p","Organized files · assets/Speak French Easy/"+j.export_folder,"meta");
  const links=add(card,"div","","buttons");
  if(j.visuals){const reuse=add(links,"button","Reuse look");reuse.onclick=()=>{
    if(!catalog)return;

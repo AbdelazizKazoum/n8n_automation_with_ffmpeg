@@ -130,6 +130,23 @@ finish. Use **Retry stage** on stopped jobs after resolving the error. Completed
 chapters are cached. A restart can repeat an interrupted stage. Run only one
 producer instance per queue.
 
+### Organized episode folders
+
+After the video passes its technical checks, the producer copies its deliverables
+into `assets/Speak French Easy/YYYY-MM-DD - Title - episode-id/`. Each folder
+contains `Video/`, `Audio/`, `Subtitles/`, `Script/`, `Thumbnail/` and
+`YouTube Metadata/`. `Audio/` includes the combined podcast and the original
+section recordings. `Script/` includes the spoken French transcript and, when
+available, the complete Gemini script. The thumbnail is a frame from the
+finished video. The metadata text is an editable draft based on the episode
+topic and its final audience question.
+
+The production files remain in `assets/videos`, `assets/audio/episodes` and
+`assets/episodes`. n8n, the editor and the Studio still use those paths.
+Episode IDs in folder names keep repeated titles distinct. The organized
+folders are copies, so allow storage for both sets of files. The system never
+uploads or publishes these folders automatically.
+
 1. For **Podcast** with Gemini, the writer returns one complete French
    conversation in five connected sections. Each section contains ordered
    captions for Emma or Lucas, with English translations for the editor.

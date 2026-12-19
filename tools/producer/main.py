@@ -22,6 +22,7 @@ import imageio_ffmpeg
 
 from planning import save, write
 from narration import Piper, narrate, recording_plan
+from package import EXPORT_ROOT, episode_name, export_episode
 
 ROOT=Path("/episodes")
 app=FastAPI(docs_url=None,redoc_url=None)
@@ -98,6 +99,8 @@ def submit(data:Topic):
 @app.get("/jobs")
 def status():
     return [dict({k:v for k,v in j.items() if k!="pending"},
+                 export_folder=j.get("export_folder") or (
+                     episode_name(j) if (EXPORT_ROOT/episode_name(j)/"package.json").is_file() else None),
                  active=running==j["id"] or "pending" in j) for j in reversed(jobs())]
 
 
@@ -175,6 +178,7 @@ def process(job):
             encode(job)
         elif stage=="check":
             check(job,folder)
+            job["export_folder"]=export_episode(job,folder).name
         job["stage"]="render" if stage=="align" else stages[stages.index(stage)+1]
     except Exception as exc:
         import traceback

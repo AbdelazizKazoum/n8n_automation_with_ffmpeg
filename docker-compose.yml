@@ -65,6 +65,7 @@ services:
       - ./assets/episodes:/episodes
       - ./assets/audio/episodes:/audio/episodes
       - ./assets/videos:/videos:ro
+      - ./assets/Speak French Easy:/exports
 
   whisper-service:
     build: ./whisper-service
