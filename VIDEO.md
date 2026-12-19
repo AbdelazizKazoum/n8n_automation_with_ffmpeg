@@ -493,6 +493,14 @@ word budget. Actual duration depends on the spoken performance.
   Each caption has a speaker. Consecutive captions from one host are joined for
   recording. Only the French dialogue and speaker labels go into the spoken
   script. The English, titles and visual metadata stay out of the recording.
+  The writer is instructed to keep each caption within 99 French / 115 English
+  characters, including spaces, by adding matched meaning fragments while
+  preserving the full dialogue and word budget. Local punctuation splitting
+  checks every resulting pair against the 145 / 170 character safety limits.
+  An unsafe pair stops before recording and reports its section and caption.
+  After updating the producer, use **Retry** on an episode stopped at writing
+  to request a new script with these instructions; this consumes Gemini quota.
+  Writing retries generate a new script rather than repairing the saved draft.
 - **Script JSON** contains the scenes and **Voice script** lists the French lines.
   The audio follows the original speaker order. The studio adds no spoken lines.
 - Three to twenty target minutes use one writing request and five two-voice

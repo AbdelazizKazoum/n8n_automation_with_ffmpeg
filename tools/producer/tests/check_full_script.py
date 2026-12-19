@@ -58,7 +58,7 @@ def recording(folder, i):
 
 class TestFullScript(unittest.TestCase):
     def test_gemini_podcast(self):
-        for minutes in (1,2,5,20):
+        for minutes in (1,2,5,15,20):
             with self.subTest(minutes=minutes), TemporaryDirectory() as tmp, patch.object(main,"ROOT",Path(tmp)):
                 job=main.submit(main.Topic(provider="gemini",topic="Le petit déjeuner",minutes=minutes))
                 folder=main.ROOT/job["id"]
@@ -75,6 +75,8 @@ class TestFullScript(unittest.TestCase):
                 self.assertIn("Débutants complets",prompt)
                 if minutes==20:
                     self.assertIn("400 à 600",prompt)
+                if minutes==15:
+                    self.assertIn("300 à 450",prompt)
                 data=episode(minutes)
                 complete(request,reply(data))
                 self.assertEqual(main.read(folder)["stage"],"voice")
@@ -116,6 +118,52 @@ class TestFullScript(unittest.TestCase):
             (folder/"speech-01.wav").touch()
             self.assertEqual(main.retry(job["id"])["stage"],"voice")
             self.assertEqual(main.dispatch(cloud=True)["chapter"],2)
+
+    def test_caption_splitting_preserves_full_spoken_turn(self):
+        fr="Nous prenons un café avec nos amis pour parler tranquillement de notre journée"
+        en="We have a coffee with our friends to talk quietly about our day"
+        pair=dict(fr=f"{fr}, {fr}. Oui.", en=f"{en}, {en}. Yes.")
+        parts=full_script.captions(pair)
+        self.assertEqual(len(parts),3)
+        for lang in ("fr","en"):
+            self.assertEqual(" ".join(p[lang] for p in parts),pair[lang])
+        with TemporaryDirectory() as tmp:
+            folder=Path(tmp)
+            job=dict(stage="script",id="ep-0123456789ab",level="A1",minutes=15,
+                     script_mode="full",tts=gemini.SPEECH[0],pace="natural")
+            data=episode(15)
+            data["sections"][0]["description"][1].update(pair)
+            full_script.compile_show(job,folder,data)
+            request=gemini.request_for(job,folder)
+            text=request["body"]["contents"][0]["parts"][0]["text"]
+            expected=[]
+            for row in data["sections"][0]["description"]:
+                if expected and expected[-1][0]==row["speaker"]:
+                    expected[-1][1]+=" "+row["fr"]
+                else:
+                    expected.append([row["speaker"],row["fr"]])
+            self.assertEqual(text.split("\n\n",1)[1],
+                             "\n".join(host+": "+words for host,words in expected))
+
+    def test_caption_split_cannot_bypass_frame_limit(self):
+        pair=dict(fr=("Nous prenons le temps de parler ensemble "*4).strip()+". Oui.",
+                  en=("We take time to talk together "*4).strip()+". Yes.")
+        with self.assertRaisesRegex(ValueError,"Bilingual subtitle too long"):
+            full_script.captions(pair)
+
+    def test_mismatched_translations_stop_with_caption_location(self):
+        with TemporaryDirectory() as tmp:
+            folder=Path(tmp)
+            job=dict(stage="script",id="ep-0123456789ab",level="A1",minutes=15,script_mode="full")
+            data=episode(15)
+            data["sections"][0]["description"][3].update(
+                fr=("Nous parlons ensemble chaque matin "*5).strip()+".",
+                en="We talk together every morning. It is a pleasant moment.")
+            with self.assertRaisesRegex(ValueError,"Section 1, caption 4: Bilingual subtitle too long"):
+                gemini.accept(job,folder,dict(action="write",chapter=0),reply(data))
+            self.assertEqual(job["stage"],"script")
+            self.assertFalse((folder/"script.json").exists())
+            self.assertEqual(json.loads((folder/"full-script.json").read_text()),data)
 
     def test_bad_script_stops_before_speech(self):
         with TemporaryDirectory() as tmp:
