@@ -14,7 +14,7 @@ const bottom=config.caption_design.panel_bounds_xyxy[1],scale=1.32;
 // Frame at the waist; the subtitle panel covers the garment hem in every pose.
 const data={cast:CAST,fixture,guides:{left,right,bottom},scale,top:bottom-516*scale,cropInset:30,podcastSourceHashes:podcast.sourceHashes};
 const motion=(await readFile(path.join(root,'prototypes/host-motion/motion.mjs'),'utf8')).replace(/^export /gm,'');
-const pose=(await readFile(path.join(source,'pose.mjs'),'utf8')).replace(/^import .*\n/gm,'').replace(/^export /gm,'');
+const pose=(await readFile(path.join(source,'pose.mjs'),'utf8')).replace(/^import .*\r?\n/gm,'').replace(/^export /gm,'');
 const armArt=(await readFile(path.join(source,'arm-art.mjs'),'utf8')).replace(/^export /gm,'');
 const css=await readFile(path.join(source,'characters.css'),'utf8');
 const controller=await readFile(path.join(source,'stage.js'),'utf8');

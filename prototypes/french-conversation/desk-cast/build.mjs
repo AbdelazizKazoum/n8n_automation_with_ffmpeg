@@ -26,7 +26,7 @@ const parts=await Promise.all([
   readFile(path.join(rig,'pose.mjs'),'utf8'),readFile(path.join(rig,'arm-art.mjs'),'utf8'),
   readFile(path.join(rig,'stage.js'),'utf8'),readFile(path.join(source,'controller.js'),'utf8')
 ]);
-let runtime=parts.map((code,i)=>i===1||i===2||i===3?code.replace(/^import .*\n/gm,'').replace(/^export /gm,''):code).join('\n');
+let runtime=parts.map((code,i)=>i===1||i===2||i===3?code.replace(/^import .*\r?\n/gm,'').replace(/^export /gm,''):code).join('\n');
 if(recording){runtime+='\n'+(await readFile(path.join(parent,'voiced-test/timing.mjs'),'utf8')).replace(/^export /gm,'')+'\n'+await readFile(path.join(parent,'voiced-test/runtime.js'),'utf8');}
 else if(story){runtime+='\nwindow.deskCast.setBackground('+JSON.stringify(story.background).replaceAll('<','\\u003c')+');window.deskCast.setSpeakerLabels('+JSON.stringify(story.speakers.map(s=>s.label)).replaceAll('<','\\u003c')+');';}
 const css=(await readFile(path.join(rig,'characters.css'),'utf8'))+'\n'+await readFile(path.join(source,'desk.css'),'utf8')+'\n'+await readFile(path.join(source,'dialogue-panel.css'),'utf8')+'\n'+branding.css+(recording?'\nbody.recorded [hidden]{display:none!important}':'');

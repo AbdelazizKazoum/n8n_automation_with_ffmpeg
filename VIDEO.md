@@ -9,6 +9,9 @@ outfits, speaker names and level, even before entering a topic. **Preview stylin
 refreshes or retries it. **Create Reel** queues the complete job. The browser can
 close while it runs.
 
+Select **Police uniform** for Emma or Lucas to see their fitted cap in the scene
+preview and new renders. Each cap follows the wearer's head movement.
+
 The separate [Reels workflow](http://localhost:5678/workflow/FrenchConversationShorts1)
 writes a short bilingual conversation, validates caption fit, records French
 Zephyr/Puck voices, aligns words locally, animates and exports 1080 × 1920 video.

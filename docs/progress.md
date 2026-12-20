@@ -2,6 +2,9 @@
 
 ## Implemented
 
+- The Reels police uniform has individually fitted caps for Emma and Lucas.
+  The caps follow head animation in the Scene preview and new renders.
+
 - Reels Scene preview loads automatically before a topic is entered and follows
   background, wardrobe, level and name changes. Updates are debounced and serialized
   so the latest selection wins; loading/errors and a manual retry are visible.

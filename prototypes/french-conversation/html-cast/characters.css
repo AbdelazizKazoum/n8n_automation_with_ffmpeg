@@ -9,6 +9,14 @@
 .head{position:absolute;left:23px;top:0;width:282px;height:348px;transform-origin:146.4px 225px;z-index:12}
 .head-art{position:absolute;left:0;top:0;width:470px;height:579px;transform:scale(.6);transform-origin:0 0}
 .portrait-svg,.eyes-svg{position:absolute;inset:0;width:470px;height:579px;overflow:visible}
+.police-hat{display:none;position:absolute;inset:0;width:470px;height:579px;overflow:visible;z-index:3;pointer-events:none;stroke-linecap:round;stroke-linejoin:round}
+[data-outfit="police"] .police-hat{display:block}
+.hat-outline{stroke:#1b2c3a;stroke-width:3.5}
+.hat-seam{fill:none;stroke:#a5bdc9;stroke-width:2.5;opacity:.42}
+.hat-band{fill:#223747}
+.hat-cord{fill:none;stroke:#d4ac65;stroke-width:3.5}
+.hat-pin{fill:#edc579;stroke:#a47a40;stroke-width:2}
+.hat-emblem{fill:#775332}
 .eyes-svg{z-index:1}.mouth-svg{position:absolute;left:237px;top:307px;width:110px;height:66px;overflow:visible;z-index:2}
 .torso{position:absolute;inset:0;width:340px;height:650px;z-index:6}.body-svg{width:340px;height:650px;overflow:visible}
 .casual-details,.teacher-details,.police-details{display:none}

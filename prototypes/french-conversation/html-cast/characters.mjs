@@ -56,6 +56,55 @@ function body(id){return `<div class="torso" data-part="torso"><svg class="body-
   <path d="M99 290Q85 303 82 328M243 289Q259 305 262 330" fill="none" stroke="var(--cloth-light)" stroke-width="2" opacity=".45"/>
   </svg></div>`;}
 
+// Each cap follows its portrait's hairline in the 470 × 579 head space.
+const POLICE_CAPS = {
+  emma: {
+    crown: 'M92 106C85 79 109 39 155 19C209 -4 293 -4 351 11C391 21 416 45 412 72C409 89 396 103 379 114C306 128 170 130 92 106Z',
+    seam: 'M99 84C129 109 278 121 396 86',
+    band: 'M103 98C174 125 307 122 392 94L388 121C320 149 175 151 106 125Z',
+    visor: 'M178 140C247 147 333 139 388 121C407 133 404 148 385 157C345 175 243 176 200 156Q185 151 178 140Z',
+    visorEdge: 'M202 152C249 170 348 169 386 152Q398 146 399 139',
+    cord: 'M170 130C225 144 325 134 374 114',
+    buckle: [170, 130],
+    badge: 'translate(285 67) rotate(-4)',
+  },
+  lucas: {
+    crown: 'M95 109C75 88 87 54 114 34C157 0 242 -6 311 4C367 11 419 31 426 60C431 82 419 97 401 108C319 126 165 132 95 109Z',
+    seam: 'M94 87C149 115 303 115 414 81',
+    band: 'M93 102C174 125 323 119 409 99L399 126C329 149 170 151 96 129Z',
+    visor: 'M161 141C236 150 335 144 399 126C420 138 418 151 399 161C350 180 244 177 190 158Q171 153 161 141Z',
+    visorEdge: 'M187 151C239 173 349 173 397 156Q409 150 411 144',
+    cord: 'M152 135C217 146 331 137 385 118',
+    buckle: [152, 135],
+    badge: 'translate(285 65) rotate(-3)',
+  },
+};
+
+function policeHat(id){
+  const {crown,seam,band,visor,visorEdge,cord,buckle,badge}=POLICE_CAPS[id];
+  return `<svg class="police-hat" viewBox="0 0 470 579" aria-hidden="true">
+    <defs>
+      <linearGradient id="${id}-cap-cloth" x2=".76" y2="1">
+        <stop stop-color="var(--cloth-light)"/><stop offset=".44" stop-color="var(--cloth)"/><stop offset="1" stop-color="var(--cloth-dark)"/>
+      </linearGradient>
+      <linearGradient id="${id}-cap-visor" x2=".28" y2="1">
+        <stop stop-color="#3d5265"/><stop offset="1" stop-color="#172433"/>
+      </linearGradient>
+    </defs>
+    <path class="hat-outline" d="${crown}" fill="url(#${id}-cap-cloth)"/>
+    <path class="hat-seam" d="${seam}"/>
+    <path class="hat-outline" d="${visor}" fill="url(#${id}-cap-visor)"/>
+    <path class="hat-seam" d="${visorEdge}"/>
+    <path class="hat-outline hat-band" d="${band}"/>
+    <path class="hat-cord" d="${cord}"/>
+    <circle class="hat-pin" cx="${buckle[0]}" cy="${buckle[1]}" r="4.5"/>
+    <g transform="${badge}">
+      <path class="hat-pin" d="M-16 -11L0 -17L16 -11L14 5Q11 14 0 19Q-11 14 -14 5Z"/>
+      <path class="hat-emblem" d="M0 -9L2.6 -2.9L9.2 -2.5L4 1.8L5.7 8.2L0 4.6L-5.7 8.2L-4 1.8L-9.2 -2.5L-2.6 -2.9Z"/>
+    </g>
+  </svg>`;
+}
+
 function portrait(source,id){return source.replace(/id="([^"]+)"/g,(_,name)=>`id="${id}-portrait-${name}"`).replace(/url\(#([^)]+)\)/g,(_,name)=>`url(#${id}-portrait-${name})`).replace('<svg ','<svg class="portrait-svg" ');}
 
 export function characterMarkup(id,mirrored,portraitSource){
@@ -63,6 +112,6 @@ export function characterMarkup(id,mirrored,portraitSource){
   const variables=`--skin-shadow:${p.skin[0]};--skin-mid:${p.skin[1]};--skin-light:${p.skin[2]};`;
   return `<div class="css-character" data-character="${id}" data-outfit="casual" data-mirrored="${mirrored}" style="${variables}"><div class="orientation"><div class="puppet" data-part="body">
     ${fullArm(id,'far')}${fullArm(id,'near')}<div class="neck" data-part="neck"></div>${body(id)}${fullArm(id,'near',true)}
-    <div class="head" data-part="head"><div class="head-art">${portrait(portraitSource,id)}<svg class="eyes-svg" viewBox="0 0 470 579" aria-hidden="true"></svg><svg class="mouth-svg" viewBox="0 0 110 66" aria-hidden="true"></svg></div></div>
+    <div class="head" data-part="head"><div class="head-art">${portrait(portraitSource,id)}${policeHat(id)}<svg class="eyes-svg" viewBox="0 0 470 579" aria-hidden="true"></svg><svg class="mouth-svg" viewBox="0 0 110 66" aria-hidden="true"></svg></div></div>
   </div></div></div>`;
 }
