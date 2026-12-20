@@ -2,6 +2,10 @@
 
 ## Implemented
 
+- Reels show the episode title in a larger header. Chromium fits the full
+  title over one or two lines and checks clearance from the watermark before
+  rendering.
+
 - Reels captions show the current turn above the upcoming reply. The reply
   slides into the top position at each recorded handoff. The studio preview
   includes playback for reviewing the motion.

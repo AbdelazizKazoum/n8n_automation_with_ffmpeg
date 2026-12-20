@@ -16,6 +16,12 @@ try{
   await page.goto(base);await page.waitForFunction(()=>document.querySelectorAll('#background option').length===4);
   // The initial scene must appear with no topic and no button click.
   await scene('reception');assert.equal(await page.locator('[name=topic]').inputValue(),'');
+  const title=page.frameLocator('#scene-preview').getByRole('heading',{name:'Une conversation'});
+  assert.ok(await title.evaluate(element=>{
+    const bounds=element.getBoundingClientRect();
+    const logo=element.ownerDocument.getElementById('channel-watermark').getBoundingClientRect();
+    return parseFloat(getComputedStyle(element).fontSize)>=70&&bounds.top<168&&bounds.right<logo.left;
+  }));
   await page.getByRole('button',{name:'Play preview'}).click();
   await page.waitForFunction(()=>document.getElementById('scene-preview').contentWindow.deskCast.state().time>=4.25);
   await page.getByRole('button',{name:'Pause preview'}).click();

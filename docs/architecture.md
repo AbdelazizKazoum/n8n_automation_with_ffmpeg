@@ -64,8 +64,8 @@ matched chunk pagination keeps both messages inside the existing reading guides.
 The refined reading layout derives its fit budget from actual CSS metrics and
 uses authored French phrase boundaries where they fit, without adding lesson UI.
 Shared `branding.mjs`/`branding.json` embed the supplied channel PNG as a fixed
-top-right watermark in desk Reels. It is independent of the room and cast, with
-reserved title space; transparent cast-only exports omit the branding overlay.
+top-right watermark in desk Reels. The episode title is fitted in Chromium to
+one or two lines beside the watermark. Transparent cast-only exports omit both.
 The v3 SVG
 clothing was rejected; the later complete PNG experiment
 is retained as an earlier artwork reference. The v2 podcast-character proof

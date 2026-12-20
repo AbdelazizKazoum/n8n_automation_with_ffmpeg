@@ -41,11 +41,11 @@
       paintSleeve(node,'near',p.near,p.gesture);paintSleeve(node,'far',p.far,'rest');return p;
     });
     document.querySelector('.css-room').dataset.place=place;
-    $('topic').textContent=fixture.scenes[place].title;$('speaker').textContent=fixture.scenes[place].labels[speaker];
+    $('speaker').textContent=fixture.scenes[place].labels[speaker];
     $('css-time').value=String(time);$('css-status').textContent=`${cast[ids[speaker]].label} speaking · HTML/CSS parts · ${time.toFixed(2)}s`;
     protectPunctuation();return poses;
   }
-  function scene(id,select=true){if(!fixture.scenes[id])throw new Error('Unknown setting');place=id;$('css-place').value=id;ids.forEach((name,i)=>outfit(name,fixture.scenes[id].outfits[i]));if(select){const index=fixture.scenes[id].turns[0];window.captionPreview.selectTurn(index,window.captionPreview.pages[index].length-1);}return render();}
+  function scene(id,select=true){if(!fixture.scenes[id])throw new Error('Unknown setting');place=id;$('css-place').value=id;$('topic').textContent=fixture.scenes[id].title;ids.forEach((name,i)=>outfit(name,fixture.scenes[id].outfits[i]));if(select){const index=fixture.scenes[id].turns[0];window.captionPreview.selectTurn(index,window.captionPreview.pages[index].length-1);}return render();}
   function setTime(now,{auto=false,...options}={}){
     if(!Number.isFinite(now)||now<0)throw new Error('Invalid time');time=now;
     if(auto){

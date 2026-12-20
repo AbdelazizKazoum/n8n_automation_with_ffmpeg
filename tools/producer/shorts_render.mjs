@@ -46,7 +46,14 @@ try{
     }
     const img=document.querySelector('#channel-watermark img');
     if(!img?.complete||!img.naturalWidth)throw Error('Channel watermark is missing');
-    return {captionPages:pages,turns:api.pages.length,captionFit:'passed',watermark:'passed'};
+    const title=document.getElementById('topic'),style=getComputedStyle(title);
+    const heading=title.getBoundingClientRect(),area=title.parentElement.getBoundingClientRect();
+    const logo=img.parentElement.getBoundingClientRect();
+    const textHeight=title.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);
+    if(title.textContent!==window.previewData.config.topic_label||
+      heading.bottom>area.bottom||heading.right>logo.left||title.scrollWidth>title.clientWidth||
+      textHeight>Math.ceil(2*parseFloat(style.lineHeight)))throw Error('Episode title does not fit the header');
+    return {captionPages:pages,turns:api.pages.length,captionFit:'passed',titleFit:'passed',watermark:'passed'};
   });
   await writeJSON('caption-verification.json',captions);
   if(mode==='render'){

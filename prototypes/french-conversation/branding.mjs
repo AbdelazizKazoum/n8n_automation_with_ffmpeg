@@ -18,7 +18,8 @@ export async function channelBranding(root){
     html:`<div id="channel-watermark" role="img" aria-label="Speak French Easy channel watermark"><img src="data:image/png;base64,${logo.toString('base64')}" alt="" decoding="sync"></div>`,
     css:`#channel-watermark{position:absolute;top:${config.top}px;right:${config.right}px;width:${config.size}px;height:${config.size}px;overflow:hidden;border-radius:50%;opacity:${config.opacity};z-index:50;pointer-events:none}
 #channel-watermark img{position:absolute;width:${width/cropWidth*100}%;height:${height/cropHeight*100}%;left:${-left/cropWidth*100}%;top:${-top/cropHeight*100}%;max-width:none;display:block}
-.topic{right:${config.right+config.size+48}px}
+.topic{right:${config.right+config.size+30}px}
+#level{top:${config.top+config.size+12}px;right:${config.right+config.size/2}px}
 body.artwork #channel-watermark{display:none}`
   };
 }
