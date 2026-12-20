@@ -152,7 +152,7 @@ def background_path(data):
 def preview(data: ShortTopic):
     image = background_path(data)
     settings = data.model_dump(include={"left_character", "right_character", "format", "podcast_set", "show_headphones", "show_microphones", "level", "background", "background_image", "show_characters", "show_desk", "emma_outfit", "lucas_outfit", "left_name", "right_name"})
-    key = hashlib.sha256(json.dumps({"preview_version": 11, **settings}, sort_keys=True).encode()).hexdigest()[:20]
+    key = hashlib.sha256(json.dumps({"preview_version": 13, **settings}, sort_keys=True).encode()).hexdigest()[:20]
     folder = store.root / "styling-previews" / key
     with preview_lock:
         folder.mkdir(parents=True, exist_ok=True)

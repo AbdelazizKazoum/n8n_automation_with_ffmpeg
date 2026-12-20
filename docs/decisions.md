@@ -18,6 +18,11 @@
   casual looks. Persist outfits in the established per-slot fields and expose
   only outfits supported by each character. Sophie/Kore and Thomas/Charon add
   distinct adult character/voice choices for same-gender conversations.
+  Bare arms have a dedicated rounded contour and hand-sized wrist, with shared
+  shading coordinates and an overlapping wrist bridge. Keep the established
+  joints/motion; use a smaller elbow clip for the forearm's foreground pass.
+  Keep sleeve hems straight; draw the moving sleeve's cloth above the torso
+  independently of the forearm clip, with only one visible cloth copy.
 
 - **Mini podcasts inside Reels.** Add an explicit format alongside conversations,
   with 1–5-minute targets and warm/night/daylight vertical studio artwork. Reuse

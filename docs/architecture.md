@@ -106,8 +106,10 @@ IDs stay emma/lucas; frozen character settings determine the art and age metadat
 used in writing/voice directions. Existing jobs and mini podcasts use adults.
 `html-cast/adult-art.mjs` adds Sophie/Thomas portraits and palettes;
 `wardrobe.mjs` supplies new torso details. T-shirt/striped/polo outfits use a
-short cloth sleeve over a continuous skin arm, sharing the accepted joints and
-hand transforms. Casual/hoodie styles work for all ages; blazer/police remain
+short cloth sleeve over a tapered skin arm with a rounded elbow, narrower
+foreground clip and hand-sized wrist bridge. Matching gradients follow the
+wrist transform across the arm/hand join. The accepted joints and hand motion
+remain shared. Casual/hoodie styles work for all ages; blazer/police remain
 adult options. Wardrobe choices are frozen in the existing slot outfit fields.
 
 - `assets/episodes/ep-*/` holds job state, scripts, section recordings, Whisper word times, subtitles and timelines.

@@ -22,6 +22,11 @@ use short sleeves with visible arms. Adults also retain **Blazer** and **Police
 uniform**. Outfit choices are separate for each side and are remembered per
 character while editing the form.
 
+Short-sleeve arms use rounded elbows, tapered wrists and a shared hand
+connection during gestures, with straight sleeve openings; striped tees also
+have a stripe on the sleeve.
+This artwork update appears in refreshed scene previews and newly rendered videos.
+
 Writing follows the selected ages and everyday situation. The existing
 Zephyr/Puck voices receive youthful delivery directions for child roles;
 they are not separate child voice models, and fresh recordings need listening

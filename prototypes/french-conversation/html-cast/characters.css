@@ -23,12 +23,15 @@
 [data-outfit="casual"] .casual-details,[data-outfit="teacher"] .teacher-details,[data-outfit="police"] .police-details{display:inline}
 .garment-fold{fill:none;stroke:var(--cloth-dark);stroke-width:2.5;stroke-linecap:round;opacity:.35}
 .kid-details{display:none}
-.tshirt-details,.striped-details,.polo-details,.hoodie-details,.short-sleeve-shape{display:none}
+.tshirt-details,.striped-details,.polo-details,.hoodie-details,.short-sleeve-shape,.short-sleeve-hem,.short-sleeve-stripe,.bare-wrist-bridge{display:none}
 [data-outfit="tshirt"] .tshirt-details,[data-outfit="striped"] .striped-details,[data-outfit="polo"] .polo-details,[data-outfit="hoodie"] .hoodie-details{display:inline}
 [data-sleeves="short"] .sleeve-shape{fill:var(--bare-arm)}
-[data-sleeves="short"] .short-sleeve-shape{display:inline}
+[data-sleeves="short"] .short-sleeve-shape,[data-sleeves="short"] .short-sleeve-hem,[data-sleeves="short"] .bare-wrist-bridge{display:inline}
+[data-outfit="striped"] .short-sleeve-stripe{display:inline;fill:none;stroke:#f7ecd5;stroke-width:14;opacity:.85}
+.short-sleeve-hem{fill:none;stroke:var(--cloth-dark);stroke-width:1.4;stroke-linecap:butt;opacity:.3}
+[data-sleeves="short"] .arm-back.near .short-sleeve-paint{visibility:hidden}
 [data-sleeves="short"] .sleeve-cuff,[data-sleeves="short"] .cuff-stitch,[data-sleeves="short"] .cuff-buttons{display:none}
-[data-sleeves="short"] .elbow-fold{stroke:var(--skin-shadow);opacity:.18}
+[data-sleeves="short"] .elbow-fold{stroke:var(--skin-shadow);stroke-width:1.2;opacity:.14}
 .complete-arm{position:absolute;inset:0;width:340px;height:650px;overflow:visible;stroke-linecap:round;stroke-linejoin:round}
 .arm-back.far{z-index:2}.arm-back.near{z-index:3}.arm-front{z-index:8}
 .arm-back.near .wrist-assembly{visibility:hidden}

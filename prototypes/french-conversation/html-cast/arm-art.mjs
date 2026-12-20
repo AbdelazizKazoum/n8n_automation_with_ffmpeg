@@ -19,19 +19,53 @@ export function sleeveGeometry(arm){
     seam:`M${point(add(e,n,-15))} Q${point(add(e,u,7))} ${point(add(e,v,17))}`};
 }
 
+// Bare arms need softer elbows and a wrist sized to the hand, rather than a cuff.
+export function bareArmGeometry(arm){
+  const {shoulder:s,elbow:e,wrist:w,total}=arm,u=unit(s,e),v=unit(e,w),n=[u[1],-u[0]],m=[v[1],-v[0]];
+  const length=Math.hypot(n[0]+m[0],n[1]+m[1]),j=[(n[0]+m[0])/length,(n[1]+m[1])/length];
+  const inward=u[0]*v[1]-u[1]*v[0]<0;
+  const a=add(s,n,21),b=add(s,n,-21);
+  const upperA=add(add(e,u,-18),n,14),lowerA=add(add(e,v,20),m,14);
+  const upperB=add(add(e,u,-18),n,-14),lowerB=add(add(e,v,20),m,-14);
+  const tipA=add(add(w,v,1),m,8.5),tipB=add(add(w,v,1),m,-8.5);
+  const path=`M${point(a)} C${point(add(add(s,u,35),n,21))} ${point(add(add(e,u,-44),n,18))} ${point(upperA)} Q${point(add(e,j,inward?11:21))} ${point(lowerA)} C${point(add(add(e,v,42),m,18))} ${point(add(add(w,v,-35),m,12))} ${point(tipA)} Q${point(add(w,v,2.2))} ${point(tipB)} C${point(add(add(w,v,-35),m,-12))} ${point(add(add(e,v,42),m,-18))} ${point(lowerB)} Q${point(add(e,j,inward?-21:-11))} ${point(upperB)} C${point(add(add(e,u,-44),n,-18))} ${point(add(add(s,u,35),n,-21))} ${point(b)} Q${point(add(s,u,-24))} ${point(a)} Z`;
+  const front=add(e,v,-6),end=add(w,v,10),f0=add(front,m,28),f1=add(end,m,28),f2=add(end,m,-28),f3=add(front,m,-28);
+  return {path,elbow:e,clipCenter:add(e,u,-4),elbowRadius:22,
+    cuffTransform:`translate(${point(w)}) rotate(${Number((total+90).toFixed(3))})`,
+    frontClip:`M${point(f0)} L${point(f1)} L${point(f2)} L${point(f3)} Z`,
+    seam:`M${point(add(add(e,u,-5),n,7))} Q${point(add(e,j,6))} ${point(add(add(e,v,7),m,7))}`,
+    skinStart:add(w,m,18),skinEnd:add(w,m,-18)};
+}
+
+export function shortSleeveGeometry(arm){
+  const {shoulder:s,elbow:e}=arm,u=unit(s,e),n=[u[1],-u[0]],length=Math.hypot(e[0]-s[0],e[1]-s[1]);
+  const end=add(s,u,length*.48),a=add(s,n,27),b=add(s,n,-27),c=add(end,n,23),d=add(end,n,-23);
+  const stripe=add(s,u,length*.28);
+  return {path:`M${point(a)} Q${point(add(a,u,25))} ${point(c)} L${point(d)} Q${point(add(b,u,25))} ${point(b)} Q${point(add(s,u,-38))} ${point(a)} Z`,
+    hem:`M${point(c)} L${point(d)}`,
+    stripe:`M${point(add(stripe,n,27))} L${point(add(stripe,n,-27))}`};
+}
+
 export function paintSleeve(node,side,arm,gesture){
-  const geometry=sleeveGeometry(arm);
-  const {shoulder:s,elbow:e}=arm,u=unit(s,e),n=[u[1],-u[0]],end=add(s,u,Math.hypot(e[0]-s[0],e[1]-s[1])*.48);
-  const a=add(s,n,27),b=add(s,n,-27),c=add(end,n,25),d=add(end,n,-25);
-  const shortPath=`M${point(a)} Q${point(add(a,u,28))} ${point(c)} Q${point(add(end,u,4))} ${point(d)} Q${point(add(b,u,28))} ${point(b)} Q${point(add(s,u,-42))} ${point(a)} Z`;
+  const short=node.dataset.sleeves==='short',geometry=short?bareArmGeometry(arm):sleeveGeometry(arm),sleeve=shortSleeveGeometry(arm);
   for(const svg of node.querySelectorAll(`.complete-arm.${side}`)){
     svg.querySelector('.sleeve-shape').setAttribute('d',geometry.path);
-    svg.querySelector('.short-sleeve-shape')?.setAttribute('d',shortPath);
+    svg.querySelector('.short-sleeve-shape')?.setAttribute('d',sleeve.path);
+    svg.querySelector('.short-cloth-clip path')?.setAttribute('d',sleeve.path);
+    svg.querySelector('.short-sleeve-hem')?.setAttribute('d',sleeve.hem);
+    svg.querySelector('.short-sleeve-stripe')?.setAttribute('d',sleeve.stripe);
+    const handSkin=svg.querySelector('.hand-skin');
+    if(handSkin){
+      handSkin.setAttribute('gradientUnits',short?'userSpaceOnUse':'objectBoundingBox');
+      for(const [name,value] of Object.entries(short?{x1:249,y1:181-18/.28,x2:249,y2:181+18/.28}:{x1:0,y1:0,x2:1,y2:0}))handSkin.setAttribute(name,value);
+    }
+    const skin=svg.querySelector('.bare-skin');
+    if(short&&skin)for(const [name,value] of Object.entries({x1:geometry.skinStart[0],y1:geometry.skinStart[1],x2:geometry.skinEnd[0],y2:geometry.skinEnd[1]}))skin.setAttribute(name,value);
     svg.querySelector('.elbow-fold').setAttribute('d',geometry.seam);
     svg.querySelector('.wrist-assembly').setAttribute('transform',geometry.cuffTransform);
     svg.dataset.gesture=side==='near'?gesture:'rest';
     const clip=svg.querySelector('.forearm-clip');
-    if(clip){clip.querySelector('path').setAttribute('d',geometry.frontClip);const circle=clip.querySelector('circle');circle.setAttribute('cx',geometry.elbow[0]);circle.setAttribute('cy',geometry.elbow[1]);}
+    if(clip){clip.querySelector('path').setAttribute('d',geometry.frontClip);const circle=clip.querySelector('circle'),center=geometry.clipCenter||geometry.elbow;circle.setAttribute('cx',center[0]);circle.setAttribute('cy',center[1]);circle.setAttribute('r',geometry.elbowRadius??34);}
   }
   return geometry;
 }

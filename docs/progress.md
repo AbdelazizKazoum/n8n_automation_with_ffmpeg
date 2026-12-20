@@ -2,6 +2,22 @@
 
 ## Implemented
 
+- Short-sleeve openings now have a straight hem and stripe. The moving sleeve
+  has a separate foreground cloth layer so the torso cannot interrupt its hem;
+  its rear cloth copy is hidden to avoid doubling the edge. Arm/hand geometry
+  and motion retain the previous refinement. Preview cache version updated.
+  No tests, sample renders or Gemini requests run for this adjustment.
+  Reels service rebuilt and activated while idle; startup health is OK.
+
+- Short-sleeve Reels arm art now has its own tapered skin outline, rounded
+  elbow, hand-sized wrist and an overlapping wrist bridge. Arm/hand shading
+  shares the wrist's coordinate frame to avoid a color seam during gestures.
+  Foreground clipping follows the smaller elbow, sleeve hems are refined and
+  striped tees carry the stripe onto the sleeve. The shared fix covers adults
+  and children, including polos. Preview cache version updated. No tests,
+  sample renders or Gemini requests run; visual review remains with the user.
+  Reels service rebuilt and activated while idle; startup health is OK.
+
 - Daily Reels add Sophie (woman) and Thomas (man) on either side, with new
   portraits, palettes and separate Kore/Charon voice selections for two-woman
   or two-man dialogue. All six characters can wear T-shirts, striped T-shirts,
