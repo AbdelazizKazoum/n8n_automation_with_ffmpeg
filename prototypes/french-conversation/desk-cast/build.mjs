@@ -9,6 +9,9 @@ import {channelBranding} from '../branding.mjs';
 const source=path.dirname(fileURLToPath(import.meta.url)),parent=path.dirname(source),root=path.resolve(parent,'../..'),rig=path.join(parent,'html-cast');
 const recordedFolder=process.argv.find(argument=>argument.startsWith('--recording='))?.slice('--recording='.length);
 const scriptFolder=process.argv.find(argument=>argument.startsWith('--script='))?.slice('--script='.length);
+const appearanceFile=process.argv.find(argument=>argument.startsWith('--appearance='))?.slice('--appearance='.length);
+const appearance=appearanceFile?JSON.parse(await readFile(path.resolve(root,appearanceFile),'utf8')):{};
+if(appearance.backgroundImage&&!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(appearance.backgroundImage))throw Error('Invalid background image');
 let recording=null;
 if(recordedFolder){const folder=path.resolve(root,recordedFolder);recording={script:JSON.parse(await readFile(path.join(folder,'script.json'),'utf8')),timeline:JSON.parse(await readFile(path.join(folder,'timeline.json'),'utf8')),audioUrl:'data:audio/wav;base64,'+(await readFile(path.join(folder,'dialogue.wav'))).toString('base64')};}
 const story=recording?.script||(scriptFolder?JSON.parse(await readFile(path.join(path.resolve(root,scriptFolder),'script.json'),'utf8')):null);
@@ -29,9 +32,12 @@ const parts=await Promise.all([
 let runtime=parts.map((code,i)=>i===1||i===2||i===3?code.replace(/^import .*\r?\n/gm,'').replace(/^export /gm,''):code).join('\n');
 if(recording){runtime+='\n'+(await readFile(path.join(parent,'voiced-test/timing.mjs'),'utf8')).replace(/^export /gm,'')+'\n'+await readFile(path.join(parent,'voiced-test/runtime.js'),'utf8');}
 else if(story){runtime+='\nwindow.deskCast.setBackground('+JSON.stringify(story.background).replaceAll('<','\\u003c')+');window.deskCast.setSpeakerLabels('+JSON.stringify(story.speakers.map(s=>s.label)).replaceAll('<','\\u003c')+');';}
-const css=(await readFile(path.join(rig,'characters.css'),'utf8'))+'\n'+await readFile(path.join(source,'desk.css'),'utf8')+'\n'+await readFile(path.join(source,'dialogue-panel.css'),'utf8')+'\n'+branding.css+(recording?'\nbody.recorded [hidden]{display:none!important}':'');
+const css=(await readFile(path.join(rig,'characters.css'),'utf8'))+'\n'+await readFile(path.join(source,'desk.css'),'utf8')+'\n'+await readFile(path.join(source,'dialogue-panel.css'),'utf8')+'\n'+branding.css+(recording?'\nbody.recorded [hidden]{display:none!important}':'')+
+  '\n#custom-background{position:absolute;inset:0;width:1080px;height:1140px;object-fit:cover;object-position:center;z-index:1}'+
+  (appearance.backgroundImage?'\n#css-stage{isolation:isolate}#css-stage>.desk-background{visibility:hidden}#desk-foreground{z-index:2}':'')+
+  (appearance.showCharacters===false?'\n#desk-foreground{display:none}':'');
 const figures=Object.keys(CAST).map((id,i)=>characterMarkup(id,Boolean(i),podcast.portraits[id])).join('');
-const stage=`<div id="scene" hidden></div><div id="css-stage">${backgroundMarkup()}<div id="desk-foreground">${figures}${deskMarkup()}</div></div>`;
+const stage=`<div id="scene" hidden></div><div id="css-stage">${backgroundMarkup()}${appearance.backgroundImage?`<img id="custom-background" src="${appearance.backgroundImage}" alt="Uploaded background">`:''}<div id="desk-foreground">${figures}${deskMarkup()}</div></div>`;
 const controls=`<p>The current line appears above the upcoming reply. Play the preview to see each reply slide into place.</p><label for="desk-background">Background</label><select id="desk-background"></select><p id="desk-background-status" role="status"></p><div class="speaker-label-controls"><label><input type="checkbox" id="desk-auto-names" checked> Use speaker roles from the setting</label><label for="desk-name-left">First speaker</label><input class="speaker-name-input" id="desk-name-left" maxlength="32" value="Emma"><label for="desk-name-right">Second speaker</label><input class="speaker-name-input" id="desk-name-right" maxlength="32" value="Lucas"></div><select id="css-place" hidden></select>${Object.keys(CAST).map(id=>`<select id="css-${id}" hidden></select>`).join('')}<button id="css-motion">Play character animation</button><label for="css-time">Frame time</label><input id="css-time" type="range" min="0" max="8" step="0.01" value="2.4" style="width:100%"><label><input id="css-stress" type="checkbox"> Inspect larger arm movement</label><p id="css-status" role="status"></p><a class="asset-link" href="artwork.html">Open transparent desk + cast artwork</a><a class="asset-link" href="review.html">Open Reels composition with captions</a><p>Silent visual test. Mouth movement and word timing are illustrative.</p>`;
 const json=value=>JSON.stringify(value).replaceAll('<','\\u003c');
 const template=(await readFile(path.join(parent,'preview-template.html'),'utf8'))

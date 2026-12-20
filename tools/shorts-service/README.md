@@ -6,6 +6,13 @@ loads automatically and updates with styling changes; it does not need a topic.
 **Preview styling** refreshes or retries the preview. Select **Create Reel** to
 start production. The page can close while production continues.
 
+**Upload your background image** accepts PNG/JPEG/WebP up to 10 MB and 20
+megapixels. The scene uses a centered cover crop above the caption panel.
+The conversation setting continues to guide writing and default names; **Use
+setting background** restores its illustrated background. Uncheck **Show
+characters and desk** to keep just the background, title, logo and captions;
+French voices and word timing stay active. Both choices update the preview.
+
 `FrenchConversationShorts1` in n8n handles Gemini model discovery, JSON dialogue
 writing and Zephyr/Puck recording using the existing n8n credential. The separate
 FastAPI queue runs caption preflight before recording, local Whisper alignment,
@@ -28,6 +35,10 @@ The original channel PNG and its provenance are versioned under
 `prototypes/french-conversation/branding/`, with settings in `branding.json`
 beside that directory. The Docker build includes the logo in the service image;
 it does not require a restored generated-assets folder to supply branding.
+Uploaded images are decoded, oriented and saved as metadata-free JPEGs under
+`backgrounds/`. Jobs freeze a `background.jpg` copy; exports include it and its
+manifest hash, and interactive reviews embed it. Existing jobs without these
+options retain their original cast and background.
 
 ## Install and run
 
@@ -55,12 +66,13 @@ timed-out request stops after its persisted lease; check n8n/quota before retryi
 A service restart resumes local stages and preserves outstanding request leases.
 Render/export retries keep the original WAV. A stopped script/preflight job can
 be edited as JSON before recording; preserve matched French/English chunks.
-Background/outfit/name choices are frozen per job; make a new job to change them.
+Background/image/character visibility/outfit/name choices are frozen per job;
+make a new job to change them.
 
 ```sh
 docker compose run --rm -T --no-deps \
-  -v "$PWD/tools/producer:/source:ro" -e PYTHONPATH=/source \
-  lesson-producer python /source/tests/check_shorts.py
+  -v "$PWD/tools/producer:/source:ro" -e PYTHONPATH=/tmp/testdeps:/source \
+  shorts-service sh -ec 'pip install --quiet --target /tmp/testdeps httpx==0.28.1; python /source/tests/check_shorts.py'
 node --test prototypes/french-conversation/voiced-test/timing.test.mjs
 ```
 
@@ -74,4 +86,7 @@ docker compose run --rm -T --no-deps \
 ```
 
 The UI check intercepts job creation and uses only free local styling previews.
+It also uploads a synthetic image and checks character visibility and overlays.
+Image checks need the Reels image's Pillow dependency; the podcast-only test
+runner skips those checks when Pillow is absent.
 Social publishing is a later integration; this workflow creates downloadable media.

@@ -1,6 +1,7 @@
 """Offline Reels contracts, ticket ownership, persistence and recovery. No paid calls."""
 import base64
 import json
+from io import BytesIO
 import os
 from pathlib import Path
 import tempfile
@@ -17,6 +18,11 @@ import shorts_main as main
 from shorts_script import ShortTopic, normalize_script, writing_body, voice_body, save_audio
 from shorts_store import Store, load, save
 from shorts_alignment import spoken_letters
+from shorts_backgrounds import MAX_UPLOAD
+try:
+    from PIL import Image
+except ImportError:
+    Image = None  # Image-upload checks run in the separate Reels image.
 
 
 def raw_script():
@@ -85,6 +91,73 @@ class Reels(unittest.TestCase):
             self.assertEqual(response.status_code, 200)
             render.assert_called_once()
         self.assertIn('Complete preview', self.client.get(response.json()['url']).text)
+
+    def upload(self, color='red'):
+        data = BytesIO()
+        Image.new('RGB', (800, 600), color).save(data, 'PNG')
+        response = self.client.post('/backgrounds', content=data.getvalue())
+        self.assertEqual(response.status_code, 201)
+        return response.json()['id']
+
+    @unittest.skipUnless(Image, 'Image-upload dependencies are in shorts-service')
+    def test_image_upload_validation_and_frozen_job_copy(self):
+        for content in (b'not an image', b'<svg xmlns="http://www.w3.org/2000/svg"/>'):
+            self.assertEqual(self.client.post('/backgrounds', content=content).status_code, 422)
+        self.assertEqual(self.client.post('/backgrounds', content=b'x'*(MAX_UPLOAD+1)).status_code, 413)
+        key = self.upload()
+        self.assertEqual(key, self.upload())
+        self.assertEqual(self.client.post('/jobs', json=dict(self.settings, background_image='../job.json')).status_code, 422)
+        self.assertEqual(self.client.post('/jobs', json=dict(self.settings, background_image='a'*64)).status_code, 422)
+        self.settings.update(background_image=key, show_characters=False)
+        job = self.job()
+        folder = main.store.folder(job['id'])
+        original = (folder / 'background.jpg').read_bytes()
+        self.upload('blue')
+        (main.store.root / 'backgrounds' / (key+'.jpg')).unlink()
+        main.media.prepare_appearance(folder)
+        self.assertEqual((folder / 'background.jpg').read_bytes(), original)
+        appearance = load(folder / 'appearance.json')
+        self.assertFalse(appearance['showCharacters'])
+        self.assertEqual(base64.b64decode(appearance['backgroundImage'].split(',')[1]), original)
+        self.assertEqual(Store(self.temp.name).get(job['id'])['settings'], self.settings)
+        # An older job with neither new field retains its original visible cast.
+        old = main.store.create({k: v for k, v in self.settings.items() if k not in ('background_image', 'show_characters')})
+        old_folder = main.store.folder(old['id'])
+        main.media.prepare_appearance(old_folder)
+        self.assertEqual(load(old_folder / 'appearance.json'), {'showCharacters': True, 'backgroundImage': None})
+
+    @unittest.skipUnless(Image, 'Image-upload dependencies are in shorts-service')
+    def test_custom_preview_cache_and_appearance_reach_both_build_stages(self):
+        key = self.upload()
+        settings = dict(self.settings, background_image=key, show_characters=False)
+        def build(folder):
+            self.assertFalse(load(folder / 'appearance.json')['showCharacters'])
+            self.assertTrue((folder / 'background.jpg').is_file())
+            (folder / 'review.html').write_text('<html>Custom background</html>')
+        with patch.object(main.media, 'preflight', side_effect=build):
+            custom = self.client.post('/preview', json=settings)
+        self.assertEqual(custom.status_code, 200)
+        with patch.object(main.media, 'preflight', side_effect=lambda folder: (folder / 'review.html').write_text('Scene')):
+            visible = self.client.post('/preview', json=dict(settings, show_characters=True))
+            builtin = self.client.post('/preview', json=self.settings)
+        self.assertEqual(len({r.json()['url'] for r in (custom, visible, builtin)}), 3)
+        job = main.store.create(settings)
+        folder = main.store.folder(job['id'])
+        import shutil
+        shutil.copyfile(main.store.root / 'backgrounds' / (key+'.jpg'), folder / 'background.jpg')
+        with patch.object(main.media, 'run') as run:
+            main.media.preflight(folder)
+            main.media.render(folder)
+        builds = [args.args[0] for args in run.call_args_list if args.args[0][1] == str(main.media.BUILDER)]
+        self.assertEqual(len(builds), 2)
+        self.assertTrue(all('--appearance='+str(folder / 'appearance.json') in args for args in builds))
+
+    @unittest.skipUnless(Image, 'Image-upload dependencies are in shorts-service')
+    def test_large_image_is_rejected_before_decoding(self):
+        data = BytesIO()
+        Image.new('RGB', (11, 10)).save(data, 'PNG')
+        with patch('shorts_backgrounds.MAX_PIXELS', 100):
+            self.assertEqual(self.client.post('/backgrounds', content=data.getvalue()).status_code, 422)
 
     def test_content_chunks_alternation_and_budget(self):
         script = normalize_script(raw_script(), self.settings)

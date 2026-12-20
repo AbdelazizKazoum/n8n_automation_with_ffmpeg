@@ -9,7 +9,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 OPENBLAS_NUM_THREADS=1 \
 RUN apt-get update && apt-get install -y --no-install-recommends \
       chromium ffmpeg fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
-RUN pip install --no-cache-dir fastapi==0.115.12 uvicorn==0.34.2 numpy==2.5.5 scipy==1.18.1
+RUN pip install --no-cache-dir fastapi==0.115.12 uvicorn==0.34.2 numpy==2.5.5 scipy==1.18.1 Pillow==11.3.0
 COPY --from=browser-client /usr/local/bin/node /usr/local/bin/node
 COPY --from=browser-client /client/node_modules /app/node_modules
 WORKDIR /app

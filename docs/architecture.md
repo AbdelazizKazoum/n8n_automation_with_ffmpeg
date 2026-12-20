@@ -100,6 +100,9 @@ alignment adapter; podcast runtime and formats are unchanged. See
   and hash manifests. The original logo is versioned separately under
   `prototypes/french-conversation/branding/` and packaged in the Reels image.
   No social publishing is performed.
+- `assets/french-conversation/backgrounds/` stores validated uploaded Reels images.
+  A job freezes its own JPEG copy and character visibility setting; previews and
+  renders embed the image while title, logo and captions stay independent.
 - `workflows/` holds importable n8n templates. The live n8n workflows can differ from templates and should be inspected before editing.
 
 Ports and mounts are defined in `docker-compose.yml`. Detailed file formats, demonstrations and restore instructions are in `VIDEO.md`.

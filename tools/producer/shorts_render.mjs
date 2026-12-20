@@ -21,6 +21,7 @@ async function open(){
   if(errors.length)throw Error(errors[0]);
   await page.evaluate(()=>window.recordedCastReady||window.deskCastReady);
   await page.evaluate(()=>document.fonts.ready);
+  await page.evaluate(async()=>{const image=document.getElementById('custom-background');if(image)await image.decode();});
   if(errors.length)throw Error(errors[0]);
   return page;
 }

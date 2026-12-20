@@ -6,6 +6,7 @@
 .preview-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:18px}
 .preview-heading h2{margin:0}
 .preview-heading button{margin:0;padding:6px 12px;font-size:14px}
+.wide{grid-column:1/-1}.checkbox{display:flex;gap:10px;align-items:center}.checkbox input{width:auto;margin:0}.upload-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.upload-actions button{padding:6px 12px;font-size:13px}input[type=file]{max-width:100%;font-size:13px}#upload-status{margin:6px 0 0}
 </style>
 <main>
 <header><div><h1>Reels studio</h1><p>Speak French Easy · Instagram & TikTok</p></div><a href="http://localhost:8092">Podcast planner ↗</a></header>
@@ -15,7 +16,9 @@
 <div class="fields">
 <label>French level<select name="level"><option>A1</option><option selected>A2</option><option>B1</option></select></label>
 <label>Target length<select name="target_seconds"><option value="90">1 min 30 sec</option><option value="105" selected>1 min 45 sec</option><option value="120">2 minutes</option></select></label>
-<label style="grid-column:1/-1">Background<select name="background" id="background"></select></label>
+<label class="wide">Conversation setting<select name="background" id="background"></select></label>
+<div class="wide"><label for="background-upload">Upload your background image</label><input id="background-upload" type="file" accept="image/png,image/jpeg,image/webp"><div class="upload-actions"><p class="note" id="upload-status" role="status">Optional · PNG, JPEG or WebP, up to 10 MB. Center-cropped to fill the scene above the captions.</p><button id="remove-background" type="button" class="secondary" hidden>Use setting background</button></div></div>
+<div class="wide"><label class="checkbox"><input name="show_characters" id="show-characters" type="checkbox" checked>Show characters and desk</label><p class="note">Turn off for just the background with the title, logo and captions. Both voices stay.</p></div>
 <label>Left speaker name / role<input name="left_name" id="left-name" value="Réceptionniste" required maxlength="32"></label>
 <label>Right speaker name / role<input name="right_name" id="right-name" value="Lucas" required maxlength="32"></label>
 <label>Emma’s outfit<select name="emma_outfit" id="emma-outfit"></select></label>
@@ -34,6 +37,7 @@ const $=id=>document.getElementById(id),form=$('create-form'),stages={catalog:'C
 let options,lastJobs='',refreshing=false;
 let previewVersion=0,previewTimer=null,previewRunning=false,loadedAppearance='';
 let previewPlaying=false;
+let backgroundImage=null,uploading=false;
 const previewPlay=$('preview-play');
 previewPlay.onclick=()=>{
   const cast=$('scene-preview').contentWindow.htmlCast;
@@ -41,7 +45,7 @@ previewPlay.onclick=()=>{
   if(previewPlaying)cast.play();else cast.stop();
   previewPlay.textContent=previewPlaying?'Pause preview':'Play preview';
 };
-function data(){const d=Object.fromEntries(new FormData(form));d.target_seconds=Number(d.target_seconds);return d;}
+function data(){const d=Object.fromEntries(new FormData(form));d.emma_outfit=$('emma-outfit').value;d.lucas_outfit=$('lucas-outfit').value;d.target_seconds=Number(d.target_seconds);d.show_characters=$('show-characters').checked;d.background_image=backgroundImage;return d;}
 async function api(url,settings={}){const response=await fetch(url,{headers:{'Content-Type':'application/json'},...settings});if(!response.ok){const error=await response.json().catch(()=>({}));throw Error(typeof error.detail==='string'?error.detail:'Check the form and try again.');}return response;}
 function el(tag,text,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;}
 function fileURL(job,name){return '/jobs/'+job.id+'/files/'+name;}
@@ -50,7 +54,7 @@ function renderJobs(jobs){
   const key=JSON.stringify(jobs);if(key===lastJobs)return;lastJobs=key;
   $('jobs').replaceChildren();if(!jobs.length){$('jobs').append(el('p','Your first conversation will appear here.','empty'));return;}
   for(const job of jobs){
-    const card=el('article',undefined,'job'),top=el('div',undefined,'job-top'),title=el('div');title.append(el('h3',job.title||job.settings.topic),el('p',`${job.settings.level} · ${options.backgrounds[job.settings.background]} · target ${job.settings.target_seconds}s${job.duration_seconds?' · recorded '+job.duration_seconds.toFixed(1)+'s':''}`));top.append(title,el('span',job.error?'Stopped · '+stages[job.stage]:stages[job.stage],'badge'));card.append(top);
+    const card=el('article',undefined,'job'),top=el('div',undefined,'job-top'),title=el('div');title.append(el('h3',job.title||job.settings.topic),el('p',`${job.settings.level} · ${options.backgrounds[job.settings.background]}${job.settings.background_image?' · uploaded background':''}${job.settings.show_characters===false?' · no characters':''} · target ${job.settings.target_seconds}s${job.duration_seconds?' · recorded '+job.duration_seconds.toFixed(1)+'s':''}`));top.append(title,el('span',job.error?'Stopped · '+stages[job.stage]:stages[job.stage],'badge'));card.append(top);
     if(job.render_progress&&job.stage==='render'){const p=el('progress');p.max=100;p.value=job.render_progress.percent;card.append(p,el('p',job.render_progress.percent+'% rendered','note'));}
     if(job.error){card.append(el('p',job.error,'error'));const retry=el('button',job.stage==='script'||job.stage==='voice'?'Retry generation':'Retry saved work','secondary');retry.onclick=async()=>{retry.disabled=true;try{await api('/jobs/'+job.id+'/retry',{method:'POST'});await refresh();}catch(error){retry.disabled=false;card.append(el('p',error.message,'error'));}};card.append(retry);}
     if(job.duration_note)card.append(el('p',job.duration_note,'note'));
@@ -65,7 +69,7 @@ function renderJobs(jobs){
   }
 }
 async function refresh(){if(refreshing)return;refreshing=true;try{renderJobs(await (await api('/jobs')).json());}catch(error){$('form-status').textContent=error.message;}finally{refreshing=false;}}
-form.onsubmit=async event=>{event.preventDefault();$('create').disabled=true;$('form-status').className='';try{const job=await (await api('/jobs',{method:'POST',body:JSON.stringify(data())})).json();$('form-status').textContent='Reel queued. You can close this page; production continues in the background.';await refresh();}catch(error){$('form-status').className='error';$('form-status').textContent=error.message;}finally{$('create').disabled=false;}};
+form.onsubmit=async event=>{event.preventDefault();if(uploading)return;$('create').disabled=true;$('form-status').className='';try{const job=await (await api('/jobs',{method:'POST',body:JSON.stringify(data())})).json();$('form-status').textContent='Reel queued. You can close this page; production continues in the background.';await refresh();}catch(error){$('form-status').className='error';$('form-status').textContent=error.message;}finally{$('create').disabled=false;}};
 function previewSettings(){const settings=data(),roles=options.roles[settings.background];return {...settings,topic:'A helpful everyday conversation at a service desk.',target_seconds:105,left_name:settings.left_name.trim()||roles[0],right_name:settings.right_name.trim()||roles[1]};}
 function loadPreview(url){
   return new Promise((resolve,reject)=>{
@@ -93,6 +97,19 @@ async function updatePreview(){
 }
 function requestPreview(immediate=false){previewVersion++;clearTimeout(previewTimer);previewPlay.disabled=true;$('preview-wrap').setAttribute('aria-busy','true');$('preview-note').textContent=loadedAppearance?'Updating scene…':'Loading scene…';if(immediate)updatePreview();else previewTimer=setTimeout(updatePreview,350);}
 $('preview').onclick=()=>{loadedAppearance='';requestPreview(true);};
+$('background-upload').onchange=async()=>{
+  const file=$('background-upload').files[0];if(!file)return;
+  if(file.size>10*1024*1024){$('upload-status').textContent='Choose an image smaller than 10 MB.';$('upload-status').className='note error';$('background-upload').value='';return;}
+  uploading=true;$('create').disabled=true;$('preview').disabled=true;$('background-upload').disabled=true;$('remove-background').disabled=true;
+  $('upload-status').className='note';$('upload-status').textContent='Uploading background…';
+  try{
+    const result=await (await api('/backgrounds',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:file})).json();
+    backgroundImage=result.id;$('remove-background').hidden=false;$('upload-status').textContent='Using '+file.name+' · center-cropped above the captions.';requestPreview();
+  }catch(error){$('upload-status').className='note error';$('upload-status').textContent=error.message+(backgroundImage?' Previous background is still selected.':'');}
+  finally{uploading=false;$('create').disabled=false;$('preview').disabled=previewRunning;$('background-upload').disabled=false;$('remove-background').disabled=false;$('background-upload').value='';}
+};
+$('remove-background').onclick=()=>{backgroundImage=null;$('remove-background').hidden=true;$('upload-status').className='note';$('upload-status').textContent='Using the conversation setting background.';requestPreview();};
+$('show-characters').onchange=()=>{for(const id of ['emma-outfit','lucas-outfit'])$(id).disabled=!$('show-characters').checked;requestPreview();};
 function resizePreview(){$('scene-preview').style.transform='scale('+($('preview-wrap').clientWidth/1080)+')';}
 const previewSize=new ResizeObserver(resizePreview);previewSize.observe($('preview-wrap'));resizePreview();
 (async()=>{options=await (await api('/options')).json();for(const [key,label]of Object.entries(options.backgrounds))$('background').add(new Option(label,key));$('background').value='reception';for(const id of ['emma-outfit','lucas-outfit'])for(const[key,label]of Object.entries(options.outfits))$(id).add(new Option(label,key));$('emma-outfit').value='teacher';$('lucas-outfit').value='casual';$('background').onchange=()=>{[$('left-name').value,$('right-name').value]=options.roles[$('background').value];requestPreview();};for(const name of ['level','emma_outfit','lucas_outfit'])form.elements[name].addEventListener('change',()=>requestPreview());for(const id of ['left-name','right-name'])$(id).addEventListener('input',()=>requestPreview());requestPreview(true);await refresh();setInterval(refresh,4000);})().catch(error=>{$('form-status').textContent=error.message;$('preview-note').className='error';$('preview-note').textContent='Scene preview could not load. Please reload the page.';$('preview-wrap').setAttribute('aria-busy','false');});

@@ -9,6 +9,15 @@ outfits, speaker names and level, even before entering a topic. **Preview stylin
 refreshes or retries it. **Create Reel** queues the complete job. The browser can
 close while it runs.
 
+Use **Upload your background image** to choose a PNG, JPEG or WebP (up to 10 MB
+and 20 megapixels). It fills the scene above the captions with a centered crop;
+the preview shows the crop. **Conversation setting** still guides the dialogue
+and default speaker roles. **Use setting background** removes the uploaded image.
+Uncheck **Show characters and desk** for a background-only scene: the title,
+channel logo, bilingual captions, highlighting and both voices remain.
+The image and visibility choice are frozen when you create a Reel; earlier
+Reels keep their saved appearance.
+
 Select **Police uniform** for Emma or Lucas to see their fitted cap in the scene
 preview and new renders. Each cap follows the wearer's head movement.
 
@@ -32,6 +41,9 @@ jobs live in `assets/french-conversation/jobs/`; organized exports under
 `assets/french-conversation/exports/` also contain audio, thumbnail, interactive
 review, timing, verification, a metadata draft and a hash manifest. Background,
 outfits and names are frozen per job. Existing podcast/folder jobs stay separate.
+Uploaded images are stored under `assets/french-conversation/backgrounds/`, with
+a separate `background.jpg` copy in each job and its export. Back up these with
+the other Reels assets. Interactive reviews embed the image for portability.
 
 ```sh
 docker compose up -d --no-deps --build shorts-service

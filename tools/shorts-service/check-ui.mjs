@@ -59,6 +59,20 @@ try{
   await page.locator('[name=level]').selectOption('A2');
   await page.locator('#background').selectOption('reception');await page.locator('#emma-outfit').selectOption('teacher');
   await scene('reception');
+  // Uploaded backgrounds and cast visibility must preserve all text overlays.
+  // Generate a valid image locally using Chromium rather than relying on an asset.
+  const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=108;c.height=114;const x=c.getContext('2d');x.fillStyle='#a9c9e8';x.fillRect(0,0,c.width,c.height);return c.toDataURL().split(',')[1];});
+  await page.locator('#background-upload').setInputFiles({name:'my-background.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+  await page.waitForFunction(()=>document.getElementById('upload-status').textContent.includes('Using my-background.png'));
+  await scene('reception');
+  await page.waitForFunction(()=>{const d=document.getElementById('scene-preview').contentDocument;const image=d.getElementById('custom-background');return document.getElementById('preview-wrap').getAttribute('aria-busy')==='false'&&image?.complete&&image.naturalWidth>0;});
+  const customFrame=page.frameLocator('#scene-preview');
+  await customFrame.locator('#desk-foreground').waitFor({state:'visible'});
+  await page.locator('#show-characters').uncheck();
+  await page.waitForFunction(()=>{const d=document.getElementById('scene-preview').contentDocument;return document.getElementById('preview-wrap').getAttribute('aria-busy')==='false'&&getComputedStyle(d.getElementById('desk-foreground')).display==='none';});
+  for(const selector of ['#custom-background','#topic','#channel-watermark','#panel','.dialogue-fr','.dialogue-en'])assert.ok(await customFrame.locator(selector).first().isVisible(),selector+' must remain visible');
+  const layering=await page.evaluate(()=>{const d=document.getElementById('scene-preview').contentDocument;const title=d.getElementById('topic'),b=title.getBoundingClientRect();return d.elementFromPoint(b.left+b.width/2,b.top+b.height/2).closest('#topic')!==null;});
+  assert.ok(layering,'Uploaded background must not cover the title');
   let submitted=null;
   await page.route(base+'/jobs',async route=>{
     if(route.request().method()==='POST'){submitted=route.request().postDataJSON();await route.fulfill({status:201,contentType:'application/json',body:JSON.stringify({id:'reel-mocked'})});}
@@ -66,8 +80,14 @@ try{
   });
   await page.locator('#create').click();await page.waitForFunction(()=>document.getElementById('form-status').textContent.includes('queued'));
   assert.equal(submitted.target_seconds,105);assert.equal(submitted.background,'reception');assert.equal(submitted.emma_outfit,'teacher');assert.equal(submitted.left_name,'Réceptionniste');
+  assert.match(submitted.background_image,/^[0-9a-f]{64}$/);assert.equal(submitted.show_characters,false);
+  await page.locator('#remove-background').click();await scene('reception');
+  await page.waitForFunction(()=>!document.getElementById('scene-preview').contentDocument.getElementById('custom-background'));
+  assert.equal(await customFrame.locator('#desk-foreground').isVisible(),false);
+  await page.locator('#show-characters').check();await scene('reception');
+  await page.waitForFunction(()=>{const d=document.getElementById('scene-preview').contentDocument;return getComputedStyle(d.getElementById('desk-foreground')).display!=='none';});
   await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await page.setViewportSize({width:320,height:740});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await page.waitForFunction(()=>{const box=document.getElementById('preview-wrap').getBoundingClientRect(),frame=document.getElementById('scene-preview').getBoundingClientRect();return Math.abs(box.width-frame.width)<1&&Math.abs(box.height-frame.height)<1;});
-  assert.deepEqual(errors,[]);console.log(JSON.stringify({desktop:'passed',mobile:'passed',initialPreview:'passed',captionHandoff:'passed',automaticStyling:'passed',errorRecovery:'passed',submission:'passed',paidRequests:0}));
+  assert.deepEqual(errors,[]);console.log(JSON.stringify({desktop:'passed',mobile:'passed',initialPreview:'passed',captionHandoff:'passed',automaticStyling:'passed',customBackground:'passed',backgroundOnly:'passed',overlays:'passed',errorRecovery:'passed',submission:'passed',paidRequests:0}));
 }finally{await browser.close();}

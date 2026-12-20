@@ -5,10 +5,11 @@ import json
 import os
 from pathlib import Path
 import secrets
+import shutil
 import threading
 import time
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
@@ -17,6 +18,7 @@ import shorts_render as media
 from shorts_script import (ShortTopic, BACKGROUNDS, OUTFITS, ROLES, WORD_GUIDE, writing_body,
                            voice_body, response_script, normalize_script, save_audio)
 from shorts_store import Store, load, save
+from shorts_backgrounds import MAX_UPLOAD, store_image, save_appearance
 
 STAGES = ("catalog", "script", "preflight", "voice", "align", "render", "export", "ready")
 REMOTE = {"catalog", "script", "voice"}
@@ -116,14 +118,42 @@ def options():
     return dict(backgrounds=BACKGROUNDS, outfits=OUTFITS, roles=ROLES, duration_seconds=[90, 105, 120])
 
 
+@app.post("/backgrounds", status_code=201)
+async def upload_background(request: Request):
+    content = bytearray()
+    async for chunk in request.stream():
+        content.extend(chunk)
+        if len(content) > MAX_UPLOAD:
+            raise HTTPException(413, "Choose an image smaller than 10 MB.")
+    try:
+        with lock:
+            key = store_image(store.root, content)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    return {"id": key}
+
+
+def background_path(data):
+    if not data.background_image:
+        return None
+    path = store.root / "backgrounds" / (data.background_image + ".jpg")
+    if not path.is_file():
+        raise HTTPException(422, "Background image is missing. Upload it again.")
+    return path
+
+
 @app.post("/preview")
 def preview(data: ShortTopic):
-    settings = data.model_dump(include={"level", "background", "emma_outfit", "lucas_outfit", "left_name", "right_name"})
-    key = hashlib.sha256(json.dumps({"preview_version": 5, **settings}, sort_keys=True).encode()).hexdigest()[:20]
+    image = background_path(data)
+    settings = data.model_dump(include={"level", "background", "background_image", "show_characters", "emma_outfit", "lucas_outfit", "left_name", "right_name"})
+    key = hashlib.sha256(json.dumps({"preview_version": 6, **settings}, sort_keys=True).encode()).hexdigest()[:20]
     folder = store.root / "styling-previews" / key
     with preview_lock:
         folder.mkdir(parents=True, exist_ok=True)
         if not ((folder / "review.html").is_file() and (folder / "preview-ready.json").is_file()):
+            if image:
+                shutil.copyfile(image, folder / "background.jpg")
+            save_appearance(folder, settings)
             script = dict(title="Une conversation", level=data.level, background=data.background,
                           outfits=[data.emma_outfit, data.lucas_outfit],
                           speakers=[dict(id=id_, label=label) for id_, label in (("emma", data.left_name), ("lucas", data.right_name))],
@@ -162,7 +192,11 @@ def jobs():
 @app.post("/jobs", status_code=201)
 def create(data: ShortTopic):
     with lock:
-        return store.public(store.create(data.model_dump()))
+        image = background_path(data)
+        job = store.create(data.model_dump())
+        if image:
+            shutil.copyfile(image, store.folder(job["id"]) / "background.jpg")
+        return store.public(job)
 
 
 @app.get("/jobs/{id_}")

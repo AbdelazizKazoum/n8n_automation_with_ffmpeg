@@ -1,5 +1,12 @@
 # Technical decisions
 
+- **User-selected Reels backgrounds and optional cast.** Accept bounded raster
+  uploads, normalize them to JPEG and freeze a copy per new job. Embed images
+  in reviews, center-crop above the existing caption panel and preserve the
+  setting as the dialogue context. Character visibility hides the entire
+  cast/desk foreground; branding, title, captions and recorded voices remain.
+  Missing new settings keep existing jobs compatible.
+
 - **Independent complete Reels pipeline.** After approval of the recorded proof,
   use a separate service at 8093 and `FrenchConversationShorts1`; preserve podcast
   jobs and interfaces. Freeze topic/level/background/outfits/labels and a 90/105/120s

@@ -2,6 +2,15 @@
 
 ## Implemented
 
+- Reels studio accepts uploaded PNG/JPEG/WebP backgrounds and can hide the entire
+  character/desk foreground while retaining the title, logo, bilingual captions
+  and voices. Preview follows both choices; jobs freeze their own image copy and
+  exports include it, with portable embedded reviews. Existing jobs keep their
+  original defaults. Seventeen offline checks and desktop/mobile browser checks
+  pass; a separate cached 22-second background-only render passes full decode,
+  caption/title/logo checks, audio verification and packaging without paid calls.
+  Deployed while idle; live desktop/390px/320px checks pass and health is OK.
+
 - Reels show the episode title in a larger header. Chromium fits the full
   title over one or two lines and checks clearance from the watermark before
   rendering.

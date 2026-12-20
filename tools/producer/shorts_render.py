@@ -7,6 +7,7 @@ import shutil
 import subprocess
 
 from shorts_store import load, save
+from shorts_backgrounds import save_appearance
 
 
 REPO = Path(os.environ.get("SHORTS_REPO", "/repo"))
@@ -24,7 +25,8 @@ def run(args, timeout, env=None):
 
 
 def preflight(folder):
-    run(["node", str(BUILDER), str(folder), "--script="+str(folder)], 60)
+    prepare_appearance(folder)
+    run(["node", str(BUILDER), str(folder), "--script="+str(folder), "--appearance="+str(folder / "appearance.json")], 60)
     run(["node", str(RENDERER), "preflight", str(folder)], 120)
 
 
@@ -35,8 +37,19 @@ def align(folder):
 
 
 def render(folder):
-    run(["node", str(BUILDER), str(folder), "--recording="+str(folder)], 60)
+    prepare_appearance(folder)
+    run(["node", str(BUILDER), str(folder), "--recording="+str(folder), "--appearance="+str(folder / "appearance.json")], 60)
     run(["node", str(RENDERER), "render", str(folder)], 5400)
+
+
+def prepare_appearance(folder):
+    if (folder / "job.json").is_file():
+        settings = load(folder / "job.json")["settings"]
+        if settings.get("background_image") and not (folder / "background.jpg").is_file():
+            raise ValueError("The job's saved background image is missing")
+        save_appearance(folder, settings)
+    elif not (folder / "appearance.json").is_file():
+        save_appearance(folder, {})
 
 
 def export(store, job):
@@ -89,6 +102,8 @@ def export(store, job):
     target.mkdir(exist_ok=True)
     names = ["video.mp4", "thumbnail.jpg", "dialogue.wav", "dialogue-fr.srt", "dialogue-en.srt",
              "script.json", "dialogue.md", "timeline.json", "review.html", "verification.json", "metadata.json"]
+    if (folder / "background.jpg").is_file():
+        names.append("background.jpg")
     manifest = {"job": job["id"], "settings": job["settings"], "files": {}}
     for name in names:
         shutil.copyfile(folder / name, target / name)
