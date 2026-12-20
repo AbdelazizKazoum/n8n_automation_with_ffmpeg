@@ -20,7 +20,9 @@
   distinct adult character/voice choices for same-gender conversations.
   Bare arms have a dedicated rounded contour and hand-sized wrist, with shared
   shading coordinates and an overlapping wrist bridge. Keep the established
-  joints/motion; use a smaller elbow clip for the forearm's foreground pass.
+  joints/motion. Paint the complete moving bare arm above the torso and hide
+  its rear copy; a forearm-only clip hides the upper arm and causes a stepped
+  cut. Join the inside elbow at the offset-line intersection to avoid a notch.
   Keep sleeve hems straight; draw the moving sleeve's cloth above the torso
   independently of the forearm clip, with only one visible cloth copy.
 

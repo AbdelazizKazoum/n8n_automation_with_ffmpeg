@@ -2,6 +2,17 @@
 
 ## Implemented
 
+- Reproduced the short-sleeve upper-arm defect visually in the live preview:
+  torso occlusion and the forearm-only clip left a rectangular cut above the
+  elbow. The complete moving bare arm now paints once above the torso, with its
+  rear copy hidden. The inside elbow follows the offset-line intersection to
+  remove a concave notch. Inspected before/after screenshots across five
+  appearances: T-shirt, striped, swapped adults, children and the new adults,
+  including left/right speaking poses. Normal preview caption preflight passes;
+  no automated test suite, recording, production job or Gemini request used.
+  Rebuilt and activated while idle; startup health is OK. Captured and visually
+  reviewed both speaking poses again from the deployed preview without overrides.
+
 - Short-sleeve openings now have a straight hem and stripe. The moving sleeve
   has a separate foreground cloth layer so the torso cannot interrupt its hem;
   its rear cloth copy is hidden to avoid doubling the edge. Arm/hand geometry

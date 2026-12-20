@@ -23,12 +23,16 @@ export function sleeveGeometry(arm){
 export function bareArmGeometry(arm){
   const {shoulder:s,elbow:e,wrist:w,total}=arm,u=unit(s,e),v=unit(e,w),n=[u[1],-u[0]],m=[v[1],-v[0]];
   const length=Math.hypot(n[0]+m[0],n[1]+m[1]),j=[(n[0]+m[0])/length,(n[1]+m[1])/length];
+  const denom=1+u[0]*v[0]+u[1]*v[1];
+  if(denom<.15)throw new Error('Elbow angle outside the bare-arm range');
+  const bisector=[(n[0]+m[0])/denom,(n[1]+m[1])/denom];
   const inward=u[0]*v[1]-u[1]*v[0]<0;
   const a=add(s,n,21),b=add(s,n,-21);
-  const upperA=add(add(e,u,-18),n,14),lowerA=add(add(e,v,20),m,14);
-  const upperB=add(add(e,u,-18),n,-14),lowerB=add(add(e,v,20),m,-14);
+  const upperA=add(add(e,u,inward?-24:-18),n,14),lowerA=add(add(e,v,inward?24:20),m,14);
+  const upperB=add(add(e,u,inward?-18:-24),n,-14),lowerB=add(add(e,v,inward?20:24),m,-14);
+  const jointA=add(e,inward?bisector:j,inward?14:21),jointB=add(e,inward?j:bisector,inward?-21:-14);
   const tipA=add(add(w,v,1),m,8.5),tipB=add(add(w,v,1),m,-8.5);
-  const path=`M${point(a)} C${point(add(add(s,u,35),n,21))} ${point(add(add(e,u,-44),n,18))} ${point(upperA)} Q${point(add(e,j,inward?11:21))} ${point(lowerA)} C${point(add(add(e,v,42),m,18))} ${point(add(add(w,v,-35),m,12))} ${point(tipA)} Q${point(add(w,v,2.2))} ${point(tipB)} C${point(add(add(w,v,-35),m,-12))} ${point(add(add(e,v,42),m,-18))} ${point(lowerB)} Q${point(add(e,j,inward?-21:-11))} ${point(upperB)} C${point(add(add(e,u,-44),n,-18))} ${point(add(add(s,u,35),n,-21))} ${point(b)} Q${point(add(s,u,-24))} ${point(a)} Z`;
+  const path=`M${point(a)} C${point(add(add(s,u,35),n,21))} ${point(add(add(e,u,-44),n,18))} ${point(upperA)} Q${point(jointA)} ${point(lowerA)} C${point(add(add(e,v,42),m,18))} ${point(add(add(w,v,-35),m,12))} ${point(tipA)} Q${point(add(w,v,2.2))} ${point(tipB)} C${point(add(add(w,v,-35),m,-12))} ${point(add(add(e,v,42),m,-18))} ${point(lowerB)} Q${point(jointB)} ${point(upperB)} C${point(add(add(e,u,-44),n,-18))} ${point(add(add(s,u,35),n,-21))} ${point(b)} Q${point(add(s,u,-24))} ${point(a)} Z`;
   const front=add(e,v,-6),end=add(w,v,10),f0=add(front,m,28),f1=add(end,m,28),f2=add(end,m,-28),f3=add(front,m,-28);
   return {path,elbow:e,clipCenter:add(e,u,-4),elbowRadius:22,
     cuffTransform:`translate(${point(w)}) rotate(${Number((total+90).toFixed(3))})`,

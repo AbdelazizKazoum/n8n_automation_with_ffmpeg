@@ -24,7 +24,8 @@ character while editing the form.
 
 Short-sleeve arms use rounded elbows, tapered wrists and a shared hand
 connection during gestures, with straight sleeve openings; striped tees also
-have a stripe on the sleeve.
+have a stripe on the sleeve. The moving upper arm stays visible between the
+sleeve and elbow, without the shirt cutting a rectangular notch into it.
 This artwork update appears in refreshed scene previews and newly rendered videos.
 
 Writing follows the selected ages and everyday situation. The existing

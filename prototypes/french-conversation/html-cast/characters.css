@@ -29,7 +29,8 @@
 [data-sleeves="short"] .short-sleeve-shape,[data-sleeves="short"] .short-sleeve-hem,[data-sleeves="short"] .bare-wrist-bridge{display:inline}
 [data-outfit="striped"] .short-sleeve-stripe{display:inline;fill:none;stroke:#f7ecd5;stroke-width:14;opacity:.85}
 .short-sleeve-hem{fill:none;stroke:var(--cloth-dark);stroke-width:1.4;stroke-linecap:butt;opacity:.3}
-[data-sleeves="short"] .arm-back.near .short-sleeve-paint{visibility:hidden}
+[data-sleeves="short"] .arm-back.near{visibility:hidden}
+[data-sleeves="short"] .arm-front .arm-skin-paint{clip-path:none}
 [data-sleeves="short"] .sleeve-cuff,[data-sleeves="short"] .cuff-stitch,[data-sleeves="short"] .cuff-buttons{display:none}
 [data-sleeves="short"] .elbow-fold{stroke:var(--skin-shadow);stroke-width:1.2;opacity:.14}
 .complete-arm{position:absolute;inset:0;width:340px;height:650px;overflow:visible;stroke-linecap:round;stroke-linejoin:round}

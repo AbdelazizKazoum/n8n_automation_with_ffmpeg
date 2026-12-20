@@ -17,8 +17,10 @@ striped T-shirt, polo and hoodie choices. Adults also have blazers and police
 uniforms. Short-sleeve outfits paint exposed arms beneath a short cloth sleeve
 and remove wrist cuffs. A dedicated skin contour rounds the elbow and tapers
 to the hand-sized wrist; a wrist bridge and matching arm/hand gradients keep
-the joint continuous through gestures. Forearm clipping follows the rounded
-elbow. Sleeve openings are straight; the moving sleeve's cloth has a separate
+the joint continuous through gestures. The complete moving bare arm paints
+above the torso, with its rear copy hidden: a forearm-only clip incorrectly
+cuts off the upper arm. The inner elbow has a smooth join without an inward
+notch. Sleeve openings are straight; the moving sleeve's cloth has a separate
 foreground pass to keep its hem continuous over the torso. Striped tees include
 a clipped sleeve stripe. The existing
 shoulder/elbow/wrist motion is retained.
