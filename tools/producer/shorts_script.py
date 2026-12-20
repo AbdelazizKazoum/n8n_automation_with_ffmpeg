@@ -10,7 +10,9 @@ from typing import Literal
 
 BACKGROUNDS = {"neutral": "Neutral desk", "reception": "Company reception",
                "police": "Police reception", "shop": "Shop counter"}
-OUTFITS = {"casual": "Casual", "teacher": "Blazer", "police": "Police uniform"}
+OUTFITS = {"casual": "Casual", "tshirt": "T-shirt", "striped": "Striped T-shirt",
+           "polo": "Polo shirt", "hoodie": "Hoodie", "teacher": "Blazer", "police": "Police uniform"}
+CHILD_OUTFITS = ("casual", "tshirt", "striped", "polo", "hoodie")
 WORD_GUIDE = (185, 265)
 FORMATS = {"conversation": "Everyday conversation", "podcast": "Mini podcast"}
 PODCAST_SETS = {"warm": "Warm recording studio", "night": "Night recording booth",
@@ -22,6 +24,8 @@ SPEAKERS = [("emma", "Emma", "Zephyr"), ("lucas", "Lucas", "Puck")]
 CHARACTERS = {
     "emma": {"label": "Emma", "kind": "adult woman", "child": False, "voice": "Zephyr"},
     "lucas": {"label": "Lucas", "kind": "adult man", "child": False, "voice": "Puck"},
+    "sophie": {"label": "Sophie", "kind": "adult woman", "child": False, "voice": "Kore"},
+    "thomas": {"label": "Thomas", "kind": "adult man", "child": False, "voice": "Charon"},
     "girl": {"label": "Léa", "kind": "school-age girl", "child": True, "voice": "Zephyr"},
     "boy": {"label": "Hugo", "kind": "school-age boy", "child": True, "voice": "Puck"},
 }
@@ -40,10 +44,10 @@ class ShortTopic(BaseModel):
     background_image: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     show_characters: bool = True
     show_desk: bool = True
-    left_character: Literal["emma", "lucas", "girl", "boy"] = "emma"
-    right_character: Literal["emma", "lucas", "girl", "boy"] = "lucas"
-    emma_outfit: Literal["casual", "teacher", "police"] = "teacher"
-    lucas_outfit: Literal["casual", "teacher", "police"] = "casual"
+    left_character: Literal["emma", "lucas", "sophie", "thomas", "girl", "boy"] = "emma"
+    right_character: Literal["emma", "lucas", "sophie", "thomas", "girl", "boy"] = "lucas"
+    emma_outfit: Literal["casual", "tshirt", "striped", "polo", "hoodie", "teacher", "police"] = "teacher"
+    lucas_outfit: Literal["casual", "tshirt", "striped", "polo", "hoodie", "teacher", "police"] = "casual"
     left_name: str = Field(default="Réceptionniste", min_length=1, max_length=32)
     right_name: str = Field(default="Lucas", min_length=1, max_length=32)
 
@@ -75,9 +79,9 @@ class ShortTopic(BaseModel):
         if self.target_seconds not in DURATIONS[self.format]:
             raise ValueError("Choose a duration offered for the selected format")
         if self.format == "podcast" and (self.left_character != "emma" or self.right_character != "lucas"):
-            raise ValueError("Child characters are available in everyday conversations; mini podcasts use Emma and Lucas")
-        if (CHARACTERS[self.left_character]["child"] and self.emma_outfit != "casual") or (CHARACTERS[self.right_character]["child"] and self.lucas_outfit != "casual"):
-            raise ValueError("Child characters use their everyday outfit")
+            raise ValueError("Mini podcasts use Emma and Lucas; choose everyday conversation for the wider cast")
+        if (CHARACTERS[self.left_character]["child"] and self.emma_outfit not in CHILD_OUTFITS) or (CHARACTERS[self.right_character]["child"] and self.lucas_outfit not in CHILD_OUTFITS):
+            raise ValueError("Choose an everyday outfit for child characters")
         return self
 
 

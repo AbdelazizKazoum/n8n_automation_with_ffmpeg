@@ -6,23 +6,30 @@ loads automatically and updates with styling changes; it does not need a topic.
 **Preview styling** refreshes or retries the preview. Select **Create Reel** to
 start production. The page can close while production continues.
 
-Everyday conversations offer all four characters in both **Left character**
-and **Right character**: Emma, Lucas, Léa (girl) and Hugo (boy). Each selection
+Everyday conversations offer six characters in both **Left character**
+and **Right character**: Emma, Lucas, Sophie, Thomas, Léa (girl) and Hugo (boy). Each selection
 places that character on the chosen side, including swapped or repeated pairs.
 Portrait, palette, glasses, fitted cap and voice assignment follow identity;
 mirroring and the audio/timing slot follow position. The child art has new faces/hairstyles, smaller
-bodies with larger relative heads, and casual sweatshirts; it shares the
-connected sleeves, hands, blinks and measured mouth motion. Child outfits are
-fixed to everyday clothing; adult clothing and separate desk visibility remain.
+bodies with larger relative heads; it shares the connected sleeves, hands,
+blinks and measured mouth motion. All six characters have casual, T-shirt,
+striped T-shirt, polo and hoodie choices. Adults also have blazers and police
+uniforms. Short-sleeve outfits paint exposed arms beneath a short cloth sleeve
+and remove wrist cuffs, keeping the existing shoulder/elbow/wrist geometry.
+Each side remembers its selected outfit per character while editing. Separate
+desk visibility remains.
 Custom names, background uploads, branding and captions continue to work.
 
 Frozen `left_character`/`right_character` settings map appearance and script
 age metadata onto the existing emma/lucas speaker slots, retaining persisted
 timeline/audio contracts. Writing adapts roles and situations to the selected
-ages. Zephyr follows Emma/Léa and Puck follows Lucas/Hugo on either side, with youthful delivery requested
+ages. Zephyr follows Emma/Léa and Puck follows Lucas/Hugo on either side; Sophie
+uses Kore and Thomas uses Charon for distinct same-gender adult pairings.
+Voice selections use the [Gemini prebuilt catalog](https://firebase.google.com/docs/ai-logic/generate-speech#voices).
+Youthful delivery is requested
 only for child roles and adult delivery retained in mixed pairs. No voice speed
 change or separate child voice model is introduced; listen to a fresh recording
-before judging child delivery. Old jobs default to the adult cast, and mini
+before judging new voice delivery. Old jobs default to the adult cast, and mini
 podcasts use Emma/Lucas.
 
 **Format → Mini podcast** uses Emma/Lucas as friendly French learning hosts,

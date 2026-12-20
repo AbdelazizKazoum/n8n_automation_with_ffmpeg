@@ -50,7 +50,7 @@ uses Emma/Lucas at the user's explicit request, with original podcast portraits
 read as inline SVG by an offline exporter. HTML/CSS layers animate newly drawn
 torso/garments and continuous vector sleeves, cuffs and hands, without raster
 assets. It reuses the isolated podcast prototype's deterministic motion functions,
-with shared shoulder/elbow/wrist geometry, three interchangeable outfits and
+with shared shoulder/elbow/wrist geometry, interchangeable outfits and
 clear space between the waist-up figures. The CSS room meets the panel at y=1140 and keeps
 text guides. The accepted standing composition is preserved. `desk-cast/` reuses
 that rig for a service counter, with Emma behind the desk and Lucas on the visitor
@@ -97,13 +97,18 @@ branding layers. Duration-specific text budgets and recording/export guards
 support 1–5-minute targets without changing audio speed. Missing format fields
 retain the existing conversation path; long podcast jobs keep their own format.
 
-Daily Reels can select Emma, Lucas, Léa (girl) or Hugo (boy) in either slot.
+Daily Reels can select Emma, Lucas, Sophie, Thomas, Léa (girl) or Hugo (boy) in either slot.
 Portrait, wardrobe details and voice choice follow the selected identity;
 position controls mirroring and the stable audio/timing slot.
 `html-cast/child-art.mjs` supplies portraits,
 palette and child proportions for the shared connected rig. Persisted speaker
 IDs stay emma/lucas; frozen character settings determine the art and age metadata
 used in writing/voice directions. Existing jobs and mini podcasts use adults.
+`html-cast/adult-art.mjs` adds Sophie/Thomas portraits and palettes;
+`wardrobe.mjs` supplies new torso details. T-shirt/striped/polo outfits use a
+short cloth sleeve over a continuous skin arm, sharing the accepted joints and
+hand transforms. Casual/hoodie styles work for all ages; blazer/police remain
+adult options. Wardrobe choices are frozen in the existing slot outfit fields.
 
 - `assets/episodes/ep-*/` holds job state, scripts, section recordings, Whisper word times, subtitles and timelines.
 - `assets/audio/episodes/` holds each combined podcast WAV. `assets/videos/` holds finished MP4s and demo outputs.

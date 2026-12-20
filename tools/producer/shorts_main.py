@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 import shorts_render as media
-from shorts_script import (ShortTopic, BACKGROUNDS, OUTFITS, ROLES, FORMATS, PODCAST_SETS, DURATIONS, CHARACTERS, script_targets, writing_body,
+from shorts_script import (ShortTopic, BACKGROUNDS, OUTFITS, CHILD_OUTFITS, ROLES, FORMATS, PODCAST_SETS, DURATIONS, CHARACTERS, script_targets, writing_body,
                            voice_body, response_script, normalize_script, save_audio)
 from shorts_store import Store, load, save
 from shorts_backgrounds import MAX_UPLOAD, store_image, save_appearance
@@ -119,7 +119,9 @@ def health():
 def options():
     return dict(backgrounds=BACKGROUNDS, outfits=OUTFITS, roles=ROLES, duration_seconds=[90, 105, 120],
                 formats=FORMATS, podcast_sets=PODCAST_SETS, durations=DURATIONS,
-                characters=CHARACTERS, left_characters=list(CHARACTERS), right_characters=list(CHARACTERS))
+                characters=CHARACTERS, left_characters=list(CHARACTERS), right_characters=list(CHARACTERS),
+                character_outfits={key: list(CHILD_OUTFITS) if value["child"] else list(OUTFITS)
+                                   for key, value in CHARACTERS.items()})
 
 
 @app.post("/backgrounds", status_code=201)
@@ -150,7 +152,7 @@ def background_path(data):
 def preview(data: ShortTopic):
     image = background_path(data)
     settings = data.model_dump(include={"left_character", "right_character", "format", "podcast_set", "show_headphones", "show_microphones", "level", "background", "background_image", "show_characters", "show_desk", "emma_outfit", "lucas_outfit", "left_name", "right_name"})
-    key = hashlib.sha256(json.dumps({"preview_version": 10, **settings}, sort_keys=True).encode()).hexdigest()[:20]
+    key = hashlib.sha256(json.dumps({"preview_version": 11, **settings}, sort_keys=True).encode()).hexdigest()[:20]
     folder = store.root / "styling-previews" / key
     with preview_lock:
         folder.mkdir(parents=True, exist_ok=True)

@@ -1,7 +1,7 @@
 # Technical decisions
 
-- **Selectable cast for daily Reels.** Offer Emma, Lucas, Léa (girl) and Hugo
-  (boy) independently on either side, including swapped and repeated pairings.
+- **Selectable cast for daily Reels.** Offer Emma, Lucas, Sophie, Thomas, Léa
+  (girl) and Hugo (boy) independently on either side, including swapped and repeated pairings.
   Keep portrait, clothing details and voice choice tied to character identity,
   with mirroring and timing tied to the selected side. Draw distinct
   child portraits and everyday clothes on the existing connected rig, with
@@ -10,6 +10,14 @@
   request youthful delivery from the established voices without altering audio
   speed. Mini podcasts retain the adult cast. New voice directions need a fresh
   recording review before delivery quality can be claimed.
+
+- **Shared wardrobe with connected short sleeves.** Add T-shirt, striped
+  T-shirt, polo and hoodie styles for all six characters. Exposed arms retain
+  the existing joint/hand transforms; a separate short cloth sleeve replaces
+  full-sleeve paint and wrist cuffs. Keep adult blazer/police styles and old
+  casual looks. Persist outfits in the established per-slot fields and expose
+  only outfits supported by each character. Sophie/Kore and Thomas/Charon add
+  distinct adult character/voice choices for same-gender conversations.
 
 - **Mini podcasts inside Reels.** Add an explicit format alongside conversations,
   with 1–5-minute targets and warm/night/daylight vertical studio artwork. Reuse

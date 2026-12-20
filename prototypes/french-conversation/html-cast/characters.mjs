@@ -1,7 +1,8 @@
 // Live HTML/CSS rig: original podcast portraits, newly drawn body and full sleeves.
+import {outfitDetails} from './wardrobe.mjs';
 export const CAST={
-  emma:{identity:'emma',label:'Emma',skin:['#d77961','#ffb58d','#ffe1ad'],iris:'#276361',lip:'#a93343',lowerLip:'#ec5a56',glasses:false,colors:{casual:'#de7960',teacher:'#d76d59',police:'#35566e'}},
-  lucas:{identity:'lucas',label:'Lucas',skin:['#9d513f','#d9855d','#f9b67d'],iris:'#815234',lip:'#8c3a3c',lowerLip:'#b45445',glasses:true,colors:{casual:'#288989',teacher:'#547a83',police:'#35566e'}}
+  emma:{identity:'emma',label:'Emma',skin:['#d77961','#ffb58d','#ffe1ad'],iris:'#276361',lip:'#a93343',lowerLip:'#ec5a56',glasses:false,colors:{casual:'#de7960',tshirt:'#c86c63',striped:'#567f99',polo:'#9c7d9f',hoodie:'#689185',teacher:'#d76d59',police:'#35566e'}},
+  lucas:{identity:'lucas',label:'Lucas',skin:['#9d513f','#d9855d','#f9b67d'],iris:'#815234',lip:'#8c3a3c',lowerLip:'#b45445',glasses:true,colors:{casual:'#288989',tshirt:'#4c8d89',striped:'#6b819b',polo:'#b7895d',hoodie:'#567c69',teacher:'#547a83',police:'#35566e'}}
 };
 
 function clothGradient(id){return `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="40" y1="310" x2="310" y2="445"><stop stop-color="var(--cloth-dark)"/><stop offset=".27" stop-color="var(--cloth-mid)"/><stop offset=".67" stop-color="var(--cloth)"/><stop offset="1" stop-color="var(--cloth-light)"/></linearGradient>`;}
@@ -17,9 +18,9 @@ function handDrawing(id){
 
 function fullArm(id,side,front=false){
   const key=`${id}-${side}-${front?'front':'back'}`;
-  return `<svg class="complete-arm ${side} ${front?'arm-front':'arm-back'}" data-part="${side}-complete-arm" viewBox="0 0 340 650" aria-hidden="true">
+  return `<svg class="complete-arm ${side} ${front?'arm-front':'arm-back'}" data-part="${side}-complete-arm" viewBox="0 0 340 650" style="--bare-arm:url(#${key}-skin)" aria-hidden="true">
     <defs>${clothGradient(key+'-cloth')}<linearGradient id="${key}-skin"><stop stop-color="var(--skin-shadow)"/><stop offset=".48" stop-color="var(--skin-mid)"/><stop offset="1" stop-color="var(--skin-light)"/></linearGradient>${front?`<clipPath id="${key}-clip" class="forearm-clip"><path/><circle r="34"/></clipPath>`:''}</defs>
-    <g ${front?`clip-path="url(#${key}-clip)"`:''}><path class="sleeve-shape" fill="url(#${key}-cloth)"/><path class="elbow-fold"/></g>
+    <g ${front?`clip-path="url(#${key}-clip)"`:''}><path class="sleeve-shape" fill="url(#${key}-cloth)"/><path class="short-sleeve-shape" fill="url(#${key}-cloth)"/><path class="elbow-fold"/></g>
     <g class="wrist-assembly">${handDrawing(key)}<path class="sleeve-cuff" d="M-17 -18Q-3 -20 9 -18L9 18Q-4 20 -17 18Z"/><path class="cuff-stitch" d="M-12 -16V16M5 -15V15"/><g class="cuff-buttons"><circle cx="-3" cy="10" r="1.8"/><circle cx="-3" cy="3" r="1.8"/><circle cx="-3" cy="-4" r="1.8"/></g></g>
   </svg>`;
 }
@@ -55,6 +56,7 @@ function body(id){return `<div class="torso" data-part="torso"><svg class="body-
   </g>
   <path d="M99 290Q85 303 82 328M243 289Q259 305 262 330" fill="none" stroke="var(--cloth-light)" stroke-width="2" opacity=".45"/>
   <g class="kid-details"><path d="M132 259Q170 289 209 259L215 280Q170 312 125 280Z" fill="var(--cloth-dark)"/><path d="M142 286L146 337M197 286L193 337" stroke="#f9e9be" stroke-width="4" stroke-linecap="round"/><path d="M132 422Q170 443 209 422V455Q170 470 132 455Z" fill="var(--cloth-dark)" opacity=".45"/><path d="M170 345L177 359L193 361L181 373L184 389L170 381L156 389L159 373L147 361L163 359Z" fill="#f6d58e"/></g>
+  ${outfitDetails()}
   </svg></div>`;}
 
 // Each cap follows its portrait's hairline in the 470 × 579 head space.
@@ -113,6 +115,6 @@ export function characterMarkup(id,mirrored,portraitSource,character=CAST[id]){
   const variables=`--skin-shadow:${p.skin[0]};--skin-mid:${p.skin[1]};--skin-light:${p.skin[2]};`;
   return `<div class="css-character" data-character="${id}" data-identity="${p.identity||id}" data-age="${p.child?'child':'adult'}" data-outfit="casual" data-mirrored="${mirrored}" style="${variables}"><div class="orientation"><div class="puppet" data-part="body">
     ${fullArm(id,'far')}${fullArm(id,'near')}<div class="neck" data-part="neck"></div>${body(id)}${fullArm(id,'near',true)}
-    <div class="head" data-part="head"><div class="head-art">${portrait(portraitSource,id)}${policeHat(id,p.identity||id)}<svg class="eyes-svg" viewBox="0 0 470 579" aria-hidden="true"></svg><svg class="mouth-svg" viewBox="0 0 110 66" aria-hidden="true"></svg></div></div>
+    <div class="head" data-part="head"><div class="head-art">${portrait(portraitSource,id)}${policeHat(id,p.capStyle||p.identity||id)}<svg class="eyes-svg" viewBox="0 0 470 579" aria-hidden="true"></svg><svg class="mouth-svg" viewBox="0 0 110 66" aria-hidden="true"></svg></div></div>
   </div></div></div>`;
 }

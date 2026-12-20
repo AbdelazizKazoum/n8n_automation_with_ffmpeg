@@ -127,15 +127,18 @@ function setFormat(changeNames=true){
   if(changeNames)[$('left-name').value,$('right-name').value]=defaultNames();
   updateCastControls();
 }
-const adultOutfits={emma:'teacher',lucas:'casual'};
+const wardrobeChoices={left:{},right:{}};
 function updateCastControls(){
   const podcast=$('reel-format').value==='podcast';
   for(const [side,slot] of [['left','emma'],['right','lucas']]){
-    const identity=podcast?slot:$(side+'-character').value,child=options.characters[identity]?.child||false,outfit=$(slot+'-outfit');
-    if(child){if(outfit.dataset.child!=='true')adultOutfits[slot]=outfit.value||adultOutfits[slot];outfit.value='casual';}
-    else if(outfit.dataset.child==='true')outfit.value=adultOutfits[slot];
-    outfit.dataset.child=String(child);outfit.disabled=child||!$('show-characters').checked;
-    $(side+'-outfit-label').textContent=(options.characters[identity]?.label||slot)+(child?'’s everyday outfit':'’s outfit');
+    const identity=podcast?slot:$(side+'-character').value,outfit=$(slot+'-outfit');
+    const previous=outfit.value,previousIdentity=outfit.dataset.identity||slot,allowed=options.character_outfits[identity];
+    if(previous)wardrobeChoices[side][previousIdentity]=previous;
+    const selected=wardrobeChoices[side][identity]||previous;
+    outfit.replaceChildren();for(const kind of allowed)outfit.add(new Option(options.outfits[kind],kind));
+    outfit.value=allowed.includes(selected)?selected:'casual';outfit.dataset.identity=identity;
+    outfit.disabled=!$('show-characters').checked;
+    $(side+'-outfit-label').textContent=(options.characters[identity]?.label||slot)+'’s outfit';
   }
 }
 for(const side of ['left','right'])$(side+'-character').onchange=()=>{$(side+'-name').value=defaultNames()[side==='left'?0:1];updateCastControls();requestPreview();};

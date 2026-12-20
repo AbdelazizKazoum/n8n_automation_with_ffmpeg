@@ -189,6 +189,7 @@ class Reels(unittest.TestCase):
 
     def test_all_characters_can_use_either_slot_with_matching_names_and_voices(self):
         expected = {'emma': ('Emma', 'Zephyr'), 'lucas': ('Lucas', 'Puck'),
+                    'sophie': ('Sophie', 'Kore'), 'thomas': ('Thomas', 'Charon'),
                     'girl': ('Léa', 'Zephyr'), 'boy': ('Hugo', 'Puck')}
         options = self.client.get('/options').json()
         self.assertEqual(set(options['left_characters']), set(expected))
@@ -210,6 +211,26 @@ class Reels(unittest.TestCase):
                 main.media.prepare_appearance(folder)
                 appearance = load(folder / 'appearance.json')
                 self.assertEqual((appearance['leftCharacter'], appearance['rightCharacter']), (left, right))
+
+    def test_new_outfits_are_available_for_children_and_saved_with_the_script(self):
+        options = self.client.get('/options').json()
+        everyday = {'casual', 'tshirt', 'striped', 'polo', 'hoodie'}
+        self.assertEqual(set(options['character_outfits']['girl']), everyday)
+        self.assertEqual(set(options['character_outfits']['boy']), everyday)
+        for character in ('emma', 'lucas', 'sophie', 'thomas'):
+            self.assertTrue(everyday <= set(options['character_outfits'][character]))
+        for kind in everyday:
+            settings = ShortTopic(topic='Two friends plan their afternoon', left_character='girl', right_character='boy',
+                                  emma_outfit=kind, lucas_outfit=kind).model_dump()
+            response = self.client.post('/jobs', json=settings)
+            self.assertEqual(response.status_code, 201)
+            job = Store(self.temp.name).get(response.json()['id'])
+            script = normalize_script(raw_script(), job['settings'])
+            self.assertEqual(script['outfits'], [kind, kind])
+        for side, field in [('left', 'emma_outfit'), ('right', 'lucas_outfit')]:
+            for kind in ('police', 'teacher'):
+                settings = dict(self.settings, **{side+'_character': 'girl', field: kind})
+                self.assertEqual(self.client.post('/jobs', json=settings).status_code, 422)
 
     def test_podcast_word_budgets_and_host_prompt_scale_with_duration(self):
         settings = dict(self.settings, format='podcast', target_seconds=300, left_name='Emma')

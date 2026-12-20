@@ -2,6 +2,17 @@
 
 ## Implemented
 
+- Daily Reels add Sophie (woman) and Thomas (man) on either side, with new
+  portraits, palettes and separate Kore/Charon voice selections for two-woman
+  or two-man dialogue. All six characters can wear T-shirts, striped T-shirts,
+  polos, hoodies and casual outfits; adults retain blazer/police choices.
+  Short-sleeve art uses exposed arms on the existing connected rig. Children
+  now have enabled wardrobe controls, with per-character choices remembered
+  while editing. Old jobs keep their saved cast/outfits. No tests, sample
+  renders or Gemini requests run for this change; new art and voice delivery
+  still need visual/listening review.
+  Reels service rebuilt and activated while idle; startup health is OK.
+
 - Daily Reels now offer all four characters independently on either side.
   The selected portrait, palette, glasses, fitted cap and voice assignment
   follow character identity; side controls mirroring and the stable speaker

@@ -10,19 +10,23 @@ refreshes or retries it. **Create Reel** queues the complete job. The browser ca
 close while it runs.
 
 For **Everyday conversation**, both **Left character** and **Right character**
-offer **Emma**, **Lucas**, **Léa · Girl** and **Hugo · Boy**. Choose any character
+offer **Emma**, **Lucas**, **Sophie**, **Thomas**, **Léa · Girl** and **Hugo · Boy**. Choose any character
 for either side; the selected artwork and voice assignment follow that choice.
-You can swap adults or children, use two children or an adult with a child.
+Use Emma/Sophie for two women, Lucas/Thomas for two men, or any adult/child pairing.
 Léa and Hugo have their own illustrated faces, hair and
 everyday outfits, with smaller proportions and the same connected animation.
 Names remain editable. Character and background changes update the preview;
-the cast is frozen when you create a job. Children keep their everyday outfits,
-while adult wardrobe controls remain available.
+the cast is frozen when you create a job. All six characters can wear **T-shirt**,
+**Striped T-shirt**, **Polo shirt**, **Hoodie** or **Casual**. T-shirts and polos
+use short sleeves with visible arms. Adults also retain **Blazer** and **Police
+uniform**. Outfit choices are separate for each side and are remembered per
+character while editing the form.
 
 Writing follows the selected ages and everyday situation. The existing
 Zephyr/Puck voices receive youthful delivery directions for child roles;
 they are not separate child voice models, and fresh recordings need listening
-review. Mini podcasts continue to use Emma and Lucas.
+review. Sophie uses Kore and Thomas uses Charon, giving the new adults separate
+voice selections from Emma and Lucas. Mini podcasts continue to use Emma and Lucas.
 
 Choose **Format → Mini podcast** for a vertical Emma/Lucas podcast. Select
 **Warm recording studio**, **Night recording booth** or **Daylight podcast

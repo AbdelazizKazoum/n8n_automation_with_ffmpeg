@@ -5,7 +5,7 @@
   function shade(hex,k){const v=hex.slice(1).match(/../g).map(value=>parseInt(value,16));return '#'+v.map(value=>Math.round(k<=1?value*k:value+(255-value)*(k-1)).toString(16).padStart(2,'0')).join('');}
   function outfit(id,kind){
     if(!cast[id]?.colors[kind])throw new Error('Unknown clothing');clothes[id]=kind;
-    const node=document.querySelector(`[data-character="${id}"]`),color=cast[id].colors[kind];node.dataset.outfit=kind;
+    const node=document.querySelector(`[data-character="${id}"]`),color=cast[id].colors[kind];node.dataset.outfit=kind;node.dataset.sleeves=['tshirt','striped','polo'].includes(kind)?'short':'long';
     for(const [name,value]of Object.entries({'--cloth':color,'--cloth-mid':shade(color,.94),'--cloth-dark':shade(color,.64),'--cloth-light':shade(color,1.28)}))node.style.setProperty(name,value);
     $('css-'+id).value=kind;
   }
@@ -63,7 +63,7 @@
   function tick(now){if(last!==null)time=(time+(now-last)/1000)%(fixture.scenes[place].turns.length*4);last=now;setTime(time,{auto:true});timer=requestAnimationFrame(tick);}
   function play(){if(timer!==null)return;last=null;$('css-motion').textContent='Pause animation';timer=requestAnimationFrame(tick);}
   for(const [id,data]of Object.entries(fixture.scenes))$('css-place').add(new Option(data.title,id));
-  ids.forEach(id=>{for(const kind of ['casual','teacher','police'])$('css-'+id).add(new Option(kind,kind));$('css-'+id).onchange=()=>{outfit(id,$('css-'+id).value);render();};});
+  ids.forEach(id=>{for(const kind of Object.keys(cast[id].colors))$('css-'+id).add(new Option(kind,kind));$('css-'+id).onchange=()=>{outfit(id,$('css-'+id).value);render();};});
   $('css-place').onchange=()=>{stop();time=2.4;scene($('css-place').value);};
   $('css-motion').onclick=()=>timer!==null?stop():play();
   $('css-time').max=fixture.scenes[defaultScene].turns.length*4;

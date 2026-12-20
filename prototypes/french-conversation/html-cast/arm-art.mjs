@@ -21,8 +21,12 @@ export function sleeveGeometry(arm){
 
 export function paintSleeve(node,side,arm,gesture){
   const geometry=sleeveGeometry(arm);
+  const {shoulder:s,elbow:e}=arm,u=unit(s,e),n=[u[1],-u[0]],end=add(s,u,Math.hypot(e[0]-s[0],e[1]-s[1])*.48);
+  const a=add(s,n,27),b=add(s,n,-27),c=add(end,n,25),d=add(end,n,-25);
+  const shortPath=`M${point(a)} Q${point(add(a,u,28))} ${point(c)} Q${point(add(end,u,4))} ${point(d)} Q${point(add(b,u,28))} ${point(b)} Q${point(add(s,u,-42))} ${point(a)} Z`;
   for(const svg of node.querySelectorAll(`.complete-arm.${side}`)){
     svg.querySelector('.sleeve-shape').setAttribute('d',geometry.path);
+    svg.querySelector('.short-sleeve-shape')?.setAttribute('d',shortPath);
     svg.querySelector('.elbow-fold').setAttribute('d',geometry.seam);
     svg.querySelector('.wrist-assembly').setAttribute('transform',geometry.cuffTransform);
     svg.dataset.gesture=side==='near'?gesture:'rest';
