@@ -325,6 +325,9 @@ def dispatch(cloud:bool=False):
                 ticket=secrets.token_hex(16)
                 j["pending"]=dict(ticket=ticket,expires=time.time()+360,
                                   action=request["action"],chapter=request["chapter"])
+                for field in ("script_operation","repair_source_words"):
+                    if field in request:
+                        j["pending"][field]=request[field]
                 save(path,j)
                 return dict(status="gemini",ticket=ticket,id=j["id"],**request)
             running=j["id"]

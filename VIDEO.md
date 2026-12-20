@@ -489,7 +489,8 @@ subscription invitation, examples, everyday grammar, pronunciation, cultural tip
 closing exercise and sign-off in a single pass. The word budget scales with the
 target duration and selected pace. For example, fifteen minutes at **Slow**
 requests 2,295 to 2,805 spoken French words in total, spread across five sections.
-These are planning estimates; actual duration depends on the spoken performance.
+These are prompt guidance, not acceptance limits. Actual duration depends on the
+spoken performance, and a difference from the requested minutes does not stop a job.
 
 - **Gemini script** downloads the current complete script from `full-script.json`.
   The `description` of each section is an ordered list of bilingual captions.
@@ -510,21 +511,19 @@ These are planning estimates; actual duration depends on the spoken performance.
   recordings. One- and two-minute tests combine all five short sections into
   a single recording. Model discovery and manual retries are extra. A failed
   recording can resume from the first missing WAV without rewriting the script.
-- A full script outside its word budget stops before requesting audio. **Retry**
-  revises one failing section at a time using its draft, word budget, neighbouring
-  dialogue and episode outline. The interface shows **Revising section … of 5**.
-  Each accepted revision is saved and reused across retries/restarts; other sections
-  stay intact. A retry can make up to five extra writing calls, one for each failing
-  section. An invalid revision stops immediately without replacing the saved section;
-  retrying revisits that section. Malformed overall structure requires another full
-  writing request. Audio begins after the complete revised script passes validation.
-  Each writing call uses Gemini quota. For three- to twenty-minute
-  full scripts, alignment also checks the actual episode duration, including
-  visual pauses, against a tolerance of ten percent before saving render outputs.
-  A fifteen-minute target must measure between 13 minutes 30 seconds and
-  16 minutes 30 seconds. Audio speed is preserved. An episode outside this range
-  stops at alignment. Retrying alignment reuses its audio; create a new episode
-  to generate revised dialogue. Existing completed videos remain available.
+- Requested minutes and word counts are soft targets. The writer is prompted to
+  aim for the requested time; accepted dialogue and recorded audio keep their
+  natural length and speed. There is no automatic rewriting solely for length.
+  Script completeness, speakers, readable captions and audio integrity still validate.
+- **Retry stage** on an older word-count error reuses the valid saved draft and
+  any valid partial revisions, then continues to audio without another writing call.
+  **Retry stage** on an older duration error resumes alignment with the saved
+  recordings; it does not request new Gemini audio. Existing completed videos remain
+  available. Other stopped jobs stay paused until individually retried.
+- Structural or caption errors can still be repaired one section at a time using
+  neighbouring dialogue and the episode outline. The interface shows **Revising
+  section … of 5**. Accepted repairs are checkpointed; malformed overall structure
+  requires a complete writing request. Each writing call uses Gemini quota.
 - Offline podcasts, lessons and jobs created before this change retain the
   chapter-based generation and review process. Offline mode uses no Gemini quota.
 

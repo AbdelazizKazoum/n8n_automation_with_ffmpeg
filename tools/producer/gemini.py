@@ -100,7 +100,10 @@ def request_for(job,folder):
     if full and stage=="script":
         repair=script_repair.request(job,folder)
         if repair is not None:
-            return text_request(job,*repair)
+            num,instructions,brief,schema,operation=repair
+            request=text_request(job,num,instructions,brief,schema)
+            request.update(script_operation=operation,repair_source_words=brief["working_section_words"])
+            return request
         return text_request(job,0,*full_script.writing_request(job,folder))
     count=job.get("recordings",job["minutes"])
     num=next(i for i in range(1,count+1) if not chapter_path(folder,stage,i).exists())
@@ -213,7 +216,8 @@ def accept(job,folder,request,result):
     data=json.loads("".join(p.get("text","") for p in parts if not p.get("thought")))
     if job.get("script_mode")=="full":
         if num:
-            script_repair.accept(job,folder,num,data)
+            script_repair.accept(job,folder,num,data,request.get("script_operation","replace"),
+                                 request.get("repair_source_words"))
             return
         save(folder/"full-script.json",data)
         full_script.compile_show(job,folder,data)

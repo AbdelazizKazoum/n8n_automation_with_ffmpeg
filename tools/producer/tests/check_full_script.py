@@ -13,7 +13,7 @@ import full_script
 import gemini
 import main
 from alignment import Gemini
-from narration import narrate, RATE, Take
+from narration import narrate, RATE, FRAME, Take
 
 
 def episode(minutes):
@@ -40,6 +40,32 @@ def episode(minutes):
 
 def reply(data):
     return dict(candidates=[dict(content=dict(parts=[dict(text=json.dumps(data))]))])
+
+
+def insertion(brief, target=None):
+    """Synthetic, distinct dialogue for checking additive recovery contracts."""
+    rows=[]
+    seen={full_script.norm(row["fr"]) for row in brief["draft"]["description"]}
+    target=target or brief["target_additional_french_words"]
+    actions=[("nous préparons le petit déjeuner ensemble.","we prepare breakfast together."),
+             ("nous choisissons une table près de la fenêtre.","we choose a table near the window."),
+             ("nous parlons de notre journée avec des amis.","we talk about our day with friends."),
+             ("nous prenons un moment pour discuter calmement.","we take a moment to talk calmly."),
+             ("nous découvrons un petit café dans le quartier.","we discover a small café in the neighbourhood."),
+             ("nous demandons une carafe d'eau pour la table.","we ask for a jug of water for the table."),
+             ("nous regardons le menu avant de commander.","we look at the menu before ordering."),
+             ("nous partageons un bon repas avec des collègues.","we share a good meal with colleagues.")]
+    for day,english in zip(("lundi","mardi","mercredi","jeudi","vendredi","samedi","dimanche"),
+                           ("Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday")):
+        for fr,en in actions:
+            fr=f"Le {day}, {fr}"
+            if full_script.norm(fr) in seen:
+                continue
+            rows.append(dict(speaker=("Emma","Lucas")[len(rows)%2],fr=fr,en=f"On {english}, {en}"))
+            if sum(full_script.word_count(r["fr"]) for r in rows)>=target:
+                return dict(section_number=brief["section_number"],
+                            after_caption=max(1,len(brief["draft"]["description"])//2),description=rows)
+    raise AssertionError("Not enough distinct synthetic dialogue")
 
 
 def recording(folder, i):
@@ -188,7 +214,7 @@ class TestFullScript(unittest.TestCase):
                 self.assertEqual(job["stage"],"script")
                 self.assertFalse((folder/"script.json").exists())
 
-    def test_wrong_length_script_stops_before_billable_audio(self):
+    def test_word_budget_is_guidance_and_does_not_stop_audio(self):
         for length in (5,25):
             with self.subTest(length=length), TemporaryDirectory() as tmp, patch.object(main,"ROOT",Path(tmp)):
                 job=main.submit(main.Topic(provider="gemini",topic="Au café",minutes=15,pace="slow"))
@@ -199,21 +225,13 @@ class TestFullScript(unittest.TestCase):
                 data=episode(length)
                 result=main.complete(main.GoogleResponse(episode=job["id"],ticket=request["ticket"],
                                                          status=200,result=reply(data)))
-                self.assertTrue(result["stopped"])
-                self.assertEqual(main.read(folder)["stage"],"script")
-                self.assertIn("expected 2295-2805",main.read(folder)["error"])
-                self.assertFalse((folder/"script.json").exists())
-                self.assertEqual(main.dispatch(cloud=True)["status"],"idle")
-                main.retry(job["id"])
-                retry=main.dispatch(cloud=True)
-                self.assertEqual(retry["action"],"write")
-                self.assertEqual(retry["chapter"],1)
-                self.assertEqual(retry["body"]["generationConfig"]["responseJsonSchema"],full_script.SECTION)
-                brief=json.loads(retry["body"]["contents"][0]["parts"][0]["text"])
+                self.assertFalse(result["stopped"])
+                self.assertEqual(main.read(folder)["stage"],"voice")
+                self.assertTrue((folder/"script.json").exists())
+                self.assertEqual(main.dispatch(cloud=True)["action"],"speech")
                 expected=sum(full_script.word_count(row["fr"]) for section in data["sections"]
                              for row in section["description"])
-                self.assertEqual(brief["previous_french_words"],expected)
-                self.assertEqual(sum(brief["previous_section_words"]),expected)
+                self.assertEqual(main.read(folder)["words"],expected)
 
     def test_section_repairs_checkpoint_and_resume_before_audio(self):
         with TemporaryDirectory() as tmp, patch.object(main,"ROOT",Path(tmp)):
@@ -222,9 +240,10 @@ class TestFullScript(unittest.TestCase):
             job.update(writer=gemini.TEXT[0],tts=gemini.SPEECH[0],error="Short script")
             main.save(folder/"job.json",job)
             original=episode(5)
+            for section in original["sections"]:
+                section["description"][0]["fr"]="(musique) "+section["description"][0]["fr"]
             full_script.save(folder/"full-script.json",original)
             expected=deepcopy(original)
-            repaired=episode(15)
             main.retry(job["id"])
             for number in range(1,6):
                 # Reconstructing the request from disk exercises restart recovery.
@@ -237,10 +256,11 @@ class TestFullScript(unittest.TestCase):
                 self.assertEqual((brief["french_word_minimum"],brief["french_word_maximum"]),(459,561))
                 if number>1:
                     self.assertEqual(brief["previous_ending"],expected["sections"][number-2]["description"][-8:])
+                replacement=episode(5)["sections"][number-1]
                 result=main.complete(main.GoogleResponse(episode=job["id"],ticket=request["ticket"],
-                                      status=200,result=reply(repaired["sections"][number-1])))
+                                      status=200,result=reply(replacement)))
                 self.assertFalse(result["stopped"],main.read(folder).get("error"))
-                expected["sections"][number-1]=deepcopy(repaired["sections"][number-1])
+                expected["sections"][number-1]=replacement
                 self.assertEqual(json.loads((folder/"full-script.json").read_text()),expected)
                 self.assertEqual(json.loads((folder/"full-script-original.json").read_text()),original)
                 self.assertEqual(main.read(folder)["stage"],"voice" if number==5 else "script")
@@ -249,19 +269,19 @@ class TestFullScript(unittest.TestCase):
             self.assertEqual((request["action"],request["chapter"]),("speech",1))
 
     def test_bad_repair_stops_without_overwriting_saved_sections(self):
-        for case in ("words","caption","speaker","number","welcome"):
+        for case in ("caption","speaker","number","welcome"):
             with self.subTest(case=case), TemporaryDirectory() as tmp, patch.object(main,"ROOT",Path(tmp)):
                 job=main.submit(main.Topic(provider="gemini",topic="Au café",minutes=15,pace="slow"))
                 folder=main.ROOT/job["id"]
                 job.update(writer=gemini.TEXT[0],tts=gemini.SPEECH[0],retry=1)
                 main.save(folder/"job.json",job)
                 original=episode(5)
+                original["sections"][0]["description"][0]["fr"]="(musique) Bienvenue sur Speak French Easy !"
                 main.save(folder/"full-script.json",original)
                 request=main.dispatch(cloud=True)
+                self.assertEqual(request["script_operation"],"replace")
                 section=episode(15)["sections"][0]
-                if case=="words":
-                    section=deepcopy(original["sections"][0])
-                elif case=="caption":
+                if case=="caption":
                     section["description"][1]["fr"]="Nous parlons ensemble "*9
                 elif case=="speaker":
                     section["description"][1]["speaker"]="Paul"
@@ -279,6 +299,81 @@ class TestFullScript(unittest.TestCase):
                 self.assertEqual(main.dispatch(cloud=True)["status"],"idle")
                 main.retry(job["id"])
                 self.assertEqual(main.dispatch(cloud=True)["chapter"],1)
+
+    def test_retry_resumes_short_valid_draft_and_reuses_previous_progress(self):
+        with TemporaryDirectory() as tmp, patch.object(main,"ROOT",Path(tmp)):
+            job=main.submit(main.Topic(provider="gemini",topic="Au café",minutes=15,pace="slow"))
+            folder=main.ROOT/job["id"]
+            job.update(writer=gemini.TEXT[0],tts=gemini.SPEECH[0],error="Old word-count restriction")
+            main.save(folder/"job.json",job)
+            original=episode(5)
+            main.save(folder/"full-script.json",original)
+            section=episode(10)["sections"][0]
+            main.save(folder/"rejected-script-section-01.json",section)
+            self.assertEqual(main.retry(job["id"])["stage"],"voice")
+            repaired=json.loads((folder/"full-script.json").read_text())
+            self.assertEqual(repaired["sections"][0],section)
+            self.assertEqual(repaired["sections"][1:],original["sections"][1:])
+            self.assertEqual(main.dispatch(cloud=True)["action"],"speech")
+
+    def test_pending_legacy_insertion_can_finish_below_the_old_budget(self):
+        with TemporaryDirectory() as tmp, patch.object(main,"ROOT",Path(tmp)):
+            job=main.submit(main.Topic(provider="gemini",topic="Au café",minutes=15,pace="slow"))
+            folder=main.ROOT/job["id"]
+            job.update(writer=gemini.TEXT[0],tts=gemini.SPEECH[0],retry=1)
+            main.save(folder/"job.json",job)
+            original=episode(5)
+            main.save(folder/"full-script.json",original)
+            brief=dict(draft=original["sections"][0],section_number=1)
+            added=insertion(brief,80)
+            state=main.read(folder)
+            state["pending"]=dict(ticket="offline-ticket",action="write",chapter=1,script_operation="insert",
+                                  repair_source_words=sum(full_script.word_count(r["fr"]) for r in brief["draft"]["description"]))
+            main.save(folder/"job.json",state)
+            result=main.complete(main.GoogleResponse(episode=job["id"],ticket="offline-ticket",
+                                                     status=200,result=reply(added)))
+            self.assertFalse(result["stopped"])
+            working=deepcopy(original["sections"][0])
+            at=added["after_caption"]
+            working["description"][at:at]=added["description"]
+            self.assertEqual(json.loads((folder/"full-script.json").read_text())["sections"][0],working)
+            self.assertEqual(main.read(folder)["stage"],"voice")
+            self.assertEqual(main.dispatch(cloud=True)["action"],"speech")
+
+    def test_invalid_insertions_preserve_the_best_working_draft(self):
+        for case in ("position","midphrase","caption","speaker","duplicate","source"):
+            with self.subTest(case=case), TemporaryDirectory() as tmp, patch.object(main,"ROOT",Path(tmp)):
+                job=main.submit(main.Topic(provider="gemini",topic="Au café",minutes=15,pace="slow"))
+                folder=main.ROOT/job["id"]
+                job.update(writer=gemini.TEXT[0],tts=gemini.SPEECH[0],retry=2)
+                main.save(folder/"job.json",job)
+                original=episode(5)
+                main.save(folder/"full-script.json",original)
+                best=episode(10)["sections"][0]
+                if case=="midphrase": best["description"][1]["fr"]="Je voudrais"
+                main.save(folder/"rejected-script-section-01.json",best)
+                brief=dict(draft=best,section_number=1,target_additional_french_words=145)
+                added=insertion(brief)
+                state=main.read(folder)
+                state["pending"]=dict(ticket="offline-ticket",action="write",chapter=1,script_operation="insert",
+                                      repair_source_words=sum(full_script.word_count(r["fr"]) for r in best["description"]))
+                main.save(folder/"job.json",state)
+                if case=="position": added["after_caption"]=0
+                if case=="midphrase": added["after_caption"]=2
+                if case=="caption": added["description"][0]["fr"]="Nous parlons ensemble "*9
+                if case=="speaker": added["description"][0]["speaker"]="Paul"
+                if case=="duplicate": added["description"][0]=deepcopy(best["description"][1])
+                if case=="source":
+                    state=main.read(folder)
+                    state["pending"]["repair_source_words"]+=1
+                    main.save(folder/"job.json",state)
+                result=main.complete(main.GoogleResponse(episode=job["id"],ticket="offline-ticket",
+                                                         status=200,result=reply(added)))
+                self.assertTrue(result["stopped"])
+                self.assertEqual(json.loads((folder/"working-script-section-01.json").read_text()),best)
+                self.assertEqual(json.loads((folder/"full-script.json").read_text()),original)
+                self.assertTrue((folder/"rejected-script-insertion-01.json").is_file())
+                self.assertFalse((folder/"script.json").is_file())
 
     def test_bad_global_draft_uses_complete_writing_request(self):
         with TemporaryDirectory() as tmp:
@@ -305,27 +400,31 @@ class TestFullScript(unittest.TestCase):
             self.assertEqual(json.loads((folder/"full-script.json").read_text()),data)
             self.assertEqual(main.dispatch(cloud=True)["action"],"speech")
 
-    def test_recorded_duration_blocks_short_and_long_renders(self):
+    def test_recorded_duration_is_advisory_at_previous_boundaries(self):
         class Provider:
             name="gemini"
-            def __init__(self,seconds):
-                self.seconds=seconds
+            def __init__(self,frames,turns):
+                base,extra=divmod(frames,turns)
+                self.frames=iter([base+int(i<extra) for i in range(turns)])
             def record(self,host,french,slow):
+                frames=next(self.frames)
+                seconds=frames/30
                 words=len(french.replace(" !","!").replace(" ?","?").split())
-                return Take(np.full(round(self.seconds*RATE),.1,dtype=np.float32),
-                            [[0,"open"]],np.linspace(.05,self.seconds-.05,words).tolist())
-        for seconds in (.5,3):
-            with self.subTest(seconds=seconds), TemporaryDirectory() as tmp:
+                return Take(np.full(frames*FRAME,.1,dtype=np.float32),
+                            [[0,"open"]],np.linspace(.05,seconds-.05,words).tolist())
+        for total_frames in (round(13.5*60*30)-1,round(16.5*60*30)+1):
+            with self.subTest(total_frames=total_frames), TemporaryDirectory() as tmp:
                 folder=Path(tmp)
                 job=dict(stage="align",id="ep-0123456789ab",level="A1",minutes=15,script_mode="full")
                 full_script.compile_show(job,folder,episode(15))
-                committed=[folder/(job["id"]+".wav"),folder/"timeline.json",folder/"fr.srt",folder/"en.srt"]
-                for path in committed:
-                    path.write_bytes(b"Previous output")
-                with self.assertRaisesRegex(ValueError,"Recorded episode is .*15 min target"):
-                    narrate(job,folder,Provider(seconds),folder)
-                for path in committed:
-                    self.assertEqual(path.read_bytes(),b"Previous output")
+                script=json.loads((folder/"script.json").read_text())
+                pauses=sum(round(s["duration"]*30) for s in script["scenes"] if s["type"]!="listen")
+                turns=sum(s["type"]=="listen" for s in script["scenes"])
+                narrate(job,folder,Provider(total_frames-pauses,turns),folder)
+                timeline=json.loads((folder/"timeline.json").read_text())
+                self.assertEqual(sum(round(s["duration"]*30) for s in timeline["scenes"]),total_frames)
+                self.assertTrue((folder/(job["id"]+".wav")).is_file())
+                self.assertTrue((folder/"fr.srt").is_file())
                 self.assertFalse((folder/(job["id"]+".part")).exists())
 
     def test_long_recording(self):

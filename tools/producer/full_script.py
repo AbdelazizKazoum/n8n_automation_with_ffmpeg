@@ -91,17 +91,6 @@ def word_budget(job):
     return math.ceil(target * .9), math.floor(target * 1.1)
 
 
-def validate_duration(job, seconds):
-    """Stop a full show outside its target before publishing a render timeline."""
-    if job.get("script_mode") != "full" or job["minutes"] <= 2:
-        return
-    target = job["minutes"] * 60
-    if not math.isfinite(seconds) or not target * .9 <= seconds <= target * 1.1:
-        raise ValueError(f"Recorded episode is {seconds/60:.1f} min for a {job['minutes']} min target "
-                         f"(allowed {job['minutes']*.9:.1f}-{job['minutes']*1.1:.1f}). "
-                         "Create a new episode with revised dialogue; Retry reuses this audio.")
-
-
 def writing_request(job, folder=None):
     minutes = job["minutes"]
     low, high = word_budget(job)
@@ -111,13 +100,16 @@ def writing_request(job, folder=None):
                f"d'environ {minutes/5:g} minutes chacune. ")
     if minutes <= 2:
         prompt += "C'est un test très court. Condense les cinq étapes sans couper la conversation. "
-    prompt += (f"Écris {low} à {high} mots français prononcés AU TOTAL, hors traduction, "
+    prompt += (f"Vise au plus près la durée totale demandée. Comme repère, prévois {low} à {high} "
+               "mots français prononcés AU TOTAL, hors traduction, "
                f"soit environ {math.ceil(low/5)} à {math.floor(high/5)} mots PAR SECTION. "
                "Les deux amis parlent dans chaque section. Vérifie le nombre de mots français "
                "avant de répondre : les titres, les traductions et le nombre de sous-titres "
                "ne comptent pas. Développe le sujet avec des situations, exemples et échanges "
                "concrets et variés pour atteindre ce budget, sans répétition ni remplissage. "
-               "Une limite de caractères par sous-titre ne réduit jamais ce budget total.")
+               "Une limite de caractères par sous-titre ne réduit jamais ce budget total. "
+               "Ces nombres servent à estimer la durée : privilégie une conversation naturelle "
+               "et utile plutôt qu'un comptage exact.")
     draft = folder / "full-script.json" if folder is not None else None
     if draft is not None and draft.is_file():
         try:
@@ -129,9 +121,8 @@ def writing_request(job, folder=None):
         if counts and not low <= sum(counts) <= high:
             brief["previous_french_words"] = sum(counts)
             brief["previous_section_words"] = counts
-            prompt += (" La tentative précédente n'a pas respecté le budget de mots français "
-                       "(comptage fourni dans la demande). Corrige ce problème dans le nouveau "
-                       "script complet tout en gardant une conversation naturelle et les sous-titres courts.")
+            prompt += (" Le comptage français du brouillon précédent est fourni comme repère "
+                       "pour viser la durée demandée. Garde une conversation naturelle et les sous-titres courts.")
     return prompt, brief, SCHEMA
 
 
@@ -252,10 +243,6 @@ def compile_show(job, folder, data):
     if {s["speaker"] for s in spoken} != {0,1}:
         raise ValueError("Expected both Emma and Lucas")
     words = sum(word_count(s["fr"]) for s in spoken)
-    low, high = word_budget(job)
-    if not low <= words <= high:
-        raise ValueError(f"Script has {words} French words for {job['minutes']} min; expected {low}-{high}. "
-                         "Retry revises failing sections (up to five writing calls). No audio requested.")
     scenes.append(dict(type="end", duration=4, show=True, outro=True, level=job["level"],
                        fr=exercise["fr"] if exercise else title,
                        en=exercise["en"] if exercise else data["englishTitle"]))
