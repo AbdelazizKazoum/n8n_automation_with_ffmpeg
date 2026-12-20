@@ -28,9 +28,11 @@ try{
       const highlights=[...document.querySelectorAll('.dialogue-fr .word.active')];
       if(state.word){if(highlights.length!==1||highlights[0].textContent!==state.word.text)throw Error('Word highlight differs from recording');highlightedWords++;}
       else if(highlights.length)throw Error('Highlight remains in a pause');
-      const rows=[...document.querySelectorAll('.dialogue-row')];if(rows.length!==2)throw Error('Missing dialogue side');
+      const rows=[...document.querySelectorAll('.dialogue-row:not([hidden])')];
+      if(!rows.some(row=>row.dataset.active==='true'))throw Error('Missing current dialogue');
+      const readingArea=document.getElementById('dialogue-list').getBoundingClientRect();
       for(const row of rows){const bounds=row.getBoundingClientRect(),en=row.querySelector('.dialogue-en'),fr=row.querySelector('.dialogue-fr'),lines=new Set([...fr.querySelectorAll('.word')].map(word=>Math.round(word.getBoundingClientRect().top))).size;
-        if(lines>2||en.getBoundingClientRect().bottom>bounds.bottom-10||bounds.bottom>1672)throw Error('Recorded caption overflow');
+        if(lines>2||en.getBoundingClientRect().bottom>bounds.bottom-10||Math.min(readingArea.bottom,bounds.bottom)>1672)throw Error('Recorded caption overflow');
         const caption=window.captionPreview.pages[Number(row.dataset.turnIndex)][Number(row.dataset.pageIndex)];
         if(fr.textContent.trim().replace(/\s+/gu,' ')!==caption.fr.trim().replace(/\s+/gu,' '))throw Error('Caption text changed');
       }

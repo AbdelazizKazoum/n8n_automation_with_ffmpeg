@@ -26,8 +26,9 @@
   full-width lower panel with measured bilingual phrases and a current-word
   French highlight. Keep generated scene plates free of lettering; configure
   captions and topic labels in code. The offline HTML review is a design proof.
-  The current desk variant shows two opposing named message boxes at once, with
-  44px French, 28px English and current-word emphasis only on the active speaker.
+  The current desk variant puts the current turn above the next reply, with 44px
+  French, 28px English and word emphasis only on the active speaker. The reply
+  slides up with easing driven by the preview or recording clock.
   Labels may be roles or names. Measure matched chunks and paginate longer replies
   within the same reading guides, keeping the other side visible.
   Refine reading hierarchy and phrase breaks before adding instructional elements;

@@ -57,8 +57,8 @@ that rig for a service counter, with Emma behind the desk and Lucas on the visit
 side. Its transparent cast/desk foreground is independent of background selection;
 neutral, reception, police and shop settings retain the same clothes and motion.
 It provides standalone artwork and a separate Reels review. Its dialogue renderer
-shows two named message boxes with smaller bilingual text and highlights the
-active speaker's words. French remains bold on both sides for clarity, with darker
+puts the active turn above the next reply in named bilingual cards, with a slide
+at each timeline handoff and word highlighting in the active turn. French remains bold, with darker
 translations and names. Labels can follow the setting or be configured separately;
 matched chunk pagination keeps both messages inside the existing reading guides.
 The refined reading layout derives its fit budget from actual CSS metrics and

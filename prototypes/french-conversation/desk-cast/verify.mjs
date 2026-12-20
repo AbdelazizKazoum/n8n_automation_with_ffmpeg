@@ -42,8 +42,9 @@ try{
             for(const p of [arm.shoulder,arm.elbow,arm.wrist])if(!sleeve.isPointInFill(new DOMPoint(...p)))throw new Error('Disconnected sleeve');
           }
         }
-        const rows=[...document.querySelectorAll('.dialogue-row')];
-        if(rows.length!==2||rows.filter(row=>row.dataset.active==='true').length!==1)throw new Error('Both sides of the dialogue must remain visible');
+        const rows=[...document.querySelectorAll('.dialogue-row:not([hidden])')];
+        const current=Number(document.getElementById('turn').value);
+        if(rows.length!==(current===0?2:1)||Number(rows[0].dataset.turnIndex)!==current||(rows[1]&&Number(rows[1].dataset.turnIndex)!==current+1))throw new Error('Incorrect dialogue order');
         for(const row of rows){
           const words=[...row.querySelectorAll('.word')],english=row.querySelector('.dialogue-en'),bounds=row.getBoundingClientRect(),translation=english.getBoundingClientRect();
           if(new Set(words.map(word=>Math.round(word.getBoundingClientRect().top))).size>2||translation.height/parseFloat(getComputedStyle(english).lineHeight)>2.01||translation.bottom>bounds.bottom-10)throw new Error('Dialogue message overflow');
@@ -64,7 +65,7 @@ try{
     if(previousStyle===null)desk.removeAttribute('style');else desk.setAttribute('style',previousStyle);
     if(!employeeBehindDesk||!visitorInFrontOfDesk)throw new Error('Counter must separate the employee and visitor');
     const labelCases=[['Emma','Lucas'],['Police','Lucas'],['Le boulanger','Emma'],['Réceptionniste','Lucas']];
-    for(const labels of labelCases){api.setSpeakerLabels(labels);if(JSON.stringify([...document.querySelectorAll('.dialogue-name')].map(node=>node.textContent))!==JSON.stringify(labels))throw new Error('Speaker names do not match');api.setTime(5.6);if(document.getElementById('speaker').textContent!==labels[1])throw new Error('Speaker role lost at handoff');}
+    for(const labels of labelCases){api.setTime(2.4);api.setSpeakerLabels(labels);if(JSON.stringify([...document.querySelectorAll('.dialogue-row:not([hidden]) .dialogue-name')].map(node=>node.textContent))!==JSON.stringify(labels))throw new Error('Speaker names do not match');api.setTime(5.6);if(document.getElementById('speaker').textContent!==labels[1])throw new Error('Speaker role lost at handoff');}
     document.getElementById('desk-auto-names').checked=true;api.setBackground('neutral');api.setTime(2.4);
     return {backgrounds,frames,characters:['emma','lucas'],outfits:api.state().clothes,employeeBehindDesk,visitorInFrontOfDesk,backgroundChangesPreserveForeground:true,dialogue:{visibleSides:2,frenchFontPx:44,englishFontPx:28,labelCases:labelCases.length},podcastSourceHashes:window.cssCastData.podcastSourceHashes,alignment:{sceneBottom:stage.bottom,panelTop:panel.top}};
   });

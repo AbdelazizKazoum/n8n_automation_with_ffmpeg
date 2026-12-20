@@ -48,19 +48,28 @@
   function scene(id,select=true){if(!fixture.scenes[id])throw new Error('Unknown setting');place=id;$('css-place').value=id;ids.forEach((name,i)=>outfit(name,fixture.scenes[id].outfits[i]));if(select){const index=fixture.scenes[id].turns[0];window.captionPreview.selectTurn(index,window.captionPreview.pages[index].length-1);}return render();}
   function setTime(now,{auto=false,...options}={}){
     if(!Number.isFinite(now)||now<0)throw new Error('Invalid time');time=now;
-    if(auto){const index=fixture.scenes[place].turns[Math.floor(time/4)%2],pages=window.captionPreview.pages[index],page=Math.min(pages.length-1,Math.floor(time%4/4*pages.length));window.captionPreview.selectTurn(index,page);const words=[...$('french').querySelectorAll('.word')],indices=words.map((word,i)=>/[\p{L}\p{N}]/u.test(word.textContent)?i:-1).filter(i=>i>=0),age=(time%4)%(4/pages.length),at=Math.min(indices.length-1,Math.floor(age/(4/pages.length)*indices.length));window.captionPreview.highlight(time%4>3.8?-1:indices[at]);}
+    if(auto){
+      const turns=fixture.scenes[place].turns,elapsed=time%4,index=turns[Math.floor(time/4)%turns.length];
+      const pages=window.captionPreview.pages[index],pageDuration=4/pages.length,page=Math.floor(elapsed/pageDuration);
+      window.captionPreview.selectTurn(index,page,-1,{elapsed,duration:4});
+      const words=[...$('french').querySelectorAll('.word')],indices=words.map((word,i)=>/[\p{L}\p{N}]/u.test(word.textContent)?i:-1).filter(i=>i>=0);
+      const at=Math.min(indices.length-1,Math.floor((elapsed%pageDuration)/pageDuration*indices.length));
+      window.captionPreview.highlight(elapsed>3.8?-1:indices[at]);
+    }
     return render(options);
   }
   function stop(){if(timer!==null)cancelAnimationFrame(timer);timer=null;last=null;$('css-motion').textContent='Play character animation';}
-  function tick(now){if(last!==null)time=(time+(now-last)/1000)%8;last=now;setTime(time,{auto:true});timer=requestAnimationFrame(tick);}
+  function tick(now){if(last!==null)time=(time+(now-last)/1000)%(fixture.scenes[place].turns.length*4);last=now;setTime(time,{auto:true});timer=requestAnimationFrame(tick);}
+  function play(){if(timer!==null)return;last=null;$('css-motion').textContent='Pause animation';timer=requestAnimationFrame(tick);}
   for(const [id,data]of Object.entries(fixture.scenes))$('css-place').add(new Option(data.title,id));
   ids.forEach(id=>{for(const kind of ['casual','teacher','police'])$('css-'+id).add(new Option(kind,kind));$('css-'+id).onchange=()=>{outfit(id,$('css-'+id).value);render();};});
   $('css-place').onchange=()=>{stop();time=2.4;scene($('css-place').value);};
-  $('css-motion').onclick=()=>{if(timer!==null){stop();return;}last=null;$('css-motion').textContent='Pause animation';timer=requestAnimationFrame(tick);};
+  $('css-motion').onclick=()=>timer!==null?stop():play();
+  $('css-time').max=fixture.scenes[defaultScene].turns.length*4;
   $('css-time').oninput=()=>{stop();setTime(Number($('css-time').value),{auto:true});};
   $('css-stress').onchange=()=>{stress=$('css-stress').checked;render();};
   $('turn').addEventListener('change',()=>{stop();const index=Number($('turn').value),match=Object.keys(fixture.scenes).find(id=>fixture.scenes[id].turns.includes(index));if(match!==place)scene(match,false);else render();});
   $('chunk').addEventListener('change',()=>render());$('reset').addEventListener('click',()=>{stop();time=2.4;stress=false;$('css-stress').checked=false;scene(defaultScene);setTime(time,{auto:true});});
-  window.htmlCast={scene,setTime,render,stop,setOutfit(id,kind){outfit(id,kind);return render();},state(){return {place,time,clothes:{...clothes}};}};
+  window.htmlCast={scene,setTime,render,play,stop,setOutfit(id,kind){outfit(id,kind);return render();},state(){return {place,time,clothes:{...clothes}};}};
   scene(defaultScene);setTime(time,{auto:true});window.htmlCastReady=Promise.resolve({characters:2,technology:'HTML/CSS with inline SVG details',rasterCharacterAssets:0});
 })();

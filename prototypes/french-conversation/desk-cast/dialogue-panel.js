@@ -1,4 +1,4 @@
-/* Two-speaker dialogue renderer; keeps the existing deterministic caption API. */
+/* Current and upcoming dialogue, with handoffs driven by the scene clock. */
 (() => {
   const {config,script,scene}=window.previewData,design=config.caption_design,$=id=>document.getElementById(id);
   const speakers=[...new Set(script.turns.map(turn=>turn.speaker))];
@@ -11,11 +11,16 @@
   function resize(){const scale=$('viewport').clientWidth/config.canvas.width;$('frame').style.transform=`scale(${scale})`;$('viewport').style.height=config.canvas.height*scale+'px';}
   new ResizeObserver(resize).observe($('viewport'));resize();
   const list=$('dialogue-list');
-  const rows=speakers.map((speaker,i)=>{
-    const row=document.createElement('article');row.className='dialogue-row';row.dataset.side=i?'right':'left';row.dataset.speaker=speaker;
+  const rows=['current','next','outgoing'].map(slot=>{
+    const row=document.createElement('article');row.className='dialogue-row';row.dataset.slot=slot;row.dataset.active=String(slot==='current');
     row.innerHTML='<div class="dialogue-name"></div><p class="dialogue-fr" lang="fr"></p><p class="dialogue-en" lang="en"></p>';
+    if(slot==='outgoing')row.setAttribute('aria-hidden','true');
     list.append(row);return row;
   });
+  const [currentRow,nextRow,outgoingRow]=rows;
+  currentRow.querySelector('.dialogue-name').id='speaker';
+  currentRow.querySelector('.dialogue-fr').id='french';
+  currentRow.querySelector('.dialogue-en').id='english';
   let labels=speakers.map(speaker=>config.characters.find(person=>person.id===speaker)?.label_fr||speaker);
   const measure=document.createElement('canvas').getContext('2d');
   const rowStyle=getComputedStyle(rows[0]),nameStyle=getComputedStyle(rows[0].querySelector('.dialogue-name'));
@@ -43,10 +48,6 @@
   });
   let turnIndex=0,pageIndex=0,timer=null;
   function stop(){clearInterval(timer);timer=null;$('play').textContent='Preview word highlighting';}
-  function pairFor(index){
-    const base=Math.floor(index/2)*2,indices=[base,base+1].filter(i=>script.turns[i]);
-    return speakers.map(speaker=>indices.find(i=>script.turns[i].speaker===speaker)??script.turns.map((turn,i)=>turn.speaker===speaker?i:-1).filter(i=>i>=0).sort((a,b)=>Math.abs(a-index)-Math.abs(b-index))[0]);
-  }
   function readingLines(caption,element){
     if(lines(caption.fr,element)===1)return [caption.fr];
     const chunks=caption.chunks||[],candidates=[];
@@ -67,27 +68,44 @@
     const words=[...element.querySelectorAll('.word')];for(let i=1;i<words.length;i++)if(/^[!?;:,]$/u.test(words[i].textContent)){const wrap=document.createElement('span');wrap.className='punctuation-group';Object.assign(wrap.style,{whiteSpace:'nowrap',display:'inline-block'});const previous=words[i-1],space=words[i].previousSibling;previous.before(wrap);wrap.append(previous);if(space?.nodeType===Node.TEXT_NODE)wrap.append(space);wrap.append(words[i]);}
   }
   function highlight(index){const words=[...$('french').querySelectorAll('.word')];if(!Number.isInteger(index)||index< -1||index>=words.length)throw new Error('Invalid highlighted dialogue word.');document.querySelectorAll('.dialogue-fr .word.active').forEach(word=>word.classList.remove('active'));if(index>=0)words[index].classList.add('active');}
-  function draw(word=-1){
-    const pair=pairFor(turnIndex),activeSpeaker=script.turns[turnIndex].speaker;
-    for(const id of ['french','english','speaker'])$(id)?.removeAttribute('id');
-    rows.forEach((row,side)=>{
-      const index=pair[side],active=speakers[side]===activeSpeaker,selected=active?pageIndex:(index<turnIndex?pages[index].length-1:0),caption=pages[index][selected];
-      row.dataset.active=String(active);row.dataset.turnIndex=String(index);row.dataset.pageIndex=String(selected);
-      const name=row.querySelector('.dialogue-name'),fr=row.querySelector('.dialogue-fr'),en=row.querySelector('.dialogue-en');
-      name.textContent=labels[side];writeFrench(fr,caption);en.textContent=caption.en;
-      if(active){name.id='speaker';fr.id='french';en.id='english';}
-    });
+  function placeRow(row,index,selected,position,opacity,focus){
+    row.hidden=!pages[index]||opacity===0;
+    if(row.hidden)return;
+    if(row.dataset.turnIndex!==String(index)||row.dataset.pageIndex!==String(selected)){
+      const speaker=script.turns[index].speaker,side=speakers.indexOf(speaker),caption=pages[index][selected];
+      row.dataset.speaker=speaker;row.dataset.side=side?'right':'left';
+      row.dataset.turnIndex=String(index);row.dataset.pageIndex=String(selected);
+      row.querySelector('.dialogue-name').textContent=labels[side];
+      writeFrench(row.querySelector('.dialogue-fr'),caption);
+      row.querySelector('.dialogue-en').textContent=caption.en;
+    }
+    row.style.setProperty('--position',position);
+    row.style.setProperty('--focus',focus);
+    row.style.opacity=opacity;
+  }
+  function draw(word,progress){
+    const eased=progress*progress*(3-2*progress);
+    placeRow(currentRow,turnIndex,pageIndex,1-eased,1,eased);
+    placeRow(nextRow,turnIndex+1,0,2-eased,eased,0);
+    placeRow(outgoingRow,turnIndex-1,(pages[turnIndex-1]?.length||0)-1,-eased,1-eased,1);
     highlight(word);$('status').textContent=`Turn ${script.turns[turnIndex].id} · phrase ${pageIndex+1}/${pages[turnIndex].length} · sample timing`;
   }
-  function selectTurn(index,selectedPage=0,word=-1){
+  function selectTurn(index,selectedPage=0,word=-1,{elapsed=Infinity,duration=Infinity}={}){
     if(!Number.isInteger(index)||!pages[index]||!Number.isInteger(selectedPage)||!pages[index][selectedPage])throw new Error('Invalid dialogue turn or page.');
-    stop();turnIndex=index;pageIndex=selectedPage;$('turn').value=String(index);$('chunk').replaceChildren(...pages[index].map((caption,i)=>new Option(caption.fr,String(i))));$('chunk').value=String(selectedPage);draw(word);
+    stop();
+    if(turnIndex!==index||!$('chunk').options.length){
+      $('chunk').replaceChildren(...pages[index].map((caption,i)=>new Option(caption.fr,String(i))));
+    }
+    turnIndex=index;pageIndex=selectedPage;$('turn').value=String(index);$('chunk').value=String(selectedPage);
+    // Keep fast replies legible by completing the slide within the first half of a turn.
+    const progress=index>0?Math.min(1,Math.max(0,elapsed)/Math.min(.24,duration/2)):1;
+    draw(word,progress);
   }
   script.turns.forEach((turn,i)=>$('turn').add(new Option(`${turn.id}. ${turn.fr}`,String(i))));
   $('turn').onchange=()=>selectTurn(Number($('turn').value));$('chunk').onchange=()=>selectTurn(turnIndex,Number($('chunk').value));
   $('play').onclick=()=>{if(timer!==null){stop();return;}let i=0;highlight(i);$('play').textContent='Pause highlighting';timer=setInterval(()=>{const words=[...$('french').querySelectorAll('.word')];do{i++;}while(i<words.length&&!/[\p{L}\p{N}]/u.test(words[i].textContent));if(i>=words.length){highlight(-1);stop();}else highlight(i);},430);};
   function reset(){const index=script.turns.findIndex(turn=>turn.id===design.preview_turn);selectTurn(index<0?0:index,0,design.preview_word_index);}
   $('reset').onclick=reset;
-  function setLabels(next){if(!Array.isArray(next)||next.length!==2||next.some(label=>typeof label!=='string'||!label.trim()||label.trim().length>32))throw new Error('Supply two speaker names, each 1–32 characters.');labels=next.map(label=>label.trim());for(const scene of Object.values(window.cssCastData.fixture.scenes))scene.labels=[...labels];rows.forEach((row,i)=>row.querySelector('.dialogue-name').textContent=labels[i]);}
+  function setLabels(next){if(!Array.isArray(next)||next.length!==2||next.some(label=>typeof label!=='string'||!label.trim()||label.trim().length>32))throw new Error('Supply two speaker names, each 1–32 characters.');labels=next.map(label=>label.trim());for(const scene of Object.values(window.cssCastData.fixture.scenes))scene.labels=[...labels];for(const row of rows)if(row.dataset.speaker)row.querySelector('.dialogue-name').textContent=labels[speakers.indexOf(row.dataset.speaker)];}
   window.captionPreview={pages,selectTurn,highlight,reset,setLabels,labels:()=>[...labels]};reset();
 })();

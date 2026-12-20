@@ -3,6 +3,9 @@
 <title>Speak French Easy · Reels studio</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f5ef;color:#173f36;font:16px/1.5 Arial,sans-serif}main{max-width:1140px;margin:auto;padding:32px 24px}header{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:24px}h1{font-size:29px;margin:0}h2{font-size:21px;margin:0 0 18px}p{margin:6px 0 16px;color:#4d665c}a{color:#1a6553}section,.job{background:white;border:1px solid #dae3d9;border-radius:18px;padding:24px;margin-bottom:20px}.layout{display:grid;grid-template-columns:1.3fr 1fr;gap:20px}.layout>section{min-width:0}.fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}label{display:block;font-size:14px;font-weight:700}input,select,textarea,button{font:inherit;color:inherit;border-radius:9px;padding:11px 12px;border:1px solid #b8cbbf;width:100%;margin-top:6px}textarea{resize:vertical}button{cursor:pointer;background:#1c5849;color:white;border-color:#1c5849;font-weight:700;width:auto;padding:12px 20px}button.secondary{color:#215347;background:#f4f7f1;border-color:#c4d6c9}button:disabled{opacity:.55;cursor:wait}.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}.note{font-size:13px;margin-top:12px}.error{color:#9b392e}.job h3{margin:0;font-size:19px}.job-top{display:flex;justify-content:space-between;gap:20px}.badge{font-size:13px;background:#edf3ea;border-radius:20px;padding:5px 12px;white-space:nowrap;align-self:flex-start}.downloads{display:flex;gap:15px;flex-wrap:wrap;margin:12px 0}.downloads a{font-weight:700;font-size:14px}video{width:216px;max-width:100%;display:block;border-radius:10px;margin-top:16px;background:#173f36}progress{width:100%;accent-color:#276154}#form-status{min-height:24px}#preview-wrap{position:relative;width:270px;max-width:100%;aspect-ratio:9/16;margin:auto;overflow:hidden;border-radius:14px;background:#e9eee5}#scene-preview{position:absolute;top:0;left:0;display:block;width:1080px;height:1920px;transform:scale(.25);transform-origin:top left;border:0}details{margin-top:12px}details textarea{font:13px/1.5 monospace;min-height:250px}.empty{padding:12px 0}header a{font-size:14px}#preview-note{font-size:13px;text-align:center;margin-top:12px}@media(max-width:780px){main{padding:20px 14px}.layout{grid-template-columns:1fr}header{align-items:flex-start}section,.job{padding:18px}.fields{gap:12px}.job-top{flex-direction:column;gap:8px}}
+.preview-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.preview-heading h2{margin:0}
+.preview-heading button{margin:0;padding:6px 12px;font-size:14px}
 </style>
 <main>
 <header><div><h1>Reels studio</h1><p>Speak French Easy · Instagram & TikTok</p></div><a href="http://localhost:8092">Podcast planner ↗</a></header>
@@ -23,13 +26,21 @@
 <p class="note">Creation uses your n8n Gemini connection. Final length depends on the recording. Exports are ready for your review and posting.</p>
 <p id="form-status" role="status"></p>
 </form></section>
-<section><h2>Scene preview</h2><div id="preview-wrap" aria-busy="true"><iframe id="scene-preview" title="Reels styling preview" sandbox="allow-scripts allow-same-origin"></iframe></div><p id="preview-note" role="status" aria-live="polite">Loading scene…</p></section></div>
+<section><div class="preview-heading"><h2>Scene preview</h2><button id="preview-play" class="secondary" type="button" aria-controls="scene-preview" disabled>Play preview</button></div><div id="preview-wrap" aria-busy="true"><iframe id="scene-preview" title="Reels styling preview" sandbox="allow-scripts allow-same-origin"></iframe></div><p id="preview-note" role="status" aria-live="polite">Loading scene…</p></section></div>
 <h2>Your Reels</h2><div id="jobs" aria-live="polite"><p class="empty">Loading…</p></div>
 </main>
 <script>
 const $=id=>document.getElementById(id),form=$('create-form'),stages={catalog:'Checking models',script:'Writing dialogue',preflight:'Checking subtitles',voice:'Recording French voices',align:'Aligning words',render:'Animating & rendering',export:'Checking & exporting',ready:'Ready'};
 let options,lastJobs='',refreshing=false;
 let previewVersion=0,previewTimer=null,previewRunning=false,loadedAppearance='';
+let previewPlaying=false;
+const previewPlay=$('preview-play');
+previewPlay.onclick=()=>{
+  const cast=$('scene-preview').contentWindow.htmlCast;
+  previewPlaying=!previewPlaying;
+  if(previewPlaying)cast.play();else cast.stop();
+  previewPlay.textContent=previewPlaying?'Pause preview':'Play preview';
+};
 function data(){const d=Object.fromEntries(new FormData(form));d.target_seconds=Number(d.target_seconds);return d;}
 async function api(url,settings={}){const response=await fetch(url,{headers:{'Content-Type':'application/json'},...settings});if(!response.ok){const error=await response.json().catch(()=>({}));throw Error(typeof error.detail==='string'?error.detail:'Check the form and try again.');}return response;}
 function el(tag,text,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;}
@@ -62,13 +73,14 @@ function loadPreview(url){
     function finish(error){if(settled)return;settled=true;clearTimeout(timer);frame.onload=null;frame.onerror=null;error?reject(error):resolve();}
     frame.onload=async()=>{try{const scene=frame.contentWindow;if(!scene.deskCastReady)throw Error('Scene preview could not load. Try Preview styling again.');await scene.deskCastReady;await scene.document.fonts.ready;finish();}catch(error){finish(error);}};
     frame.onerror=()=>finish(Error('Scene preview could not load. Try Preview styling again.'));
+    loadedAppearance='';previewPlaying=false;previewPlay.textContent='Play preview';
     frame.src=url+'?export';
   });
 }
 async function updatePreview(){
   clearTimeout(previewTimer);if(previewRunning)return;
   const version=previewVersion,settings=previewSettings(),appearance=JSON.stringify(settings);
-  if(appearance===loadedAppearance){$('preview-note').className='';$('preview-note').textContent='Styling preview · example dialogue';$('preview-wrap').setAttribute('aria-busy','false');return;}
+  if(appearance===loadedAppearance){previewPlay.disabled=false;$('preview-note').className='';$('preview-note').textContent='Styling preview · example dialogue';$('preview-wrap').setAttribute('aria-busy','false');return;}
   previewRunning=true;$('preview').disabled=true;$('preview-wrap').setAttribute('aria-busy','true');$('preview-note').className='';$('preview-note').textContent=loadedAppearance?'Updating scene…':'Loading scene…';
   try{
     const result=await (await api('/preview',{method:'POST',body:JSON.stringify(settings)})).json();
@@ -77,9 +89,9 @@ async function updatePreview(){
     loadedAppearance=appearance;
     if(version===previewVersion)$('preview-note').textContent='Styling preview · example dialogue';
   }catch(error){if(version===previewVersion){$('preview-note').className='error';$('preview-note').textContent=error.message;}}
-  finally{previewRunning=false;if(version!==previewVersion)updatePreview();else{$('preview').disabled=false;$('preview-wrap').setAttribute('aria-busy','false');}}
+  finally{previewRunning=false;if(version!==previewVersion)updatePreview();else{previewPlay.disabled=!loadedAppearance;$('preview').disabled=false;$('preview-wrap').setAttribute('aria-busy','false');}}
 }
-function requestPreview(immediate=false){previewVersion++;clearTimeout(previewTimer);$('preview-wrap').setAttribute('aria-busy','true');$('preview-note').textContent=loadedAppearance?'Updating scene…':'Loading scene…';if(immediate)updatePreview();else previewTimer=setTimeout(updatePreview,350);}
+function requestPreview(immediate=false){previewVersion++;clearTimeout(previewTimer);previewPlay.disabled=true;$('preview-wrap').setAttribute('aria-busy','true');$('preview-note').textContent=loadedAppearance?'Updating scene…':'Loading scene…';if(immediate)updatePreview();else previewTimer=setTimeout(updatePreview,350);}
 $('preview').onclick=()=>{loadedAppearance='';requestPreview(true);};
 function resizePreview(){$('scene-preview').style.transform='scale('+($('preview-wrap').clientWidth/1080)+')';}
 const previewSize=new ResizeObserver(resizePreview);previewSize.observe($('preview-wrap'));resizePreview();

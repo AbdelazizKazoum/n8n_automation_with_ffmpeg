@@ -12,6 +12,11 @@ close while it runs.
 Select **Police uniform** for Emma or Lucas to see their fitted cap in the scene
 preview and new renders. Each cap follows the wearer's head movement.
 
+Choose **Play preview** to watch a sample caption handoff. The current line is
+on top, with the upcoming reply beneath it. At each handoff, the reply slides
+up and the next one enters below. New videos sync the slide and French word
+highlighting to the recording.
+
 The separate [Reels workflow](http://localhost:5678/workflow/FrenchConversationShorts1)
 writes a short bilingual conversation, validates caption fit, records French
 Zephyr/Puck voices, aligns words locally, animates and exports 1080 × 1920 video.

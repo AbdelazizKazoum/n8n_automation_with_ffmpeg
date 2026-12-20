@@ -2,6 +2,10 @@
 
 ## Implemented
 
+- Reels captions show the current turn above the upcoming reply. The reply
+  slides into the top position at each recorded handoff. The studio preview
+  includes playback for reviewing the motion.
+
 - The Reels police uniform has individually fitted caps for Emma and Lucas.
   The caps follow head animation in the Scene preview and new renders.
 

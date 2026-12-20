@@ -32,12 +32,15 @@ try{
     let pages=0;
     for(let i=0;i<api.pages.length;i++)for(let p=0;p<api.pages[i].length;p++){
       api.selectTurn(i,p);
-      for(const row of document.querySelectorAll('.dialogue-row')){
+      const rows=[...document.querySelectorAll('.dialogue-row:not([hidden])')];
+      if(rows.length!==(i+1<api.pages.length?2:1)||Number(rows[0].dataset.turnIndex)!==i||(rows[1]&&Number(rows[1].dataset.turnIndex)!==i+1))throw Error('Dialogue cards are out of order');
+      for(const row of rows){
         const box=row.getBoundingClientRect(),fr=row.querySelector('.dialogue-fr'),en=row.querySelector('.dialogue-en');
         const lines=new Set([...fr.querySelectorAll('.word')].map(w=>Math.round(w.getBoundingClientRect().top))).size;
         if(lines>2||en.getBoundingClientRect().bottom>box.bottom-10||box.bottom>1672)throw Error(`Turn ${i+1}: caption exceeds the reading area`);
         const caption=api.pages[Number(row.dataset.turnIndex)][Number(row.dataset.pageIndex)];
         if(fr.textContent.trim().replace(/\s+/gu,' ')!==caption.fr.trim().replace(/\s+/gu,' '))throw Error('Caption text changed');
+        if(en.textContent!==caption.en)throw Error('Caption translation changed');
       }
       pages++;
     }

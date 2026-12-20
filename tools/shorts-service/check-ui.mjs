@@ -16,6 +16,27 @@ try{
   await page.goto(base);await page.waitForFunction(()=>document.querySelectorAll('#background option').length===4);
   // The initial scene must appear with no topic and no button click.
   await scene('reception');assert.equal(await page.locator('[name=topic]').inputValue(),'');
+  await page.getByRole('button',{name:'Play preview'}).click();
+  await page.waitForFunction(()=>document.getElementById('scene-preview').contentWindow.deskCast.state().time>=4.25);
+  await page.getByRole('button',{name:'Pause preview'}).click();
+  const handoff=await page.evaluate(()=>{
+    const scene=document.getElementById('scene-preview').contentWindow;
+    const read=(time,slot)=>{
+      scene.deskCast.setTime(time);
+      const row=scene.document.querySelector(`[data-slot="${slot}"]`);
+      return {top:row.getBoundingClientRect().top,text:row.querySelector('.dialogue-fr').textContent,hidden:row.hidden};
+    };
+    const bottom=read(3.9,'next'),middle=read(4.12,'current'),top=read(4.25,'current');
+    const next=read(4.25,'next'),final=read(8.4,'next');
+    const highlights=scene.document.querySelectorAll('.dialogue-row:not([data-slot="current"]) .word.active').length;
+    scene.deskCast.setTime(2.4);
+    return {bottom,middle,top,next,final,highlights};
+  });
+  assert.equal(handoff.bottom.text,handoff.middle.text);
+  assert.equal(handoff.middle.text,handoff.top.text);
+  assert.ok(handoff.top.top<handoff.middle.top&&handoff.middle.top<handoff.bottom.top);
+  assert.ok(!handoff.next.hidden&&handoff.next.text!==handoff.top.text&&handoff.final.hidden);
+  assert.equal(handoff.highlights,0);
   await page.locator('[name=topic]').fill('a');
   await page.locator('#background').selectOption('police');assert.equal(await page.locator('#left-name').inputValue(),'Police');
   await page.locator('#emma-outfit').selectOption('police');await scene('police','police');
@@ -42,5 +63,5 @@ try{
   await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await page.setViewportSize({width:320,height:740});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await page.waitForFunction(()=>{const box=document.getElementById('preview-wrap').getBoundingClientRect(),frame=document.getElementById('scene-preview').getBoundingClientRect();return Math.abs(box.width-frame.width)<1&&Math.abs(box.height-frame.height)<1;});
-  assert.deepEqual(errors,[]);console.log(JSON.stringify({desktop:'passed',mobile:'passed',initialPreview:'passed',automaticStyling:'passed',errorRecovery:'passed',submission:'passed',paidRequests:0}));
+  assert.deepEqual(errors,[]);console.log(JSON.stringify({desktop:'passed',mobile:'passed',initialPreview:'passed',captionHandoff:'passed',automaticStyling:'passed',errorRecovery:'passed',submission:'passed',paidRequests:0}));
 }finally{await browser.close();}

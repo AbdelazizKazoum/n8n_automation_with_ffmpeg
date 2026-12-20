@@ -119,7 +119,7 @@ def options():
 @app.post("/preview")
 def preview(data: ShortTopic):
     settings = data.model_dump(include={"level", "background", "emma_outfit", "lucas_outfit", "left_name", "right_name"})
-    key = hashlib.sha256(json.dumps({"preview_version": 3, **settings}, sort_keys=True).encode()).hexdigest()[:20]
+    key = hashlib.sha256(json.dumps({"preview_version": 4, **settings}, sort_keys=True).encode()).hexdigest()[:20]
     folder = store.root / "styling-previews" / key
     with preview_lock:
         folder.mkdir(parents=True, exist_ok=True)
@@ -130,7 +130,9 @@ def preview(data: ShortTopic):
                           turns=[dict(id=1, speaker="emma", fr="Bonjour. Comment puis-je vous aider ?",
                                       fr_chunks=["Bonjour.", "Comment puis-je vous aider ?"], en_chunks=["Hello.", "How can I help you?"]),
                                  dict(id=2, speaker="lucas", fr="Bonjour. Je voudrais un renseignement.",
-                                      fr_chunks=["Bonjour.", "Je voudrais un renseignement."], en_chunks=["Hello.", "I would like some information."])])
+                                      fr_chunks=["Bonjour.", "Je voudrais un renseignement."], en_chunks=["Hello.", "I would like some information."]),
+                                 dict(id=3, speaker="emma", fr="Bien sûr. Je vous écoute.",
+                                      fr_chunks=["Bien sûr.", "Je vous écoute."], en_chunks=["Of course.", "I'm listening."])])
             save(folder / "script.json", script)
             try:
                 media.preflight(folder)

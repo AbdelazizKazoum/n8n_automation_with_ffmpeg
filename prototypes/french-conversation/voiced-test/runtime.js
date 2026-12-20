@@ -11,9 +11,10 @@
   const clock=time=>Math.floor(time/60)+':'+String(Math.floor(time%60)).padStart(2,'0');
   function render(time){
     const state=recordedStateAt(data,time,window.captionPreview.pages);
-    window.captionPreview.selectTurn(state.index,state.page);window.captionPreview.highlight(state.highlight);
+    const turn=data.timeline.turns[state.index];
+    window.captionPreview.selectTurn(state.index,state.page,state.highlight,{elapsed:state.now-turn.start,duration:turn.end-turn.start});
     const poses=base.setTime(state.now,{context:state.context,level:state.level,mouth:state.opening,round:state.round});
-    $('css-time').value=String(state.now);note.textContent=`${data.script.speakers.find(s=>s.id===data.timeline.turns[state.index].speaker).label} · ${clock(state.now)} / ${clock(data.timeline.duration)}`;
+    $('css-time').value=String(state.now);note.textContent=`${data.script.speakers.find(s=>s.id===turn.speaker).label} · ${clock(state.now)} / ${clock(data.timeline.duration)}`;
     lastState={...state,poses};return lastState;
   }
   function stop(){if(raf!==null)cancelAnimationFrame(raf);raf=null;audio.pause();$('css-motion').textContent='Play French conversation';}
