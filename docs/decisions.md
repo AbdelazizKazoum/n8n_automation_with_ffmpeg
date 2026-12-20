@@ -58,7 +58,8 @@
   transparency, and keep contextual backgrounds and Reels captions separate.
 
 - **Channel branding is a separate Reels overlay.** Use the user's original logo
-  PNG in a fixed top-right circular viewport, with shared size/position/opacity
+  PNG, versioned under `prototypes/french-conversation/branding/` and included
+  in the Reels image, in a fixed top-right circular viewport with shared size/position/opacity
   configuration. Reserve title space and embed the image in exported reviews.
   Keep raw cast/desk alpha assets independent of branding.
 

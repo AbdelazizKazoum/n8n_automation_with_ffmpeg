@@ -62,7 +62,8 @@ with `node prototypes/french-conversation/desk-cast/build.mjs`; see
 [reuse and export instructions](prototypes/french-conversation/desk-cast/README.md).
 Mouth and caption timing are illustrative until recorded dialogue is connected.
 The desk Reels template adds the supplied channel logo as a top-right watermark.
-Its original PNG is saved under `assets/french-conversation/branding/`; size,
+Its original PNG is versioned under `prototypes/french-conversation/branding/`
+and included in the Reels Docker image; size,
 position and opacity are configured in `prototypes/french-conversation/branding.json`.
 The transparent cast exports remain separate from this branding overlay.
 

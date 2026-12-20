@@ -21,8 +21,11 @@ volume with basic shape cues; it is not phoneme-accurate.
 Durable state and stage inputs live in `assets/french-conversation/jobs/reel-*/`.
 Exports are copied to `assets/french-conversation/exports/DATE-reel-ID/`, including
 video, audio, bilingual SRT, script, interactive review, thumbnail, metadata draft,
-verification and a SHA-256 manifest. Branding uses the original channel PNG in
-`assets/french-conversation/branding/`. Back up this entire asset tree.
+verification and a SHA-256 manifest. Back up this entire generated asset tree.
+The original channel PNG and its provenance are versioned under
+`prototypes/french-conversation/branding/`, with settings in `branding.json`
+beside that directory. The Docker build includes the logo in the service image;
+it does not require a restored generated-assets folder to supply branding.
 
 ## Install and run
 

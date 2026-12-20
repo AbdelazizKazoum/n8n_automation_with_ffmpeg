@@ -2,6 +2,11 @@
 
 ## Implemented
 
+- The original Reels channel logo and provenance are now versioned under
+  `prototypes/french-conversation/branding/`. Shared branding configuration uses
+  that source, and the existing Docker copy packages it with the service. Ignored
+  generated assets are no longer required to supply the logo.
+
 - Independent Reels studio/service at 8093 and `FrenchConversationShorts1` n8n
   template: topic, level, 90/105/120s target, backgrounds, outfits and names;
   constrained bilingual scripts, one bounded text length revision, caption checks
@@ -91,7 +96,7 @@ on both sides and darkens translations and names, keeping the cleaner layout and
 phrase breaks. The lighter `-c` proof is retained for comparison.
 Current `-e` embeds the user-supplied channel logo as a circular top-right
 watermark (144px, top 64px, right 52px, 90% opacity), using shared branding config.
-The original PNG is saved in `assets/french-conversation/branding/` unchanged.
+The original PNG is versioned in `prototypes/french-conversation/branding/` unchanged.
 Browser checks verify original image bytes, decoding, placement and clear space
 from the title, faces and captions. Transparent cast-only assets stay unbranded.
 Long-caption checks preserve exact French/English text and confirm that word
@@ -112,9 +117,17 @@ The user approved this proof and requested the complete workflow. The separate
 service and n8n worker are now implemented; see `tools/shorts-service/README.md`.
 Saved-audio integration passes caption fit, local alignment, browser rendering,
 complete decode, audio correlation and verified packaging. Desktop/mobile form
-and styling checks pass with creation intercepted (no paid requests). Fresh
-full-length generation is being verified; phoneme-accurate lips and social posting
-remain outside the implemented scope.
+and styling checks pass with creation intercepted (no paid requests). The fresh
+26-turn test `reel-4233063a9ac6` recorded 75.61s, below the requested 90–120s,
+and stopped at alignment: Whisper wrote `10h` for `dix heures` and used homophone
+spellings. The recording, script and transcription are retained. French number/
+homophone normalization and stronger slow-speech directions are built into the
+latest image; all 12 offline Reels checks pass. Deployment was blocked by an
+automatic approval-review usage limit, so those final changes are not live yet.
+Deploy the image and verify alignment from cached audio/transcription first, then
+check one controlled slower recording and its final export. No verified fresh
+1½–2-minute Reel has been delivered. Phoneme-accurate lips and social posting
+remain outside scope.
 
 The modern visuals and approved natural host motion are integrated into the editor;
 natural mode is the podcast default and classic mode remains available. Verification

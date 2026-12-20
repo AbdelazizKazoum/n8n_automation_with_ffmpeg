@@ -97,8 +97,9 @@ alignment adapter; podcast runtime and formats are unchanged. See
 - `assets/planner/` holds the separate planning SQLite database and its WAL files; back it up with the production assets.
 - `assets/french-conversation/jobs/` holds Reels settings, scripts, recordings,
   word timing and local media. `exports/` under the same root holds verified copies
-  and hash manifests; `branding/` contains the original channel logo. No social
-  publishing is performed.
+  and hash manifests. The original logo is versioned separately under
+  `prototypes/french-conversation/branding/` and packaged in the Reels image.
+  No social publishing is performed.
 - `workflows/` holds importable n8n templates. The live n8n workflows can differ from templates and should be inspected before editing.
 
 Ports and mounts are defined in `docker-compose.yml`. Detailed file formats, demonstrations and restore instructions are in `VIDEO.md`.

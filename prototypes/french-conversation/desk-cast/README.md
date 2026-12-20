@@ -11,9 +11,9 @@ Build with Python 3 and Node, without installing packages:
 node prototypes/french-conversation/desk-cast/build.mjs
 ```
 
-Keep the user-supplied logo at
-`assets/french-conversation/branding/speak-french-easy-logo.png` with the saved
-assets. `../branding.json` configures the shared watermark: 144px, top 64px,
+The user-supplied logo is versioned at
+`prototypes/french-conversation/branding/speak-french-easy-logo.png` and packaged
+in the Reels image. `../branding.json` configures the shared watermark: 144px, top 64px,
 right 52px, 90% opacity. The builder embeds the original PNG unchanged and uses
 a circular CSS viewport to hide the outer white corners. The title reserves
 space beside it. Built reviews need no external image files or network access.
