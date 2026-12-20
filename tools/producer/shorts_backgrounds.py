@@ -45,6 +45,7 @@ def save_appearance(folder, settings):
     image = folder / "background.jpg"
     save(folder / "appearance.json", {
         "showCharacters": settings.get("show_characters", True),
+        "showDesk": settings.get("show_desk", settings.get("show_characters", True)),
         "backgroundImage": "data:image/jpeg;base64," + base64.b64encode(image.read_bytes()).decode()
         if image.is_file() else None,
     })

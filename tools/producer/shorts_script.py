@@ -25,6 +25,7 @@ class ShortTopic(BaseModel):
     background: Literal["neutral", "reception", "police", "shop"] = "reception"
     background_image: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     show_characters: bool = True
+    show_desk: bool = True
     emma_outfit: Literal["casual", "teacher", "police"] = "teacher"
     lucas_outfit: Literal["casual", "teacher", "police"] = "casual"
     left_name: str = Field(default="Réceptionniste", min_length=1, max_length=32)

@@ -13,7 +13,8 @@ Use **Upload your background image** to choose a PNG, JPEG or WebP (up to 10 MB
 and 20 megapixels). It fills the scene above the captions with a centered crop;
 the preview shows the crop. **Conversation setting** still guides the dialogue
 and default speaker roles. **Use setting background** removes the uploaded image.
-Uncheck **Show characters and desk** for a background-only scene: the title,
+Use **Show characters** and **Show desk** independently; uncheck **Show desk**
+to keep the characters without the counter. Uncheck both for a background-only scene: the title,
 channel logo, bilingual captions, highlighting and both voices remain.
 The image and visibility choice are frozen when you create a Reel; earlier
 Reels keep their saved appearance.

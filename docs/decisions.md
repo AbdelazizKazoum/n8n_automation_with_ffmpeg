@@ -3,9 +3,9 @@
 - **User-selected Reels backgrounds and optional cast.** Accept bounded raster
   uploads, normalize them to JPEG and freeze a copy per new job. Embed images
   in reviews, center-crop above the existing caption panel and preserve the
-  setting as the dialogue context. Character visibility hides the entire
-  cast/desk foreground; branding, title, captions and recorded voices remain.
-  Missing new settings keep existing jobs compatible.
+  setting as the dialogue context. Character and desk visibility are separate;
+  branding, title, captions and recorded voices remain. For older jobs without
+  a desk option, the desk follows their saved character visibility.
 
 - **Independent complete Reels pipeline.** After approval of the recorded proof,
   use a separate service at 8093 and `FrenchConversationShorts1`; preserve podcast

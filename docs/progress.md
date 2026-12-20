@@ -2,6 +2,12 @@
 
 ## Implemented
 
+- Reels have separate **Show characters** and **Show desk** switches, so the
+  counter can be removed while keeping the hosts. Both choices persist per job
+  and update styling previews. Existing jobs retain their saved appearance.
+  Reels service rebuilt and updated while idle.
+  No tests or example renders were run for this change, as requested.
+
 - Reels studio accepts uploaded PNG/JPEG/WebP backgrounds and can hide the entire
   character/desk foreground while retaining the title, logo, bilingual captions
   and voices. Preview follows both choices; jobs freeze their own image copy and

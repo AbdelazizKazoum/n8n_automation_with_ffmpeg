@@ -121,10 +121,10 @@ class Reels(unittest.TestCase):
         self.assertEqual(base64.b64decode(appearance['backgroundImage'].split(',')[1]), original)
         self.assertEqual(Store(self.temp.name).get(job['id'])['settings'], self.settings)
         # An older job with neither new field retains its original visible cast.
-        old = main.store.create({k: v for k, v in self.settings.items() if k not in ('background_image', 'show_characters')})
+        old = main.store.create({k: v for k, v in self.settings.items() if k not in ('background_image', 'show_characters', 'show_desk')})
         old_folder = main.store.folder(old['id'])
         main.media.prepare_appearance(old_folder)
-        self.assertEqual(load(old_folder / 'appearance.json'), {'showCharacters': True, 'backgroundImage': None})
+        self.assertEqual(load(old_folder / 'appearance.json'), {'showCharacters': True, 'showDesk': True, 'backgroundImage': None})
 
     @unittest.skipUnless(Image, 'Image-upload dependencies are in shorts-service')
     def test_custom_preview_cache_and_appearance_reach_both_build_stages(self):

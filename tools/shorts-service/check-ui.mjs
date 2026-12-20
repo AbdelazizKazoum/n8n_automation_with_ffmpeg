@@ -69,7 +69,8 @@ try{
   const customFrame=page.frameLocator('#scene-preview');
   await customFrame.locator('#desk-foreground').waitFor({state:'visible'});
   await page.locator('#show-characters').uncheck();
-  await page.waitForFunction(()=>{const d=document.getElementById('scene-preview').contentDocument;return document.getElementById('preview-wrap').getAttribute('aria-busy')==='false'&&getComputedStyle(d.getElementById('desk-foreground')).display==='none';});
+  await page.locator('#show-desk').uncheck();
+  await page.waitForFunction(()=>{const d=document.getElementById('scene-preview').contentDocument;return document.getElementById('preview-wrap').getAttribute('aria-busy')==='false'&&getComputedStyle(d.querySelector('.css-character')).display==='none'&&getComputedStyle(d.getElementById('service-desk')).display==='none';});
   for(const selector of ['#custom-background','#topic','#channel-watermark','#panel','.dialogue-fr','.dialogue-en'])assert.ok(await customFrame.locator(selector).first().isVisible(),selector+' must remain visible');
   const layering=await page.evaluate(()=>{const d=document.getElementById('scene-preview').contentDocument;const title=d.getElementById('topic'),b=title.getBoundingClientRect();return d.elementFromPoint(b.left+b.width/2,b.top+b.height/2).closest('#topic')!==null;});
   assert.ok(layering,'Uploaded background must not cover the title');
@@ -80,12 +81,13 @@ try{
   });
   await page.locator('#create').click();await page.waitForFunction(()=>document.getElementById('form-status').textContent.includes('queued'));
   assert.equal(submitted.target_seconds,105);assert.equal(submitted.background,'reception');assert.equal(submitted.emma_outfit,'teacher');assert.equal(submitted.left_name,'Réceptionniste');
-  assert.match(submitted.background_image,/^[0-9a-f]{64}$/);assert.equal(submitted.show_characters,false);
+  assert.match(submitted.background_image,/^[0-9a-f]{64}$/);assert.equal(submitted.show_characters,false);assert.equal(submitted.show_desk,false);
   await page.locator('#remove-background').click();await scene('reception');
   await page.waitForFunction(()=>!document.getElementById('scene-preview').contentDocument.getElementById('custom-background'));
-  assert.equal(await customFrame.locator('#desk-foreground').isVisible(),false);
+  assert.equal(await customFrame.locator('.css-character').first().isVisible(),false);
+  assert.equal(await customFrame.locator('#service-desk').isVisible(),false);
   await page.locator('#show-characters').check();await scene('reception');
-  await page.waitForFunction(()=>{const d=document.getElementById('scene-preview').contentDocument;return getComputedStyle(d.getElementById('desk-foreground')).display!=='none';});
+  await page.waitForFunction(()=>{const d=document.getElementById('scene-preview').contentDocument;return getComputedStyle(d.querySelector('.css-character')).display!=='none';});
   await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await page.setViewportSize({width:320,height:740});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await page.waitForFunction(()=>{const box=document.getElementById('preview-wrap').getBoundingClientRect(),frame=document.getElementById('scene-preview').getBoundingClientRect();return Math.abs(box.width-frame.width)<1&&Math.abs(box.height-frame.height)<1;});

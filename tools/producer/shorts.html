@@ -18,7 +18,7 @@
 <label>Target length<select name="target_seconds"><option value="90">1 min 30 sec</option><option value="105" selected>1 min 45 sec</option><option value="120">2 minutes</option></select></label>
 <label class="wide">Conversation setting<select name="background" id="background"></select></label>
 <div class="wide"><label for="background-upload">Upload your background image</label><input id="background-upload" type="file" accept="image/png,image/jpeg,image/webp"><div class="upload-actions"><p class="note" id="upload-status" role="status">Optional · PNG, JPEG or WebP, up to 10 MB. Center-cropped to fill the scene above the captions.</p><button id="remove-background" type="button" class="secondary" hidden>Use setting background</button></div></div>
-<div class="wide"><label class="checkbox"><input name="show_characters" id="show-characters" type="checkbox" checked>Show characters and desk</label><p class="note">Turn off for just the background with the title, logo and captions. Both voices stay.</p></div>
+<div class="wide"><label class="checkbox"><input name="show_characters" id="show-characters" type="checkbox" checked>Show characters</label><label class="checkbox"><input name="show_desk" id="show-desk" type="checkbox" checked>Show desk</label><p class="note">Choose each separately. Turn both off for just the background with the title, logo and captions. Both voices stay.</p></div>
 <label>Left speaker name / role<input name="left_name" id="left-name" value="Réceptionniste" required maxlength="32"></label>
 <label>Right speaker name / role<input name="right_name" id="right-name" value="Lucas" required maxlength="32"></label>
 <label>Emma’s outfit<select name="emma_outfit" id="emma-outfit"></select></label>
@@ -45,7 +45,7 @@ previewPlay.onclick=()=>{
   if(previewPlaying)cast.play();else cast.stop();
   previewPlay.textContent=previewPlaying?'Pause preview':'Play preview';
 };
-function data(){const d=Object.fromEntries(new FormData(form));d.emma_outfit=$('emma-outfit').value;d.lucas_outfit=$('lucas-outfit').value;d.target_seconds=Number(d.target_seconds);d.show_characters=$('show-characters').checked;d.background_image=backgroundImage;return d;}
+function data(){const d=Object.fromEntries(new FormData(form));d.emma_outfit=$('emma-outfit').value;d.lucas_outfit=$('lucas-outfit').value;d.target_seconds=Number(d.target_seconds);d.show_characters=$('show-characters').checked;d.show_desk=$('show-desk').checked;d.background_image=backgroundImage;return d;}
 async function api(url,settings={}){const response=await fetch(url,{headers:{'Content-Type':'application/json'},...settings});if(!response.ok){const error=await response.json().catch(()=>({}));throw Error(typeof error.detail==='string'?error.detail:'Check the form and try again.');}return response;}
 function el(tag,text,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;}
 function fileURL(job,name){return '/jobs/'+job.id+'/files/'+name;}
@@ -110,6 +110,7 @@ $('background-upload').onchange=async()=>{
 };
 $('remove-background').onclick=()=>{backgroundImage=null;$('remove-background').hidden=true;$('upload-status').className='note';$('upload-status').textContent='Using the conversation setting background.';requestPreview();};
 $('show-characters').onchange=()=>{for(const id of ['emma-outfit','lucas-outfit'])$(id).disabled=!$('show-characters').checked;requestPreview();};
+$('show-desk').onchange=()=>requestPreview();
 function resizePreview(){$('scene-preview').style.transform='scale('+($('preview-wrap').clientWidth/1080)+')';}
 const previewSize=new ResizeObserver(resizePreview);previewSize.observe($('preview-wrap'));resizePreview();
 (async()=>{options=await (await api('/options')).json();for(const [key,label]of Object.entries(options.backgrounds))$('background').add(new Option(label,key));$('background').value='reception';for(const id of ['emma-outfit','lucas-outfit'])for(const[key,label]of Object.entries(options.outfits))$(id).add(new Option(label,key));$('emma-outfit').value='teacher';$('lucas-outfit').value='casual';$('background').onchange=()=>{[$('left-name').value,$('right-name').value]=options.roles[$('background').value];requestPreview();};for(const name of ['level','emma_outfit','lucas_outfit'])form.elements[name].addEventListener('change',()=>requestPreview());for(const id of ['left-name','right-name'])$(id).addEventListener('input',()=>requestPreview());requestPreview(true);await refresh();setInterval(refresh,4000);})().catch(error=>{$('form-status').textContent=error.message;$('preview-note').className='error';$('preview-note').textContent='Scene preview could not load. Please reload the page.';$('preview-wrap').setAttribute('aria-busy','false');});

@@ -9,9 +9,10 @@ start production. The page can close while production continues.
 **Upload your background image** accepts PNG/JPEG/WebP up to 10 MB and 20
 megapixels. The scene uses a centered cover crop above the caption panel.
 The conversation setting continues to guide writing and default names; **Use
-setting background** restores its illustrated background. Uncheck **Show
-characters and desk** to keep just the background, title, logo and captions;
-French voices and word timing stay active. Both choices update the preview.
+setting background** restores its illustrated background. **Show characters**
+and **Show desk** are separate choices: hide the desk while keeping the hosts,
+or uncheck both to keep just the background, title, logo and captions.
+French voices and word timing stay active. All choices update the preview.
 
 `FrenchConversationShorts1` in n8n handles Gemini model discovery, JSON dialogue
 writing and Zephyr/Puck recording using the existing n8n credential. The separate
@@ -66,7 +67,7 @@ timed-out request stops after its persisted lease; check n8n/quota before retryi
 A service restart resumes local stages and preserves outstanding request leases.
 Render/export retries keep the original WAV. A stopped script/preflight job can
 be edited as JSON before recording; preserve matched French/English chunks.
-Background/image/character visibility/outfit/name choices are frozen per job;
+Background/image/character and desk visibility/outfit/name choices are frozen per job;
 make a new job to change them.
 
 ```sh
