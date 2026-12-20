@@ -7,12 +7,21 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 
 const require=createRequire(import.meta.url),{chromium}=require(process.argv[2]||'playwright');
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../..');
-const output=path.join(root,'assets/french-conversation/previews/desk-cast-20261220-d'),errors=[];
+const output=path.join(root,'assets/french-conversation/previews/desk-cast-20261220-e'),errors=[];
 const browser=await chromium.launch({headless:true,...(process.argv[3]?{executablePath:process.argv[3]}:{})});
 try{
   const page=await browser.newPage({viewport:{width:1080,height:1920},deviceScaleFactor:1});
   page.on('pageerror',error=>errors.push(error.message));await page.route(/^https?:/,route=>route.abort());
   await page.goto(pathToFileURL(path.join(output,'review.html')).href+'?export');await page.evaluate(()=>window.deskCastReady);
+  const watermark=await page.evaluate(()=>{
+    const logo=document.getElementById('channel-watermark'),image=logo.querySelector('img'),rect=logo.getBoundingClientRect();
+    const intersects=other=>rect.left<other.right&&rect.right>other.left&&rect.top<other.bottom&&rect.bottom>other.top;
+    if(!image.complete||!image.naturalWidth||rect.left<0||rect.right>1080||rect.top<0||rect.bottom>1140)throw new Error('Watermark is missing or out of bounds');
+    for(const element of document.querySelectorAll('.topic,.head,#panel'))if(intersects(element.getBoundingClientRect()))throw new Error('Watermark covers title, face or captions');
+    return {...window.deskData.branding,bounds:{left:rect.left,top:rect.top,width:rect.width,height:rect.height},naturalWidth:image.naturalWidth,naturalHeight:image.naturalHeight};
+  });
+  const embeddedLogo=await page.locator('#channel-watermark img').getAttribute('src');
+  assert.deepEqual(Buffer.from(embeddedLogo.split(',')[1],'base64'),await readFile(path.join(root,watermark.logo)));
   const result=await page.evaluate(()=>{
     const api=window.deskCast,foreground=document.getElementById('desk-foreground'),backgrounds=Object.keys(window.deskData.backgrounds);
     if(foreground.querySelector('img,image,canvas,.trousers,.belt'))throw new Error('Desk cast must remain code-drawn and upper-body only');
@@ -66,6 +75,7 @@ try{
   const art=await browser.newPage({viewport:{width:1080,height:1140},deviceScaleFactor:1});
   art.on('pageerror',error=>errors.push(error.message));await art.route(/^https?:/,route=>route.abort());
   await art.goto(pathToFileURL(path.join(output,'artwork.html')).href+'?export');await art.evaluate(()=>window.deskCastReady);
+  assert.equal(await art.locator('#channel-watermark').isVisible(),false);
   await art.evaluate(()=>window.deskCast.setTime(2.4));
   const artwork=await art.locator('#frame').screenshot({omitBackground:true,path:path.join(output,'desk-cast-transparent.png')});
   for(const background of result.backgrounds){
@@ -97,6 +107,6 @@ try{
   const before=await page.locator('#desk-foreground').innerHTML();await page.selectOption('#desk-background','police');assert.equal(await page.locator('#desk-foreground').innerHTML(),before);
   for(const [file,hash]of Object.entries(result.podcastSourceHashes))assert.equal(createHash('sha256').update(await readFile(path.join(root,'video-editor-service/studio',file))).digest('hex'),hash);
   assert.deepEqual(errors,[]);
-  const report={...result,alpha,acceptedArtworkPixelIdenticalAtFourTimes:true,transparentForegroundPixelIdenticalAcrossBackgrounds:true,mobile,errors,audio:'not-recorded',mouthTiming:'illustrative-only',productionChanges:false};
+  const report={...result,watermark:{...watermark,originalLogoBytesPreserved:true,noOverlap:true,excludedFromTransparentCast:true},alpha,acceptedArtworkPixelIdenticalAtFourTimes:true,transparentForegroundPixelIdenticalAcrossBackgrounds:true,mobile,errors,audio:'not-recorded',mouthTiming:'illustrative-only',productionChanges:false};
   await writeFile(path.join(output,'verification.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));
 }finally{await browser.close();}

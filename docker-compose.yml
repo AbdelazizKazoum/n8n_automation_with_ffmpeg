@@ -73,6 +73,27 @@ services:
       - ./assets/videos:/videos:ro
       - ./assets/Speak French Easy:/exports
 
+  shorts-service:
+    build:
+      context: .
+      dockerfile: tools/shorts-service/Dockerfile
+    restart: unless-stopped
+    user: "${EDITOR_UID:-1000}:${EDITOR_GID:-1000}"
+    ports:
+      - "127.0.0.1:8093:8093"
+    environment:
+      - XDG_CONFIG_HOME=/tmp/sfe-reels-config
+      - XDG_CACHE_HOME=/tmp/sfe-reels-cache
+      - SHORTS_DATA=/repo/assets/french-conversation
+    volumes:
+      - ./assets/french-conversation:/repo/assets/french-conversation
+    shm_size: '256mb'
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8093/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
   whisper-service:
     build: ./whisper-service
     container_name: whisper-service

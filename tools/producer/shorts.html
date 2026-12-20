@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Speak French Easy · Reels studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5ef;color:#173f36;font:16px/1.5 Arial,sans-serif}main{max-width:1140px;margin:auto;padding:32px 24px}header{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:24px}h1{font-size:29px;margin:0}h2{font-size:21px;margin:0 0 18px}p{margin:6px 0 16px;color:#4d665c}a{color:#1a6553}section,.job{background:white;border:1px solid #dae3d9;border-radius:18px;padding:24px;margin-bottom:20px}.layout{display:grid;grid-template-columns:1.3fr 1fr;gap:20px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:16px}label{display:block;font-size:14px;font-weight:700}input,select,textarea,button{font:inherit;color:inherit;border-radius:9px;padding:11px 12px;border:1px solid #b8cbbf;width:100%;margin-top:6px}textarea{resize:vertical}button{cursor:pointer;background:#1c5849;color:white;border-color:#1c5849;font-weight:700;width:auto;padding:12px 20px}button.secondary{color:#215347;background:#f4f7f1;border-color:#c4d6c9}button:disabled{opacity:.55;cursor:wait}.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}.note{font-size:13px;margin-top:12px}.error{color:#9b392e}.job h3{margin:0;font-size:19px}.job-top{display:flex;justify-content:space-between;gap:20px}.badge{font-size:13px;background:#edf3ea;border-radius:20px;padding:5px 12px;white-space:nowrap;align-self:flex-start}.downloads{display:flex;gap:15px;flex-wrap:wrap;margin:12px 0}.downloads a{font-weight:700;font-size:14px}video{width:216px;max-width:100%;display:block;border-radius:10px;margin-top:16px;background:#173f36}progress{width:100%;accent-color:#276154}#form-status{min-height:24px}#preview-wrap{width:270px;height:480px;margin:auto;overflow:hidden;border-radius:14px;background:#e9eee5}iframe{width:1080px;height:1920px;transform:scale(.25);transform-origin:top left;border:0}details{margin-top:12px}details textarea{font:13px/1.5 monospace;min-height:250px}.empty{padding:12px 0}header a{font-size:14px}#preview-note{font-size:13px;text-align:center;margin-top:12px}@media(max-width:780px){main{padding:20px 14px}.layout{grid-template-columns:1fr}header{align-items:flex-start}section,.job{padding:18px}.fields{gap:12px}.job-top{flex-direction:column;gap:8px}}
+</style>
+<main>
+<header><div><h1>Reels studio</h1><p>Speak French Easy · Instagram & TikTok</p></div><a href="http://localhost:8092">Podcast planner ↗</a></header>
+<div class="layout"><section><h2>Create a conversation</h2>
+<form id="create-form">
+<label>Topic<textarea name="topic" rows="3" required minlength="4" maxlength="600" placeholder="A visitor arrives at a company for an appointment and asks the receptionist for help."></textarea></label>
+<div class="fields">
+<label>French level<select name="level"><option>A1</option><option selected>A2</option><option>B1</option></select></label>
+<label>Target length<select name="target_seconds"><option value="90">1 min 30 sec</option><option value="105" selected>1 min 45 sec</option><option value="120">2 minutes</option></select></label>
+<label style="grid-column:1/-1">Background<select name="background" id="background"></select></label>
+<label>Left speaker name / role<input name="left_name" id="left-name" value="Réceptionniste" required maxlength="32"></label>
+<label>Right speaker name / role<input name="right_name" id="right-name" value="Lucas" required maxlength="32"></label>
+<label>Emma’s outfit<select name="emma_outfit" id="emma-outfit"></select></label>
+<label>Lucas’s outfit<select name="lucas_outfit" id="lucas-outfit"></select></label>
+</div>
+<div class="actions"><button id="create" type="submit">Create Reel</button><button id="preview" class="secondary" type="button">Preview styling</button></div>
+<p class="note">French voices · English translations · word highlighting · channel watermark</p>
+<p class="note">Creation uses your n8n Gemini connection. Final length depends on the recording. Exports are ready for your review and posting.</p>
+<p id="form-status" role="status"></p>
+</form></section>
+<section><h2>Scene preview</h2><div id="preview-wrap"><iframe id="scene-preview" title="Reels styling preview" sandbox="allow-scripts allow-same-origin"></iframe></div><p id="preview-note">Choose your styling, then preview it before creating.</p></section></div>
+<h2>Your Reels</h2><div id="jobs" aria-live="polite"><p class="empty">Loading…</p></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),form=$('create-form'),stages={catalog:'Checking models',script:'Writing dialogue',preflight:'Checking subtitles',voice:'Recording French voices',align:'Aligning words',render:'Animating & rendering',export:'Checking & exporting',ready:'Ready'};
+let options,lastJobs='',refreshing=false;
+function data(){const d=Object.fromEntries(new FormData(form));d.target_seconds=Number(d.target_seconds);return d;}
+async function api(url,settings={}){const response=await fetch(url,{headers:{'Content-Type':'application/json'},...settings});if(!response.ok){const error=await response.json().catch(()=>({}));throw Error(typeof error.detail==='string'?error.detail:'Check the form and try again.');}return response;}
+function el(tag,text,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;}
+function fileURL(job,name){return '/jobs/'+job.id+'/files/'+name;}
+function renderJobs(jobs){
+  const active=document.activeElement;if(active?.closest('#jobs details'))return;
+  const key=JSON.stringify(jobs);if(key===lastJobs)return;lastJobs=key;
+  $('jobs').replaceChildren();if(!jobs.length){$('jobs').append(el('p','Your first conversation will appear here.','empty'));return;}
+  for(const job of jobs){
+    const card=el('article',undefined,'job'),top=el('div',undefined,'job-top'),title=el('div');title.append(el('h3',job.title||job.settings.topic),el('p',`${job.settings.level} · ${options.backgrounds[job.settings.background]} · target ${job.settings.target_seconds}s${job.duration_seconds?' · recorded '+job.duration_seconds.toFixed(1)+'s':''}`));top.append(title,el('span',job.error?'Stopped · '+stages[job.stage]:stages[job.stage],'badge'));card.append(top);
+    if(job.render_progress&&job.stage==='render'){const p=el('progress');p.max=100;p.value=job.render_progress.percent;card.append(p,el('p',job.render_progress.percent+'% rendered','note'));}
+    if(job.error){card.append(el('p',job.error,'error'));const retry=el('button',job.stage==='script'||job.stage==='voice'?'Retry generation':'Retry saved work','secondary');retry.onclick=async()=>{retry.disabled=true;try{await api('/jobs/'+job.id+'/retry',{method:'POST'});await refresh();}catch(error){retry.disabled=false;card.append(el('p',error.message,'error'));}};card.append(retry);}
+    if(job.duration_note)card.append(el('p',job.duration_note,'note'));
+    const files=el('div',undefined,'downloads');for(const [name,label] of [['video.mp4','Download video'],['review.html','Interactive review'],['dialogue.md','Dialogue'],['dialogue-fr.srt','French SRT'],['dialogue-en.srt','English SRT']])if(job.files.includes(name)){const a=el('a',label);a.href=fileURL(job,name)+(name==='video.mp4'?'?download=true':'');if(name!=='video.mp4'){a.target='_blank';a.rel='noopener';}files.append(a);}card.append(files);
+    if(job.stage==='ready'){const video=el('video');video.controls=true;video.preload='none';video.src=fileURL(job,'video.mp4');video.poster=fileURL(job,'thumbnail.jpg');card.append(video);}
+    if(job.error&&['script','preflight'].includes(job.stage)){
+      const detail=el('details'),summary=el('summary','Edit dialogue before recording'),area=el('textarea');area.setAttribute('aria-label','Dialogue JSON');const note=el('p','Keep matched French/English chunks and alternating speakers.','note'),save=el('button','Save & continue','secondary');
+      detail.append(summary,note,area,save);detail.ontoggle=async()=>{if(detail.open&&!area.value&&job.files.includes('script.json'))area.value=JSON.stringify(await (await api(fileURL(job,'script.json'))).json(),null,2);};
+      save.onclick=async()=>{try{await api('/jobs/'+job.id+'/script',{method:'PUT',body:JSON.stringify({script:JSON.parse(area.value)})});detail.open=false;await refresh();}catch(error){note.textContent=error.message;note.className='error';}};card.append(detail);
+    }
+    $('jobs').append(card);
+  }
+}
+async function refresh(){if(refreshing)return;refreshing=true;try{renderJobs(await (await api('/jobs')).json());}catch(error){$('form-status').textContent=error.message;}finally{refreshing=false;}}
+form.onsubmit=async event=>{event.preventDefault();$('create').disabled=true;$('form-status').className='';try{const job=await (await api('/jobs',{method:'POST',body:JSON.stringify(data())})).json();$('form-status').textContent='Reel queued. You can close this page; production continues in the background.';await refresh();}catch(error){$('form-status').className='error';$('form-status').textContent=error.message;}finally{$('create').disabled=false;}};
+$('preview').onclick=async()=>{$('preview').disabled=true;try{const result=await (await api('/preview',{method:'POST',body:JSON.stringify({...data(),topic:data().topic||'A helpful everyday conversation at a service desk.'})})).json();$('scene-preview').src=result.url+'?export';$('preview-note').textContent='Styling preview · example dialogue';}catch(error){$('preview-note').textContent=error.message;}finally{$('preview').disabled=false;}};
+(async()=>{options=await (await api('/options')).json();for(const [key,label]of Object.entries(options.backgrounds))$('background').add(new Option(label,key));$('background').value='reception';for(const id of ['emma-outfit','lucas-outfit'])for(const[key,label]of Object.entries(options.outfits))$(id).add(new Option(label,key));$('emma-outfit').value='teacher';$('lucas-outfit').value='casual';$('background').onchange=()=>{[$('left-name').value,$('right-name').value]=options.roles[$('background').value];};await refresh();setInterval(refresh,4000);})().catch(error=>{$('form-status').textContent=error.message;});
+</script></html>

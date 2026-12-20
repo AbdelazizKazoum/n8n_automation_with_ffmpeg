@@ -1,0 +1,313 @@
+{
+  "id": "FrenchConversationShorts1",
+  "name": "Speak French Easy · Instagram and TikTok Reels",
+  "active": false,
+  "nodes": [
+    {
+      "id": "bcae41c3-97da-42ad-ab1d-a92b091c0689",
+      "name": "Check Reels queue",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds",
+              "secondsInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "aef2a854-0260-4053-aee1-9451f382c90d",
+      "name": "Manual Reels run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        180
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "a65b8dc9-c172-4ab5-8289-e7c218c18398",
+      "name": "Next Reels stage",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        280,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://shorts-service:8093/dispatch",
+        "options": {
+          "timeout": 30000
+        }
+      }
+    },
+    {
+      "id": "3c05e04b-9d0c-4b0e-af2e-670cbfa009a2",
+      "name": "Gemini work?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        560,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fd9c80a8-2505-4b36-a30f-f2e88243d7be",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "gemini",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c7c2aecf-a823-4503-a2d2-5fae4a8a0d3a",
+      "name": "Gemini · Reels script and voices",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1070,
+        140
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}",
+        "options": {
+          "timeout": 290000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "BIND_GEMINI",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "1c2b8fdc-17a3-475d-b5cd-feaad950d5d7",
+      "name": "Return Reels result",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1390,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://shorts-service:8093/gemini/result",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { id: $('Next Reels stage').first().json.id, ticket: $('Next Reels stage').first().json.ticket, status: Number($json.statusCode || 0), result: $json.statusCode === 200 ? $json.body : null } }}",
+        "options": {
+          "timeout": 30000
+        }
+      }
+    },
+    {
+      "id": "268a4310-2999-4706-b2f6-5620012aa61e",
+      "name": "Model discovery?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        800,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0d890e3e-cdf6-4bcf-8df7-9488c72d1948",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "catalog",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e1cdf410-41f7-4a29-883d-c89a12f3472e",
+      "name": "Gemini · Available Reels models",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1070,
+        -160
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": false,
+        "options": {
+          "timeout": 290000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "BIND_GEMINI",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Check Reels queue": {
+      "main": [
+        [
+          {
+            "node": "Next Reels stage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Reels run": {
+      "main": [
+        [
+          {
+            "node": "Next Reels stage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Next Reels stage": {
+      "main": [
+        [
+          {
+            "node": "Gemini work?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini work?": {
+      "main": [
+        [
+          {
+            "node": "Model discovery?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini · Reels script and voices": {
+      "main": [
+        [
+          {
+            "node": "Return Reels result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Model discovery?": {
+      "main": [
+        [
+          {
+            "node": "Gemini · Available Reels models",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gemini · Reels script and voices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini · Available Reels models": {
+      "main": [
+        [
+          {
+            "node": "Return Reels result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

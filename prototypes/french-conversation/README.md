@@ -7,14 +7,22 @@ should use HTML/CSS animation like the podcast prototype. The current
 requested. Their original podcast portraits remain; torso, outfits and continuous
 full-arm silhouettes are redrawn in code, with clear space between the figures.
 Cast placement keeps the caption guides and shared scene/panel boundary.
-The next recording target is roughly 30 seconds, then 60–120-second stories.
+The [first voiced proof](voiced-test/README.md) now provides a 22-second police-desk
+dialogue with saved Gemini audio, local Whisper word timing and audio-driven
+animation. The user approved it. The complete independent [Reels service and n8n
+workflow](../../tools/shorts-service/README.md) now accept topic, styling and
+background, write a 1½–2-minute conversation and record/align/animate/export it.
 The accepted cast also has a [reusable service-counter variant](desk-cast/README.md):
 Emma behind a neutral desk and Lucas on the visitor side. Their clothes, artwork
 and motion stay fixed while only the background determines the context.
 
 ## Review files
 
-- `assets/french-conversation/previews/desk-cast-20261220-d/artwork.html`:
+- `assets/french-conversation/proofs/police-voiced-20261220-a/police-voiced.mp4`:
+  first real-dialogue test with ten French turns, bilingual captions, original
+  voices and recorded timing. `review.html` plays the same audio; script, WAV,
+  SRTs, local timing and verification are saved beside it. Mouth shapes are basic.
+- `assets/french-conversation/previews/desk-cast-20261220-e/artwork.html`:
   reusable transparent desk/cast animation. `desk-cast-transparent.png` and
   `desk-cast-transparent.webm` are foreground assets. `review.html` switches
   neutral/reception/police/shop backgrounds with the same foreground and two-sided
@@ -24,6 +32,8 @@ and motion stay fixed while only the background determines the context.
   in `-b`. The refined panel has bold French, darker translations, quiet speaker cues and French
   phrase breaks. `desk-contexts-silent.mp4`
   demonstrates three contextual backgrounds.
+  The supplied channel logo is embedded as a fixed top-right watermark; its
+  shared configuration is `branding.json`. Transparent cast assets exclude it.
 - `assets/french-conversation/previews/html-css-cast-20261220-c/review.html`:
   current waist-up HTML/CSS animation test with no legs, head/body movement, blinks, illustrative
   mouths, full-arm gestures, three settings and independent outfit controls.
@@ -71,14 +81,13 @@ and motion stay fixed while only the background determines the context.
 - `bakery-script.json` here: original beginner dialogue, translations and proposed
   matched caption chunks. No timestamps or audio are implied by this draft.
 
-Generated media stays under the existing ignored `assets/` tree. The proposed
-job/export paths and workflow name are reserved design choices, not implemented
-services or an importable workflow. Production podcast and folder inputs, saved
-jobs, Compose services, templates and completed videos are untouched.
+Generated media stays under the existing ignored `assets/` tree. Reels jobs and
+exports now use the separate service and importable workflow described above.
+Production podcast and folder inputs, saved jobs and completed videos are untouched.
 
 ## Design and phone readability
 
-Target video: 1080 × 1920 at 30 fps. Hold a warm, uncluttered conversation two-shot
+Target video: 1080 × 1920 at 24 fps. Hold a warm, uncluttered conversation two-shot
 with distinct character silhouettes and clothing appropriate to the topic. French
 is the primary caption, with a smaller English translation and a speaker label.
 The reusable cream dialogue panel fills the entire lower frame, x=0–1080,
@@ -132,7 +141,7 @@ node prototypes/french-conversation/html-cast/build.mjs
 
 The script does not activate n8n, call Gemini or modify finished episodes.
 
-## Proposed implementation after visual review
+## Original implementation plan (now integrated)
 
 1. Extend the separate offline 9:16 rig composition into a rendering service. Reuse approved
    blink/head/listener motion ideas from `video-editor-service/studio/motion.py`
@@ -159,5 +168,6 @@ The script does not activate n8n, call Gemini or modify finished episodes.
    `assets/french-conversation/`. Expand to two/three characters, different outfits
    and locations, and longer stories after this process is proven.
 
-No Gemini calls, voice generation, renderer deployment or workflow activation
-have been performed for these asset proofs. Social publishing is outside scope.
+The old asset-only proofs remain reproducible without Gemini calls. Production
+Reels now use the separate service described above. Exact phoneme-based lips,
+a third character and social publishing remain future extensions.

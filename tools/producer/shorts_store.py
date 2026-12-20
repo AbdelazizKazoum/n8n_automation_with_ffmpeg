@@ -1,0 +1,62 @@
+"""Atomic, separate persisted Reels jobs. No podcast state is opened here."""
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import re
+import secrets
+
+
+def save(path, data):
+    temp = path.with_name(path.name + ".tmp")
+    temp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+    temp.replace(path)
+
+
+def load(path):
+    return json.loads(path.read_text())
+
+
+class Store:
+    def __init__(self, root):
+        self.root = Path(root)
+        (self.root / "jobs").mkdir(parents=True, exist_ok=True)
+        (self.root / "exports").mkdir(exist_ok=True)
+
+    def folder(self, id_):
+        if not re.fullmatch(r"reel-[0-9a-f]{12}", id_):
+            raise KeyError("Unknown Reel")
+        folder = self.root / "jobs" / id_
+        if not (folder / "job.json").is_file():
+            raise KeyError("Unknown Reel")
+        return folder
+
+    def jobs(self):
+        return sorted((load(p) for p in (self.root / "jobs").glob("reel-*/job.json")),
+                      key=lambda j: j["created"])
+
+    def create(self, settings):
+        id_ = "reel-" + secrets.token_hex(6)
+        folder = self.root / "jobs" / id_
+        folder.mkdir()
+        job = dict(id=id_, created=datetime.now(timezone.utc).isoformat(),
+                   settings=settings, stage="catalog", version=1)
+        self.write(job)
+        return job
+
+    def write(self, job):
+        save(self.root / "jobs" / job["id"] / "job.json", job)
+
+    def get(self, id_):
+        return load(self.folder(id_) / "job.json")
+
+    def public(self, job):
+        result = {k: v for k, v in job.items() if k != "pending"}
+        result["waiting_for_response"] = "pending" in job
+        folder = self.folder(job["id"])
+        allowed = ("video.mp4", "review.html", "thumbnail.jpg", "script.json", "dialogue.md",
+                   "dialogue.wav", "dialogue-fr.srt", "dialogue-en.srt", "verification.json", "metadata.json")
+        result["files"] = [name for name in allowed if (folder / name).is_file()
+                           and (name != "review.html" or (folder / "video.mp4").is_file())]
+        if (folder / "render-progress.json").is_file() and job["stage"] == "render":
+            result["render_progress"] = load(folder / "render-progress.json")
+        return result

@@ -1,7 +1,55 @@
-# Automatic YouTube video creation
+# Automatic video creation
+
+## Instagram and TikTok Reels
+
+Open the [Reels studio](http://localhost:8093). Enter a topic, choose A1/A2/B1,
+a 90/105/120-second target, background, speaker names/roles and each outfit.
+**Preview styling** checks the approved waist-up Emma/Lucas desk scene;
+**Create Reel** queues the complete job. The browser can close while it runs.
+
+The separate [Reels workflow](http://localhost:5678/workflow/FrenchConversationShorts1)
+writes a short bilingual conversation, validates caption fit, records French
+Zephyr/Puck voices, aligns words locally, animates and exports 1080 × 1920 video.
+The writing prompt targets about 200–240 French words; clear word-count outliers get
+at most one text revision before recording. Timing remains advisory. Recorded speed is preserved. Actual
+length is shown, with a note if outside 90–120 seconds. Mouth shapes are approximate.
+
+Download the finished video, dialogue and bilingual SRT from the studio. Durable
+jobs live in `assets/french-conversation/jobs/`; organized exports under
+`assets/french-conversation/exports/` also contain audio, thumbnail, interactive
+review, timing, verification, a metadata draft and a hash manifest. Background,
+outfits and names are frozen per job. Existing podcast/folder jobs stay separate.
+
+```sh
+docker compose up -d --no-deps --build shorts-service
+python3 tools/shorts-service/install-workflow.py
+docker compose exec -T n8n n8n publish:workflow --id=FrenchConversationShorts1
+curl --fail http://localhost:8093/health
+```
+
+The installer reuses the podcast's Gemini credential reference without exporting
+secrets. Alternatively import `workflows/french-conversation-shorts.json`, bind
+the Gemini credential and publish it. The worker polls every 15 seconds. No social
+posting is configured. Stopped local stages use **Retry saved work**; remote failures
+need a manual **Retry generation** after checking n8n/quota. There are no automatic
+voice retries. Script/preflight errors can be edited before recording. Restarts
+retain saved stages and outstanding request leases. See [setup, recovery and
+offline checks](tools/shorts-service/README.md).
+
+## Earlier Reels design proofs
+
+The first **voiced Reels test** is
+`assets/french-conversation/proofs/police-voiced-20261220-a/police-voiced.mp4`.
+It is a 22-second French police-desk conversation with actual Gemini voices,
+Whisper-timed bilingual dialogue, audio-driven mouth activity and the channel
+watermark. Open `review.html` beside it for playback and seeking; `dialogue.wav`,
+the reviewed script and both SRT files are saved there. Mouth shapes approximate
+the sound. See [recording, alignment and rebuild instructions](prototypes/french-conversation/voiced-test/README.md).
+This uses a separate inactive voice-test entry; production Reels use the workflow
+above. Automatic publishing remains outside scope.
 
 For the reusable service-counter artwork, open
-`assets/french-conversation/previews/desk-cast-20261220-d/artwork.html`.
+`assets/french-conversation/previews/desk-cast-20261220-e/artwork.html`.
 Emma is behind the neutral desk and Lucas on the visitor side. The standalone
 artwork has a transparent background; `desk-cast-transparent.png` and
 `desk-cast-transparent.webm` beside it provide reusable still/motion assets.
@@ -13,6 +61,10 @@ animation stay the same. `desk-contexts-silent.mp4` demonstrates all three conte
 with `node prototypes/french-conversation/desk-cast/build.mjs`; see
 [reuse and export instructions](prototypes/french-conversation/desk-cast/README.md).
 Mouth and caption timing are illustrative until recorded dialogue is connected.
+The desk Reels template adds the supplied channel logo as a top-right watermark.
+Its original PNG is saved under `assets/french-conversation/branding/`; size,
+position and opacity are configured in `prototypes/french-conversation/branding.json`.
+The transparent cast exports remain separate from this branding overlay.
 
 For the separate French TikTok/Instagram conversation animation test, open
 `assets/french-conversation/previews/html-css-cast-20261220-c/review.html`.
@@ -26,10 +78,12 @@ are also saved there. Rebuild with Python 3 and Node, without installing package
 `node prototypes/french-conversation/html-cast/build.mjs`; see the
 [animation test instructions](prototypes/french-conversation/html-cast/README.md).
 The approved full-width bilingual caption panel and French word highlighting are
-preserved. Mouth/word timing is illustrative; real voices and audio-aligned lips
-remain pending. Earlier PNG artwork and rejected rig experiments are preserved
-as references. The [separate project plan](prototypes/french-conversation/README.md)
-describes the remaining work; the proposed n8n workflow is not yet implemented.
+preserved. This earlier silent preview uses illustrative mouth/word timing.
+Earlier PNG artwork and rejected rig experiments are preserved as references.
+The [separate project notes](prototypes/french-conversation/README.md) describe the
+approved construction used by the production service.
+
+## Folder video
 
 Keep Docker Compose running. The published n8n workflow [Auto video from folder](http://localhost:5678/workflow/FolderVideoAuto1) checks every 30 seconds.
 

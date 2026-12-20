@@ -1,0 +1,305 @@
+"""Independent, durable topic → conversation → recorded vertical video service."""
+from contextlib import asynccontextmanager
+import hashlib
+import json
+import os
+from pathlib import Path
+import secrets
+import threading
+import time
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+
+import shorts_render as media
+from shorts_script import (ShortTopic, BACKGROUNDS, OUTFITS, ROLES, WORD_GUIDE, writing_body,
+                           voice_body, response_script, normalize_script, save_audio)
+from shorts_store import Store, load, save
+
+STAGES = ("catalog", "script", "preflight", "voice", "align", "render", "export", "ready")
+REMOTE = {"catalog", "script", "voice"}
+store = Store(os.environ.get("SHORTS_DATA", "/repo/assets/french-conversation"))
+lock = threading.RLock()
+running = None
+preview_lock = threading.Lock()
+
+
+def local_step(job):
+    global running
+    folder = store.folder(job["id"])
+    try:
+        if job["stage"] == "preflight":
+            media.preflight(folder)
+        elif job["stage"] == "align":
+            media.align(folder)
+        elif job["stage"] == "render":
+            media.render(folder)
+        elif job["stage"] == "export":
+            media.export(store, job)
+        job["stage"] = STAGES[STAGES.index(job["stage"])+1]
+    except Exception:
+        job["error"] = {"preflight": "Caption validation failed. Split oversized matched chunks in the script and retry.",
+                        "align": "Local audio alignment failed. Check the saved recording and Whisper service; retry reuses the audio.",
+                        "render": "Browser rendering failed. Check service health and the local validation report; retry reuses the audio.",
+                        "export": "Media verification or export failed. Retry reuses the existing recording and video."}[job["stage"]]
+    finally:
+        with lock:
+            store.write(job)
+            running = None
+
+
+def tick():
+    global running
+    with lock:
+        if running:
+            return
+        for job in store.jobs():
+            if job.get("error") or job["stage"] == "ready":
+                continue
+            if "pending" in job:
+                if job["pending"]["expires"] < time.time():
+                    job.pop("pending")
+                    job["error"] = "Gemini response timed out. Check n8n/quota before manually retrying."
+                    store.write(job)
+                return
+            if job["stage"] in REMOTE:
+                return
+            running = job["id"]
+            threading.Thread(target=local_step, args=(job,), daemon=True, name="reels-media").start()
+            return
+
+
+@asynccontextmanager
+async def lifespan(app):
+    stop = threading.Event()
+    def work():
+        while not stop.is_set():
+            try:
+                tick()
+            except Exception:
+                # An unavailable disk must not silently terminate the coordinator.
+                print("Reels queue check failed; inspect persistent storage", flush=True)
+            stop.wait(3)
+    worker = threading.Thread(target=work, daemon=True, name="reels-queue")
+    worker.start()
+    yield
+    stop.set()
+    worker.join(timeout=5)
+
+
+app = FastAPI(title="Speak French Easy Reels", lifespan=lifespan)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "shorts-service", "testserver"])
+
+
+def find(id_):
+    try:
+        return store.get(id_)
+    except KeyError:
+        raise HTTPException(404, "Unknown Reel") from None
+
+
+@app.get("/")
+def home():
+    return FileResponse(Path(__file__).with_name("shorts.html"))
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "pipeline": "FrenchConversationShorts1", "running": running,
+            "ready": len([j for j in store.jobs() if j["stage"] == "ready"])}
+
+
+@app.get("/options")
+def options():
+    return dict(backgrounds=BACKGROUNDS, outfits=OUTFITS, roles=ROLES, duration_seconds=[90, 105, 120])
+
+
+@app.post("/preview")
+def preview(data: ShortTopic):
+    settings = data.model_dump()
+    key = hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()[:20]
+    folder = store.root / "styling-previews" / key
+    with preview_lock:
+        folder.mkdir(parents=True, exist_ok=True)
+        if not (folder / "review.html").exists():
+            script = dict(title="Une conversation", level=data.level, background=data.background,
+                          outfits=[data.emma_outfit, data.lucas_outfit],
+                          speakers=[dict(id=id_, label=label) for id_, label in (("emma", data.left_name), ("lucas", data.right_name))],
+                          turns=[dict(id=1, speaker="emma", fr="Bonjour. Comment puis-je vous aider ?",
+                                      fr_chunks=["Bonjour.", "Comment puis-je vous aider ?"], en_chunks=["Hello.", "How can I help you?"]),
+                                 dict(id=2, speaker="lucas", fr="Bonjour. Je voudrais un renseignement.",
+                                      fr_chunks=["Bonjour.", "Je voudrais un renseignement."], en_chunks=["Hello.", "I would like some information."])])
+            save(folder / "script.json", script)
+            media.preflight(folder)
+    return {"url": "/preview/"+key}
+
+
+@app.get("/preview/{key}")
+def preview_file(key: str):
+    import re
+    if not re.fullmatch("[0-9a-f]{20}", key):
+        raise HTTPException(404, "Unknown preview")
+    path = store.root / "styling-previews" / key / "review.html"
+    if not path.is_file():
+        raise HTTPException(404, "Unknown preview")
+    return FileResponse(path)
+
+
+@app.get("/jobs")
+def jobs():
+    with lock:
+        return [store.public(j) for j in reversed(store.jobs())]
+
+
+@app.post("/jobs", status_code=201)
+def create(data: ShortTopic):
+    with lock:
+        return store.public(store.create(data.model_dump()))
+
+
+@app.get("/jobs/{id_}")
+def detail(id_: str):
+    with lock:
+        return store.public(find(id_))
+
+
+@app.post("/jobs/{id_}/retry")
+def retry(id_: str):
+    with lock:
+        job = find(id_)
+        if not job.get("error") or "pending" in job or running == id_:
+            raise HTTPException(409, "Only stopped jobs can retry")
+        job.pop("error")
+        # Resume from validated files. Never ask for a new recording after a local failure.
+        folder = store.folder(id_)
+        if job["stage"] == "script" and (folder / "script.json").exists():
+            script = load(folder / "script.json")
+            if WORD_GUIDE[0] <= script["word_count"] <= WORD_GUIDE[1]:
+                job["stage"] = "preflight"
+            else:
+                save(folder / "script-draft.json", script)
+                job["revision_requested"] = True
+        if job["stage"] == "voice" and (folder / "dialogue.wav").exists():
+            job["stage"] = "align"
+        store.write(job)
+        return store.public(job)
+
+
+class EditedScript(BaseModel):
+    script: dict
+
+
+@app.put("/jobs/{id_}/script")
+def edit(id_: str, data: EditedScript):
+    with lock:
+        job = find(id_)
+        if job["stage"] not in ("script", "preflight") or "pending" in job or running == id_:
+            raise HTTPException(409, "Scripts can be edited before recording, while the job is stopped")
+        if not job.get("error"):
+            raise HTTPException(409, "Wait for the current stage to finish")
+        try:
+            script = normalize_script(data.script, job["settings"])
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from None
+        folder = store.folder(id_)
+        if (folder / "script.json").exists():
+            save(folder / ("script-before-edit-"+secrets.token_hex(4)+".json"), load(folder / "script.json"))
+        save(folder / "script.json", script)
+        job["stage"] = "preflight"
+        job.pop("error", None)
+        store.write(job)
+        return store.public(job)
+
+
+@app.post("/dispatch")
+def dispatch():
+    with lock:
+        if running:
+            return {"status": "busy"}
+        for job in store.jobs():
+            if job.get("error") or job["stage"] == "ready":
+                continue
+            if "pending" in job or job["stage"] not in REMOTE:
+                return {"status": "busy"}
+            stage, folder = job["stage"], store.folder(job["id"])
+            if stage == "catalog":
+                request = dict(method="GET", url="https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000", body={})
+            else:
+                model = job["writer"] if stage == "script" else job["tts"]
+                draft = load(folder / "script-draft.json") if stage == "script" and job.get("revision_requested") else None
+                body = writing_body(job["settings"], draft) if stage == "script" else voice_body(load(folder / "script.json"))
+                request = dict(method="POST", url=f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", body=body)
+                save(folder / (stage+"-request.json"), {"model": model, "body": body})
+            ticket = secrets.token_hex(16)
+            job["pending"] = dict(ticket=ticket, stage=stage, expires=time.time()+600)
+            job["requests"] = dict(job.get("requests", {}))
+            job["requests"][stage] = job["requests"].get(stage, 0)+1
+            store.write(job)
+            return dict(status="gemini", id=job["id"], ticket=ticket, action=stage, **request)
+        return {"status": "idle"}
+
+
+class GeminiResult(BaseModel):
+    id: str
+    ticket: str = Field(max_length=64)
+    status: int
+    result: dict | None = None
+
+
+@app.post("/gemini/result")
+def complete(data: GeminiResult):
+    with lock:
+        job = find(data.id)
+        pending = job.get("pending")
+        if not pending or not secrets.compare_digest(pending["ticket"], data.ticket):
+            raise HTTPException(409, "Expired or duplicate result")
+        job.pop("pending")
+        stage, folder = pending["stage"], store.folder(job["id"])
+        try:
+            if data.status != 200 or not data.result:
+                raise ValueError(f"Gemini {stage} returned HTTP {data.status}. Check n8n access/quota, then retry manually.")
+            save(folder / (stage+"-response-"+pending["ticket"]+".json"), data.result)
+            if stage == "catalog":
+                names = {m["name"].removeprefix("models/"): m.get("supportedGenerationMethods", []) for m in data.result.get("models", [])}
+                for field, choices in (("writer", ("gemini-2.5-pro", "gemini-2.5-flash", "gemini-3.8-flash", "gemini-3.6-flash")),
+                                       ("tts", ("gemini-2.5-flash-preview-tts", "gemini-3.1-flash-tts-preview", "gemini-3.8-flash-tts"))):
+                    selected = next((m for m in choices if m in names and "generateContent" in names[m]), None)
+                    if not selected:
+                        raise ValueError(f"No supported {field} model is available for this n8n credential")
+                    job[field] = selected
+            elif stage == "script":
+                script = response_script(data.result, job["settings"])
+                save(folder / "script.json", script)
+                job["title"], job["word_count"] = script["title"], script["word_count"]
+                if not WORD_GUIDE[0] <= script["word_count"] <= WORD_GUIDE[1] and not job.get("revision_requested"):
+                    save(folder / "script-draft.json", script)
+                    job["revision_requested"] = True
+                    store.write(job)
+                    return {"id": job["id"], "stage": "script", "stopped": False, "revision": True}
+            elif stage == "voice":
+                job["duration_seconds"] = save_audio(data.result, folder / "dialogue.wav")
+            job["stage"] = STAGES[STAGES.index(stage)+1]
+        except (ValueError, KeyError, TypeError, IndexError):
+            # Only our own contract messages are safe to surface, never Google's raw error body.
+            import sys
+            error = sys.exc_info()[1]
+            job["error"] = str(error)[:240] if isinstance(error, ValueError) else f"Unexpected Gemini {stage} response format"
+        store.write(job)
+        return {"id": job["id"], "stage": job["stage"], "stopped": "error" in job}
+
+
+FILES = {"video.mp4", "review.html", "thumbnail.jpg", "script.json", "dialogue.md", "dialogue.wav",
+         "dialogue-fr.srt", "dialogue-en.srt", "verification.json", "metadata.json"}
+
+
+@app.get("/jobs/{id_}/files/{name}")
+def file(id_: str, name: str, download: bool = False):
+    find(id_)
+    if name not in FILES:
+        raise HTTPException(404, "Unknown file")
+    path = store.folder(id_) / name
+    if not path.is_file():
+        raise HTTPException(404, "File is not ready")
+    return FileResponse(path, filename=name if download else None)

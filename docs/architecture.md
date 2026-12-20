@@ -1,11 +1,12 @@
 # Architecture
 
-`docker-compose.yml` defines the runtime and bind mounts. `n8n` coordinates jobs. The application has two active independent paths.
+`docker-compose.yml` defines the runtime and bind mounts. `n8n` coordinates jobs. The application has three independent creation paths.
 
 | Path | Entry and flow |
 | --- | --- |
 | Folder video | `FolderVideoAuto1` in `workflows/folder-video.json` calls `ffmpeg-service/server.js`. `ffmpeg-service/folder-video.js` scans `assets/inbox/` and writes to `assets/videos/`. |
 | French podcast | Planner at `http://localhost:8092` schedules topics into `tools/producer/main.py`; `/legacy` and Sheets retain immediate submission. `FrenchTopicsAuto1` in `workflows/topic-to-video.json` polls `/dispatch`, calls Gemini with the credential stored in n8n, and posts results to `/gemini/result`. The producer prepares scripts, voices and local Whisper alignment, then requests a render from `video-editor-service/editor.py`. |
+| Instagram/TikTok Reels | Studio at `http://localhost:8093` queues topic, level, duration, background, outfits and names in `shorts_main.py`. Separate `FrenchConversationShorts1` polls this service and holds Gemini credentials. Local caption checks precede voices; Whisper timing drives browser animation, then H.264/AAC export. |
 
 The producer is a Python FastAPI service. New Gemini podcasts use `tools/producer/full_script.py` for one five-section script and `tools/producer/gemini.py` for two-speaker recordings. Timing and word budgets guide prompts without blocking production. Manual writing retries use `script_repair.py` for structural/caption repairs and reuse valid saved drafts and partial progress. Older queued episodes and offline generation use `tools/producer/podcast.py` or `planning.py`. `alignment.py` calls local Whisper for word timing. `narration.py` writes the combined WAV, subtitles and timeline. Gemini speaking pace is prompt-driven in `pacing.py`; offline Piper has its own tempo path.
 
@@ -62,23 +63,42 @@ translations and names. Labels can follow the setting or be configured separatel
 matched chunk pagination keeps both messages inside the existing reading guides.
 The refined reading layout derives its fit budget from actual CSS metrics and
 uses authored French phrase boundaries where they fit, without adding lesson UI.
+Shared `branding.mjs`/`branding.json` embed the supplied channel PNG as a fixed
+top-right watermark in desk Reels. It is independent of the room and cast, with
+reserved title space; transparent cast-only exports omit the branding overlay.
 The v3 SVG
 clothing was rejected; the later complete PNG experiment
 is retained as an earlier artwork reference. The v2 podcast-character proof
 remains a construction reference; production sources remain read-only.
 The older generated-atlas library is retained in `asset-library.json` and
 `assets/french-conversation/library/v1/`; its body fit was rejected. Offline proofs
-are under `assets/french-conversation/previews/`. Mouth cues are illustrative
-until actual recording/alignment. It has no service or
-n8n workflow; the planned `FrenchConversationShorts1` will call a separate
-rendering service after artwork, audio and animation review. See its
-[design and implementation plan](../prototypes/french-conversation/README.md).
+are under `assets/french-conversation/previews/`. Those design previews use sample
+timing. `voiced-test/` adds a fixed recorded police-desk proof under
+`assets/french-conversation/proofs/`: one cached n8n/Gemini recording, local Whisper
+alignment and browser rendering driven by actual words, handoffs and audio volume.
+The desk builder accepts optional `--recording=...`; its default rendering stays
+unchanged. Mouth shapes remain approximate, not phoneme-aligned. A separate
+inactive n8n entry performs only the test voice request. The approved proof now
+feeds the separate `shorts-service`: `tools/producer/shorts_*.py` implement atomic
+persisted jobs, constrained 1½–2-minute writing, one bounded length revision,
+recording acceptance, local alignment, rendering and verified exports. The Node
+renderer captures deterministic HTML frames into FFmpeg without storing frame
+sequences. `FrenchConversationShorts1` supplies model discovery/writing/voice
+responses with leased tickets; local stages resume after restart and paid failures
+stop for manual retry. Audio tempo is preserved; duration outliers are reported.
+Its container includes Chromium, FFmpeg, the existing trusted cast sources and
+alignment adapter; podcast runtime and formats are unchanged. See
+[service setup and recovery](../tools/shorts-service/README.md).
 
 - `assets/episodes/ep-*/` holds job state, scripts, section recordings, Whisper word times, subtitles and timelines.
 - `assets/audio/episodes/` holds each combined podcast WAV. `assets/videos/` holds finished MP4s and demo outputs.
 - `assets/Speak French Easy/` holds dated, readable copies of completed episodes with video, audio, subtitles, script, thumbnail and YouTube metadata draft. The production paths above remain authoritative for services.
 - `assets/models/` holds local models. `n8n_data/` holds the n8n database and credentials. Both are ignored by Git.
 - `assets/planner/` holds the separate planning SQLite database and its WAL files; back it up with the production assets.
+- `assets/french-conversation/jobs/` holds Reels settings, scripts, recordings,
+  word timing and local media. `exports/` under the same root holds verified copies
+  and hash manifests; `branding/` contains the original channel logo. No social
+  publishing is performed.
 - `workflows/` holds importable n8n templates. The live n8n workflows can differ from templates and should be inspected before editing.
 
 Ports and mounts are defined in `docker-compose.yml`. Detailed file formats, demonstrations and restore instructions are in `VIDEO.md`.

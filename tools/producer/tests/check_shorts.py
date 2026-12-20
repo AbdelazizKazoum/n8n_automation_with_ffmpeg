@@ -1,0 +1,206 @@
+"""Offline Reels contracts, ticket ownership, persistence and recovery. No paid calls."""
+import base64
+import json
+import os
+from pathlib import Path
+import tempfile
+import time
+import unittest
+from unittest.mock import patch
+import wave
+
+from fastapi.testclient import TestClient
+
+temporary = tempfile.TemporaryDirectory()
+os.environ["SHORTS_DATA"] = temporary.name
+import shorts_main as main
+from shorts_script import ShortTopic, normalize_script, writing_body, voice_body, save_audio
+from shorts_store import Store, load, save
+from shorts_alignment import spoken_letters
+
+
+def raw_script():
+    return {"title": "Un rendez-vous", "turns": [
+        dict(speaker=("emma", "lucas")[i % 2],
+             fr_chunks=["Bonjour, je voudrais", "un rendez-vous pour demain matin."],
+             en_chunks=["Hello, I would like", "an appointment for tomorrow morning."])
+        for i in range(24)]}
+
+
+class Reels(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        main.store = Store(self.temp.name)
+        main.running = None
+        self.client = TestClient(main.app)
+        self.settings = ShortTopic(topic="A visitor asks for an appointment").model_dump()
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def job(self):
+        response = self.client.post("/jobs", json=self.settings)
+        self.assertEqual(response.status_code, 201)
+        return response.json()
+
+    def test_input_contract_and_isolation(self):
+        for field, value in (("topic", "   "), ("background", "../podcast"), ("left_name", " "),
+                             ("target_seconds", 900), ("emma_outfit", "unknown")):
+            self.assertEqual(self.client.post("/jobs", json=dict(self.settings, **{field: value})).status_code, 422)
+        job = self.job()
+        self.assertTrue(job["id"].startswith("reel-"))
+        self.assertEqual(self.client.get("/jobs/ep-123456789abc").status_code, 404)
+        self.assertEqual(self.client.get(f"/jobs/{job['id']}/files/job.json").status_code, 404)
+        self.assertEqual(self.client.get(f"/jobs/{job['id']}/files/script-request.json").status_code, 404)
+
+    def test_content_chunks_alternation_and_budget(self):
+        script = normalize_script(raw_script(), self.settings)
+        self.assertEqual(script["word_count"], 192)
+        self.assertEqual(script["turns"][0]["fr"], "Bonjour, je voudrais un rendez-vous pour demain matin.")
+        for kind in ("speaker", "chunks", "length", "words", "short"):
+            raw = raw_script()
+            if kind == "speaker": raw["turns"][1]["speaker"] = "emma"
+            if kind == "chunks": raw["turns"][0]["en_chunks"].pop()
+            if kind == "length": raw["turns"][0]["fr_chunks"][0] = "a"*100
+            if kind == "words": raw["turns"][0]["fr_chunks"] = ["bonjour"]
+            if kind == "short": raw["turns"] = raw["turns"][:4]
+            with self.assertRaises(ValueError): normalize_script(raw, self.settings)
+
+    def test_prompts_keep_roles_visuals_and_audio_contract(self):
+        settings = dict(self.settings, target_seconds=120, background="police", left_name="Police", emma_outfit="police")
+        body = writing_body(settings)
+        self.assertEqual(json.loads(body["contents"][0]["parts"][0]["text"]), settings)
+        self.assertIn("120 seconds", body["systemInstruction"]["parts"][0]["text"])
+        self.assertEqual(body['generationConfig']['responseSchema']['properties']['turns']['minItems'], 28)
+        self.assertEqual(body['generationConfig']['responseSchema']['properties']['turns']['maxItems'], 28)
+        script = normalize_script(raw_script(), settings)
+        voice = voice_body(script)
+        prompt = voice["contents"][0]["parts"][0]["text"]
+        self.assertIn("Emma plays Police", prompt)
+        self.assertEqual(prompt.count("Emma: "), 12)
+        self.assertEqual(prompt.count("Lucas: "), 12)
+        self.assertNotIn("Hello, I would like", prompt)
+        self.assertEqual([s["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"] for s in voice["generationConfig"]["speechConfig"]["multiSpeakerVoiceConfig"]["speakerVoiceConfigs"]], ["Zephyr", "Puck"])
+
+    def test_short_script_gets_one_text_revision_before_recording(self):
+        job = self.job()
+        job.update(stage="script", writer="gemini-2.5-flash", tts="gemini-2.5-flash-preview-tts")
+        main.store.write(job)
+        raw = raw_script(); raw["turns"] = raw["turns"][:20]  # 160 words, valid structure but short for a Reel.
+        for attempt in range(2):
+            request = self.client.post('/dispatch').json()
+            response = self.client.post('/gemini/result', json=dict(id=job['id'], ticket=request['ticket'], status=200,
+                result={"candidates": [{"content": {"parts": [{"text": json.dumps(raw)}]}}]})).json()
+            if attempt == 0:
+                self.assertEqual(response['stage'], 'script')
+                self.assertTrue(response['revision']);self.assertFalse(response['stopped'])
+            else:
+                self.assertEqual(response['stage'], 'preflight')
+                self.assertFalse(response['stopped'])
+        state = main.store.get(job['id'])
+        self.assertEqual(state['requests'], {'script': 2})
+        self.assertNotIn('voice', state['requests'])
+        self.assertEqual(self.client.post('/dispatch').json()['status'], 'busy')
+
+    def test_tickets_duplicates_and_model_selection(self):
+        job = self.job()
+        request = self.client.post("/dispatch").json()
+        self.assertEqual(request["action"], "catalog")
+        self.assertEqual(self.client.post("/dispatch").json()["status"], "busy")
+        self.assertNotIn("pending", self.client.get('/jobs/'+job['id']).json())
+        self.assertEqual(self.client.post("/gemini/result", json=dict(id=job["id"], ticket="wrong", status=200, result={})).status_code, 409)
+        data = dict(id=job["id"], ticket=request["ticket"], status=200, result={"models": [
+            {"name": "models/"+m, "supportedGenerationMethods": ["generateContent"]}
+            for m in ("gemini-2.5-flash", "gemini-2.5-flash-preview-tts")]})
+        self.assertEqual(self.client.post("/gemini/result", json=data).json()["stage"], "script")
+        self.assertEqual(self.client.post("/gemini/result", json=data).status_code, 409)
+        request = self.client.post("/dispatch").json()
+        self.assertEqual(request["action"], "script")
+        self.assertIn("gemini-2.5-flash:generateContent", request["url"])
+        data.update(ticket=request["ticket"], result={"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": json.dumps(raw_script())}]}}]})
+        self.assertEqual(self.client.post("/gemini/result", json=data).json()["stage"], "preflight")
+        self.assertEqual(main.store.get(job["id"])["word_count"], 192)
+
+    def test_timeout_is_stopped_not_automatically_paid_again(self):
+        job = self.job()
+        self.client.post("/dispatch")
+        state = main.store.get(job["id"])
+        state["pending"]["expires"] = time.time()-1
+        main.store.write(state)
+        main.tick()
+        self.assertIn("timed out", main.store.get(job["id"])["error"])
+        self.assertEqual(self.client.post("/dispatch").json()["status"], "idle")
+        self.assertEqual(main.store.get(job["id"])["requests"], {"catalog": 1})
+
+    def test_quota_error_hides_provider_message(self):
+        job = self.job()
+        req = self.client.post("/dispatch").json()
+        self.client.post("/gemini/result", json=dict(id=job["id"], ticket=req["ticket"], status=429,
+                                                    result={"error": {"message": "PRIVATE PROVIDER DETAIL"}}))
+        self.assertNotIn("PRIVATE", json.dumps(self.client.get('/jobs/'+job['id']).json()))
+        self.assertEqual(self.client.post("/dispatch").json()["status"], "idle")
+
+    def test_retry_after_render_failure_reuses_recording_and_frozen_settings(self):
+        job = self.job()
+        folder = main.store.folder(job["id"])
+        audio = b"original cached recording"
+        (folder / "dialogue.wav").write_bytes(audio)
+        job.update(stage="render")
+        main.store.write(job)
+        with patch.object(main.media, "render", side_effect=RuntimeError("PRIVATE PROCESS DETAIL")):
+            main.local_step(main.store.get(job["id"]))
+        self.assertEqual(main.store.get(job["id"])["stage"], "render")
+        self.assertNotIn("PRIVATE", main.store.get(job["id"])["error"])
+        resumed = self.client.post('/jobs/'+job['id']+'/retry').json()
+        self.assertEqual(resumed["stage"], "render")
+        self.assertEqual(self.client.post('/dispatch').json()["status"], "busy")
+        with patch.object(main.media, "render") as render:
+            main.local_step(main.store.get(job["id"]))
+        render.assert_called_once_with(folder)
+        self.assertEqual(main.store.get(job["id"])["stage"], "export")
+        self.assertEqual((folder / "dialogue.wav").read_bytes(), audio)
+        self.assertEqual(main.store.get(job["id"])["settings"], self.settings)
+        self.assertNotIn("requests", main.store.get(job["id"]))
+
+    def test_restart_reads_saved_jobs_and_preserves_pending_lease(self):
+        job = self.job()
+        req = self.client.post('/dispatch').json()
+        restored = Store(self.temp.name).get(job["id"])
+        self.assertEqual(restored["pending"]["ticket"], req["ticket"])
+        self.assertEqual(len(Store(self.temp.name).jobs()), 1)
+
+    def test_edit_only_before_audio(self):
+        job = self.job()
+        job.update(stage="preflight", error="bad caption")
+        main.store.write(job)
+        response = self.client.put('/jobs/'+job['id']+'/script', json={"script": raw_script()})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["stage"], "preflight")
+        job.update(stage="voice")
+        main.store.write(job)
+        self.assertEqual(self.client.put('/jobs/'+job['id']+'/script', json={"script": raw_script()}).status_code, 409)
+
+    def test_pcm_audio_is_written_without_tempo_change(self):
+        import numpy as np
+        pcm = (np.sin(np.arange(24000*30)*.1)*1000).astype('<i2').tobytes()
+        result = {"candidates": [{"content": {"parts": [{"inlineData": {"mimeType": "audio/L16;codec=pcm;rate=24000", "data": base64.b64encode(pcm).decode()}}]}}]}
+        path = Path(self.temp.name) / "dialogue.wav"
+        self.assertEqual(save_audio(result, path), 30)
+        with wave.open(str(path)) as recording:
+            self.assertEqual(recording.getframerate(), 24000)
+            self.assertEqual(recording.readframes(recording.getnframes()), pcm)
+        result["candidates"][0]["content"]["parts"][0]["inlineData"]["mimeType"] = "audio/L16;rate=16000"
+        with self.assertRaises(ValueError): save_audio(result, path)
+        result["candidates"][0]["content"]["parts"][0]["inlineData"]["mimeType"] = "audio/L16;rate=24000;codec=pcm;channels=2"
+        with self.assertRaises(ValueError): save_audio(result, path)
+
+    def test_french_asr_number_and_homophone_spelling(self):
+        for heard, authored in (("10h.", "dix heures"), ("20", "vingt"), ("10h30", "dix heures trente"),
+                                ("1h", "une heure"), ("se", "ce"), ("sait-elle", "c'est elle")):
+            self.assertEqual(spoken_letters(heard), spoken_letters(authored))
+        self.assertEqual(spoken_letters("Réceptionniste"), "receptionniste")
+        self.assertNotEqual(spoken_letters("retour"), spoken_letters("bonjour"))
+
+
+if __name__ == "__main__":
+    unittest.main()

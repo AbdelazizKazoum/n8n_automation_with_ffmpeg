@@ -11,7 +11,14 @@ Build with Python 3 and Node, without installing packages:
 node prototypes/french-conversation/desk-cast/build.mjs
 ```
 
-Outputs under `assets/french-conversation/previews/desk-cast-20261220-d/`:
+Keep the user-supplied logo at
+`assets/french-conversation/branding/speak-french-easy-logo.png` with the saved
+assets. `../branding.json` configures the shared watermark: 144px, top 64px,
+right 52px, 90% opacity. The builder embeds the original PNG unchanged and uses
+a circular CSS viewport to hide the outer white corners. The title reserves
+space beside it. Built reviews need no external image files or network access.
+
+Outputs under `assets/french-conversation/previews/desk-cast-20261220-e/`:
 
 - `artwork.html`: animated, transparent foreground only, without scene labels or
   captions. Open locally and press **Play character animation**.
@@ -19,6 +26,7 @@ Outputs under `assets/french-conversation/previews/desk-cast-20261220-d/`:
 - `desk-cast-transparent.webm`: eight-second silent VP9 animation with alpha.
 - `review.html`: 1080 × 1920 Reels layout with bilingual dialogue captions and
   neutral, company reception, police station and shop background choices.
+  The channel logo stays in the top-right corner across all settings.
   The lower panel shows two opposing message boxes simultaneously, with names
   or roles, 44px French, 28px English and a highlight on the speaking side only.
 - `desk-contexts-silent.mp4`: 24 seconds showing the same foreground animation
@@ -31,9 +39,13 @@ These are visual proofs. Mouth movement and word highlights follow an
 illustrative clock; no recording or audio-aligned lip sync is implied. The
 transparent WebM demonstrates movement; real episodes should render the rig
 against actual speaker/word timings, rather than replaying a fixed talking loop.
+An optional `--recording=...` builder argument now supports the separate
+[voiced police-desk proof](../voiced-test/README.md), using actual recorded timing.
+It leaves the default design previews and transparent assets unchanged.
 The earlier single-caption design is preserved in `desk-cast-20261220-a/`;
 the first two-bubble design remains in `desk-cast-20261220-b/`.
 The lighter typography experiment is retained in `desk-cast-20261220-c/`.
+The clear bold-text version without branding is retained in `desk-cast-20261220-d/`.
 
 ## Dialogue labels and text
 
@@ -62,6 +74,8 @@ of its near edge, so it reads as an employee/visitor exchange. The same neutral
 clothes work across contexts; background changes never switch uniforms or poses.
 The transparent foreground uses the same 1080 × 1140 scene coordinates as the
 Reels preview; captions occupy the separate y=1140–1920 panel.
+The channel watermark is a separate composition overlay, excluded from transparent
+cast assets so those layers remain reusable.
 
 After `await window.deskCastReady`, automation can call:
 
@@ -93,6 +107,8 @@ node prototypes/french-conversation/desk-cast/verify.mjs /path/to/playwright /pa
 Checks cover four backgrounds and 48 motion cases, employee/visitor occlusion,
 connected sleeves, speaker ownership, caption fit, panel alignment, mobile
 controls, two visible sides, role-label changes and original podcast source hashes.
+Watermark checks preserve the supplied PNG's bytes, wait for decoding, verify
+top-right bounds and prevent overlap with the title, faces or captions.
 The accepted foreground is pixel-identical at four times across both speakers.
 Foreground PNG pixels must match
 exactly across all background selections. Alpha samples verify empty background

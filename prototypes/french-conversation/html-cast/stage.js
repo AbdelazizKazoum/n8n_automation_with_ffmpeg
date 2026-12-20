@@ -30,7 +30,7 @@
   }
   function protectPunctuation(){const words=[...$('french').querySelectorAll('.word')];for(let i=1;i<words.length;i++)if(/^[!?;:,]$/u.test(words[i].textContent)&&!words[i].parentElement.classList.contains('punctuation-group')){const wrap=document.createElement('span');wrap.className='punctuation-group';Object.assign(wrap.style,{whiteSpace:'nowrap',display:'inline-block'});const prev=words[i-1],punct=words[i],space=punct.previousSibling;prev.before(wrap);wrap.append(prev);if(space?.nodeType===Node.TEXT_NODE)wrap.append(space);wrap.append(punct);}}
   function render(options={}){
-    const index=Number($('turn').value),speaker=fixture.dialogue.turns[index].speaker==='customer'?0:1;
+    const index=Number($('turn').value),identity=fixture.dialogue.turns[index].speaker,direct=ids.indexOf(identity),speaker=direct>=0?direct:(identity==='customer'?0:1);
     const poses=ids.map((id,right)=>{
       const p=cssPose(time,right,speaker,{stress,...options}),node=document.querySelector(`[data-character="${id}"]`);
       node.dataset.speaking=String(p.active);node.dataset.opening=String(p.opening);

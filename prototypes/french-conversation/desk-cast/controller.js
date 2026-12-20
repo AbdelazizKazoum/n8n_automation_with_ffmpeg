@@ -20,5 +20,5 @@
   $('desk-auto-names').onchange=()=>{if($('desk-auto-names').checked)setSpeakerLabels(speakerLabels[background],false);};
   $('reset').addEventListener('click',()=>{$('desk-auto-names').checked=true;setBackground('neutral');});
   window.deskCast={setBackground,setSpeakerLabels,setTime(now,options={}){window.htmlCast.stop();return window.htmlCast.setTime(now,{auto:true,...options});},state(){return {background,labels:window.captionPreview.labels(),...window.htmlCast.state()};}};
-  setBackground('neutral');window.deskCastReady=window.htmlCastReady;
+  setBackground('neutral');window.deskCastReady=Promise.all([window.htmlCastReady,...[...document.querySelectorAll('#channel-watermark img')].map(image=>image.decode())]);
 })();

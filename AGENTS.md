@@ -1,6 +1,6 @@
 # Project context for Codex
 
-This repository runs n8n with two local video pipelines. The folder pipeline turns an image and audio files into a video. The Speak French Easy pipeline writes a two-host French podcast, generates audio, aligns subtitles, animates scenes and exports a finished episode. See [docs/architecture.md](docs/architecture.md), [docs/progress.md](docs/progress.md) and [docs/decisions.md](docs/decisions.md). Detailed setup and demo instructions remain in [VIDEO.md](VIDEO.md).
+This repository runs n8n with three local video pipelines. The folder pipeline turns an image and audio files into a video. The Speak French Easy pipeline writes a two-host French podcast, generates audio, aligns subtitles, animates scenes and exports a finished episode. The separate Reels studio at port 8093 creates 1½–2-minute everyday conversations through `FrenchConversationShorts1`, with persisted jobs under `assets/french-conversation/`. See [docs/architecture.md](docs/architecture.md), [docs/progress.md](docs/progress.md) and [docs/decisions.md](docs/decisions.md). Detailed setup and demo instructions remain in [VIDEO.md](VIDEO.md).
 
 ## Session workflow
 

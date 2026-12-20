@@ -1,0 +1,72 @@
+# Reels production service
+
+Open <http://localhost:8093>. Choose a topic, A1/A2/B1 level, 90/105/120-second
+target, desk background, speaker names/roles and each character's outfit. Preview
+styling, then **Create Reel**. The page can close while production continues.
+
+`FrenchConversationShorts1` in n8n handles Gemini model discovery, JSON dialogue
+writing and Zephyr/Puck recording using the existing n8n credential. The separate
+FastAPI queue runs caption preflight before recording, local Whisper alignment,
+deterministic HTML/CSS/SVG animation, H.264/AAC rendering and verified exports.
+No podcast or folder-video contracts are changed.
+
+The script prompt aims for 1½–2 minutes with roughly 200–240 French words and
+24/26/28 alternating turns, depending on the target. Clear word-count outliers get
+at most one automatic text revision; timing guidance does not block the revised
+script. Actual duration is measured from the recording;
+the studio flags recordings outside 90–120 seconds and preserves their speed.
+Word highlights and handoffs use local word timing. Mouth opening follows audio
+volume with basic shape cues; it is not phoneme-accurate.
+
+Durable state and stage inputs live in `assets/french-conversation/jobs/reel-*/`.
+Exports are copied to `assets/french-conversation/exports/DATE-reel-ID/`, including
+video, audio, bilingual SRT, script, interactive review, thumbnail, metadata draft,
+verification and a SHA-256 manifest. Branding uses the original channel PNG in
+`assets/french-conversation/branding/`. Back up this entire asset tree.
+
+## Install and run
+
+```sh
+docker compose up -d --no-deps --build shorts-service
+python3 tools/shorts-service/install-workflow.py
+docker compose exec -T n8n n8n publish:workflow --id=FrenchConversationShorts1
+curl --fail http://localhost:8093/health
+```
+
+The installer imports **only** the Reels workflow, initially inactive. It reads
+the existing podcast workflow's credential reference without exporting credential
+values. The local bound definition is ignored under `assets/`; the versioned
+template uses `BIND_GEMINI`. On another installation, import
+`workflows/french-conversation-shorts.json` and bind the Gemini node manually.
+Publishing enables the 15-second queue poll. Confirm `/dispatch` requests in
+`docker compose logs shorts-service`; restart n8n only if its version requires
+it and production is idle. Reimporting the template is an update, so re-publish it.
+
+## Recovery and offline checks
+
+Stopped jobs show **Retry generation** for remote writing/voice failures, or
+**Retry saved work** for local stages. Failed remote requests are not retried automatically. A
+timed-out request stops after its persisted lease; check n8n/quota before retrying.
+A service restart resumes local stages and preserves outstanding request leases.
+Render/export retries keep the original WAV. A stopped script/preflight job can
+be edited as JSON before recording; preserve matched French/English chunks.
+Background/outfit/name choices are frozen per job; make a new job to change them.
+
+```sh
+docker compose run --rm -T --no-deps \
+  -v "$PWD/tools/producer:/source:ro" -e PYTHONPATH=/source \
+  lesson-producer python /source/tests/check_shorts.py
+node --test prototypes/french-conversation/voiced-test/timing.test.mjs
+```
+
+For the UI check, mount its source into a one-off service (the production
+image does not include test helpers):
+
+```sh
+docker compose run --rm -T --no-deps \
+  -v "$PWD/tools/shorts-service/check-ui.mjs:/app/check-ui.mjs:ro" \
+  -e REELS_URL=http://shorts-service:8093 shorts-service node /app/check-ui.mjs
+```
+
+The UI check intercepts job creation and uses only free local styling previews.
+Social publishing is a later integration; this workflow creates downloadable media.

@@ -1,6 +1,17 @@
 # Technical decisions
 
-- **Separate vertical conversation project, visual review first.** Start with a
+- **Independent complete Reels pipeline.** After approval of the recorded proof,
+  use a separate service at 8093 and `FrenchConversationShorts1`; preserve podcast
+  jobs and interfaces. Freeze topic/level/background/outfits/labels and a 90/105/120s
+  target in each Reels job. Validate matched captions in Chromium before voices.
+  Aim for about 200–240 French words, with at most one automatic text length revision
+  for clear outliers; keep timing guidance advisory after that revision and
+  preserve recorded tempo and report actual duration rather than stretching it.
+  Remote errors/timeouts stop without paid retries; local stages reuse saved media.
+  Export H.264/AAC plus bilingual SRT, script, audio, review, verification and hashes.
+  Exact phoneme lip sync and social posting remain separate future work.
+
+- **Separate vertical conversation project, visual review first (completed).** Start with a
   bakery still in `prototypes/french-conversation/` and generated media under
   `assets/french-conversation/`. Target 1080 × 1920; prove the 30-second design,
   voices, lip sync and captions before building `FrenchConversationShorts1`.
@@ -45,6 +56,19 @@
   same neutral clothes, character motion and desk in `desk-cast/`; place Emma
   behind the counter and Lucas on the visitor side. Export the cast/desk with
   transparency, and keep contextual backgrounds and Reels captions separate.
+
+- **Channel branding is a separate Reels overlay.** Use the user's original logo
+  PNG in a fixed top-right circular viewport, with shared size/position/opacity
+  configuration. Reserve title space and embed the image in exported reviews.
+  Keep raw cast/desk alpha assets independent of branding.
+
+- **Prove real speech before full Shorts orchestration.** The fixed police-desk
+  test uses one cached Gemini two-speaker recording through a separate inactive
+  n8n voice-only entry. Align locally with Whisper, preserve the recorded speed
+  and drive captions, handoffs and mouth activity from the actual timeline. Basic
+  mouth shapes are an approximation; do not call them phoneme-accurate lip sync.
+  Keep this optional recording path separate from default visual previews and
+  production podcast job formats.
 
 - **Local plans, backend scheduling, existing production.** React/TypeScript/Vite
   is served by the producer on port 8092. A separate SQLite store persists topic

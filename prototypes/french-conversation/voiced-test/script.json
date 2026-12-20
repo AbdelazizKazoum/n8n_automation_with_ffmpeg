@@ -1,0 +1,21 @@
+{
+  "title": "Un portefeuille perdu",
+  "level": "A2",
+  "background": "police",
+  "speakers": [
+    {"id": "emma", "host": "Emma", "label": "Police", "voice": "Zephyr"},
+    {"id": "lucas", "host": "Lucas", "label": "Lucas", "voice": "Puck"}
+  ],
+  "turns": [
+    {"id": 1, "speaker": "emma", "fr_chunks": ["Bonjour.", "Comment puis-je vous aider ?"], "en_chunks": ["Hello.", "How can I help you?"]},
+    {"id": 2, "speaker": "lucas", "fr_chunks": ["Bonjour.", "J’ai perdu mon portefeuille."], "en_chunks": ["Hello.", "I’ve lost my wallet."]},
+    {"id": 3, "speaker": "emma", "fr_chunks": ["Où l’avez-vous perdu ?"], "en_chunks": ["Where did you lose it?"]},
+    {"id": 4, "speaker": "lucas", "fr_chunks": ["Dans le bus,", "ce matin."], "en_chunks": ["On the bus,", "this morning."]},
+    {"id": 5, "speaker": "emma", "fr_chunks": ["D’accord.", "Comment vous appelez-vous ?"], "en_chunks": ["All right.", "What is your name?"]},
+    {"id": 6, "speaker": "lucas", "fr_chunks": ["Je m’appelle Lucas Martin."], "en_chunks": ["My name is Lucas Martin."]},
+    {"id": 7, "speaker": "emma", "fr_chunks": ["Pouvez-vous le décrire ?"], "en_chunks": ["Can you describe it?"]},
+    {"id": 8, "speaker": "lucas", "fr_chunks": ["Oui.", "Il est noir et assez petit."], "en_chunks": ["Yes.", "It’s black and quite small."]},
+    {"id": 9, "speaker": "emma", "fr_chunks": ["Très bien.", "Je vais noter ces informations."], "en_chunks": ["Very well.", "I’ll write down this information."]},
+    {"id": 10, "speaker": "lucas", "fr_chunks": ["Merci beaucoup pour votre aide."], "en_chunks": ["Thank you very much for your help."]}
+  ]
+}

@@ -2,6 +2,15 @@
 
 ## Implemented
 
+- Independent Reels studio/service at 8093 and `FrenchConversationShorts1` n8n
+  template: topic, level, 90/105/120s target, backgrounds, outfits and names;
+  constrained bilingual scripts, one bounded text length revision, caption checks
+  before recording, fixed two-speaker voices, local Whisper timing, approved
+  HTML/CSS motion and verified 1080 × 1920 H.264/AAC exports. Atomic separate jobs
+  resume local stages and retain remote leases; failures stop for manual retry.
+  Exports include subtitles, audio, dialogue, thumbnail, interactive review,
+  metadata and hash manifest. Duration outliers are shown without changing tempo.
+
 - Local React/TypeScript/Vite planning app: topic editing/duplication/bulk entry,
   collections and queue order, presets/custom host styling and existing preview,
   individual dates and weekly creation schedules, intended publication dates,
@@ -56,7 +65,7 @@ The user accepted this cast, spacing and rebuilt arms. New `desk-cast/` reuses
 the rig with Emma behind a neutral service desk and Lucas on the visitor side.
 Only the background changes between neutral, reception, police and shop contexts;
 clothes, foreground and motion remain identical. Review and transparent artwork
-are under `assets/french-conversation/previews/desk-cast-20261220-d/`, including
+are under `assets/french-conversation/previews/desk-cast-20261220-e/`, including
 standalone HTML, an alpha PNG, an eight-second alpha WebM and a 24-second MP4.
 Browser checks cover 48 motion cases, counter occlusion, background-independent
 foreground pixels, actual PNG alpha, captions and mobile controls. The shared
@@ -77,13 +86,35 @@ using lighter French type, quiet speaker-side markers, natural-case labels,
 clearer translation spacing and authored phrase breaks. Pagination now measures
 the current CSS font/line-height/padding instead of fixed numerical budgets.
 The first two-bubble `-b` preview remains intact.
-The user found the lighter type unclear. Current `-d` restores 700-weight French
+The user found the lighter type unclear. The `-d` proof restores 700-weight French
 on both sides and darkens translations and names, keeping the cleaner layout and
 phrase breaks. The lighter `-c` proof is retained for comparison.
+Current `-e` embeds the user-supplied channel logo as a circular top-right
+watermark (144px, top 64px, right 52px, 90% opacity), using shared branding config.
+The original PNG is saved in `assets/french-conversation/branding/` unchanged.
+Browser checks verify original image bytes, decoding, placement and clear space
+from the title, faces and captions. Transparent cast-only assets stay unbranded.
 Long-caption checks preserve exact French/English text and confirm that word
 highlighting does not move the layout; the updated 24-second video fully decodes.
-Actual audio-aligned lips, a render service and `FrenchConversationShorts1`
-remain pending; desk artwork review comes before recording.
+The first voiced proof is now under
+`assets/french-conversation/proofs/police-voiced-20261220-a/`: 22.13 seconds, ten
+French turns, Zephyr/Puck voices and a normalized transcript match of 1.0 across
+48 words. A separate inactive n8n voice-test entry reuses the existing credential;
+only one TTS request was sent. Local Whisper drives word highlights and speaker
+handoffs; recorded volume drives mouth opening, with basic shape cues. Audio speed
+is preserved. Browser checks cover 122 frames including 62 quiet samples, every
+word, nine speaker changes, caption fit and real playback. The normal silent
+template remains pixel-identical. Mouth shapes are not phoneme-accurate.
+The final 1080 × 1920/24 fps MP4 fully decodes with AAC audio, zero detected audio
+lag and 0.99946 waveform correlation to the original recording. Visual frames
+were inspected; qualitative listening review remains with the user.
+The user approved this proof and requested the complete workflow. The separate
+service and n8n worker are now implemented; see `tools/shorts-service/README.md`.
+Saved-audio integration passes caption fit, local alignment, browser rendering,
+complete decode, audio correlation and verified packaging. Desktop/mobile form
+and styling checks pass with creation intercepted (no paid requests). Fresh
+full-length generation is being verified; phoneme-accurate lips and social posting
+remain outside the implemented scope.
 
 The modern visuals and approved natural host motion are integrated into the editor;
 natural mode is the podcast default and classic mode remains available. Verification

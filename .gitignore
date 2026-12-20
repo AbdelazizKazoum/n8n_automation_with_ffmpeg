@@ -4,3 +4,4 @@ tools/planner-ui/node_modules/
 tools/planner-ui/dist/
 tools/planner-ui/*.tsbuildinfo
 __pycache__/
+tools/shorts-service/node_modules/
