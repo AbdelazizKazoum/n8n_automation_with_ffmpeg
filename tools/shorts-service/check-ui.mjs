@@ -44,7 +44,7 @@ try{
   assert.ok(!handoff.next.hidden&&handoff.next.text!==handoff.top.text&&handoff.final.hidden);
   assert.equal(handoff.highlights,0);
   await page.locator('[name=topic]').fill('a');
-  await page.locator('#background').selectOption('police');assert.equal(await page.locator('#left-name').inputValue(),'Police');
+  await page.locator('#background').selectOption('police');assert.equal(await page.locator('#left-name').inputValue(),'Emma');
   await page.locator('#emma-outfit').selectOption('police');await scene('police','police');
   const frame=page.frameLocator('#scene-preview');await frame.locator('.css-character[data-character="emma"][data-outfit="police"]').waitFor();
   assert.equal(await frame.locator('.desk-background').getAttribute('data-background'),'police');
@@ -80,7 +80,7 @@ try{
     else await route.continue();
   });
   await page.locator('#create').click();await page.waitForFunction(()=>document.getElementById('form-status').textContent.includes('queued'));
-  assert.equal(submitted.target_seconds,105);assert.equal(submitted.background,'reception');assert.equal(submitted.emma_outfit,'teacher');assert.equal(submitted.left_name,'Réceptionniste');
+  assert.equal(submitted.target_seconds,105);assert.equal(submitted.background,'reception');assert.equal(submitted.emma_outfit,'teacher');assert.equal(submitted.left_name,'Emma');
   assert.match(submitted.background_image,/^[0-9a-f]{64}$/);assert.equal(submitted.show_characters,false);assert.equal(submitted.show_desk,false);
   await page.locator('#remove-background').click();await scene('reception');
   await page.waitForFunction(()=>!document.getElementById('scene-preview').contentDocument.getElementById('custom-background'));

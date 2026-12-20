@@ -15,8 +15,8 @@ const appearanceFile=process.argv.find(argument=>argument.startsWith('--appearan
 const appearance=appearanceFile?JSON.parse(await readFile(path.resolve(root,appearanceFile),'utf8')):{};
 const isPodcast=appearance.format==='podcast';
 const identities=isPodcast?['emma','lucas']:[appearance.leftCharacter||'emma',appearance.rightCharacter||'lucas'];
-if(!['emma','girl'].includes(identities[0])||!['lucas','boy'].includes(identities[1]))throw Error('Invalid cast selection');
-const cast={emma:CHILDREN[identities[0]]||CAST.emma,lucas:CHILDREN[identities[1]]||CAST.lucas};
+if(!identities.every(identity=>['emma','lucas','girl','boy'].includes(identity)))throw Error('Invalid cast selection');
+const cast={emma:CHILDREN[identities[0]]||CAST[identities[0]],lucas:CHILDREN[identities[1]]||CAST[identities[1]]};
 if(appearance.backgroundImage&&!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(appearance.backgroundImage))throw Error('Invalid background image');
 let recording=null;
 if(recordedFolder){const folder=path.resolve(root,recordedFolder);recording={script:JSON.parse(await readFile(path.join(folder,'script.json'),'utf8')),timeline:JSON.parse(await readFile(path.join(folder,'timeline.json'),'utf8')),audioUrl:'data:audio/wav;base64,'+(await readFile(path.join(folder,'dialogue.wav'))).toString('base64')};}
@@ -45,7 +45,7 @@ const css=(await readFile(path.join(rig,'characters.css'),'utf8'))+'\n'+await re
   (appearance.showCharacters===false?'\n#desk-foreground .css-character{display:none}':'')+
   ((appearance.showDesk??appearance.showCharacters)===false?'\n#service-desk{display:none}':'')+
   (appearance.showMicrophones===false||appearance.showCharacters===false?'\n#podcast-microphones{display:none}':'');
-const figures=Object.keys(cast).map((id,i)=>characterMarkup(id,Boolean(i),cast[id].child?childPortrait(identities[i]):podcast.portraits[id],cast[id])).join('');
+const figures=Object.keys(cast).map((id,i)=>characterMarkup(id,Boolean(i),cast[id].child?childPortrait(identities[i]):podcast.portraits[identities[i]],cast[id])).join('');
 const stage=`<div id="scene" hidden></div><div id="css-stage">${backgroundMarkup()}${isPodcast?podcastRoom(appearance.podcastSet):''}${appearance.backgroundImage?`<img id="custom-background" src="${appearance.backgroundImage}" alt="Uploaded background">`:''}<div id="desk-foreground">${figures}${isPodcast?podcastTable()+podcastMicrophones():deskMarkup()}</div></div>`;
 const controls=`<p>The current line appears above the upcoming reply. Play the preview to see each reply slide into place.</p><label for="desk-background">Background</label><select id="desk-background"></select><p id="desk-background-status" role="status"></p><div class="speaker-label-controls"><label><input type="checkbox" id="desk-auto-names" checked> Use speaker roles from the setting</label><label for="desk-name-left">First speaker</label><input class="speaker-name-input" id="desk-name-left" maxlength="32" value="Emma"><label for="desk-name-right">Second speaker</label><input class="speaker-name-input" id="desk-name-right" maxlength="32" value="Lucas"></div><select id="css-place" hidden></select>${Object.keys(CAST).map(id=>`<select id="css-${id}" hidden></select>`).join('')}<button id="css-motion">Play character animation</button><label for="css-time">Frame time</label><input id="css-time" type="range" min="0" max="8" step="0.01" value="2.4" style="width:100%"><label><input id="css-stress" type="checkbox"> Inspect larger arm movement</label><p id="css-status" role="status"></p><a class="asset-link" href="artwork.html">Open transparent desk + cast artwork</a><a class="asset-link" href="review.html">Open Reels composition with captions</a><p>Silent visual test. Mouth movement and word timing are illustrative.</p>`;
 const json=value=>JSON.stringify(value).replaceAll('<','\\u003c');

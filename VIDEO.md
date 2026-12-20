@@ -9,9 +9,11 @@ outfits, speaker names and level, even before entering a topic. **Preview stylin
 refreshes or retries it. **Create Reel** queues the complete job. The browser can
 close while it runs.
 
-For **Everyday conversation**, choose **Left character → Emma / Léa · Girl**
-and **Right character → Lucas / Hugo · Boy**. You can use two children or an
-adult with a child. Léa and Hugo have their own illustrated faces, hair and
+For **Everyday conversation**, both **Left character** and **Right character**
+offer **Emma**, **Lucas**, **Léa · Girl** and **Hugo · Boy**. Choose any character
+for either side; the selected artwork and voice assignment follow that choice.
+You can swap adults or children, use two children or an adult with a child.
+Léa and Hugo have their own illustrated faces, hair and
 everyday outfits, with smaller proportions and the same connected animation.
 Names remain editable. Character and background changes update the preview;
 the cast is frozen when you create a job. Children keep their everyday outfits,

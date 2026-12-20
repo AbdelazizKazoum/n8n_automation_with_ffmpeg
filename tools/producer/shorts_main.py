@@ -119,7 +119,7 @@ def health():
 def options():
     return dict(backgrounds=BACKGROUNDS, outfits=OUTFITS, roles=ROLES, duration_seconds=[90, 105, 120],
                 formats=FORMATS, podcast_sets=PODCAST_SETS, durations=DURATIONS,
-                characters=CHARACTERS, left_characters=["emma", "girl"], right_characters=["lucas", "boy"])
+                characters=CHARACTERS, left_characters=list(CHARACTERS), right_characters=list(CHARACTERS))
 
 
 @app.post("/backgrounds", status_code=201)
@@ -150,7 +150,7 @@ def background_path(data):
 def preview(data: ShortTopic):
     image = background_path(data)
     settings = data.model_dump(include={"left_character", "right_character", "format", "podcast_set", "show_headphones", "show_microphones", "level", "background", "background_image", "show_characters", "show_desk", "emma_outfit", "lucas_outfit", "left_name", "right_name"})
-    key = hashlib.sha256(json.dumps({"preview_version": 9, **settings}, sort_keys=True).encode()).hexdigest()[:20]
+    key = hashlib.sha256(json.dumps({"preview_version": 10, **settings}, sort_keys=True).encode()).hexdigest()[:20]
     folder = store.root / "styling-previews" / key
     with preview_lock:
         folder.mkdir(parents=True, exist_ok=True)
@@ -167,7 +167,7 @@ def preview(data: ShortTopic):
                                       fr_chunks=["Bonjour.", "Je voudrais un renseignement."], en_chunks=["Hello.", "I would like some information."]),
                                  dict(id=3, speaker="emma", fr="Bien sûr. Je vous écoute.",
                                       fr_chunks=["Bien sûr.", "Je vous écoute."], en_chunks=["Of course.", "I'm listening."])])
-            if data.left_character == "girl" or data.right_character == "boy":
+            if CHARACTERS[data.left_character]["child"] or CHARACTERS[data.right_character]["child"]:
                 script["turns"] = [
                     dict(id=1, speaker="emma", fr="Bonjour ! Tu aimes lire des histoires ?",
                          fr_chunks=["Bonjour !", "Tu aimes lire des histoires ?"], en_chunks=["Hello!", "Do you like reading stories?"]),

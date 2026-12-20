@@ -187,6 +187,30 @@ class Reels(unittest.TestCase):
         script = normalize_script(raw_script(), old)
         self.assertEqual([s['character'] for s in script['speakers']], ['emma', 'lucas'])
 
+    def test_all_characters_can_use_either_slot_with_matching_names_and_voices(self):
+        expected = {'emma': ('Emma', 'Zephyr'), 'lucas': ('Lucas', 'Puck'),
+                    'girl': ('Léa', 'Zephyr'), 'boy': ('Hugo', 'Puck')}
+        options = self.client.get('/options').json()
+        self.assertEqual(set(options['left_characters']), set(expected))
+        self.assertEqual(set(options['right_characters']), set(expected))
+        for left in expected:
+            for right in expected:
+                settings = ShortTopic(topic='A friendly everyday conversation', left_character=left, right_character=right).model_dump()
+                self.assertEqual((settings['left_name'], settings['right_name']), (expected[left][0], expected[right][0]))
+                script = normalize_script(raw_script(), settings)
+                self.assertEqual([s['character'] for s in script['speakers']], [left, right])
+                self.assertEqual([s['id'] for s in script['speakers']], ['emma', 'lucas'])
+                self.assertEqual([s['voice'] for s in script['speakers']], [expected[left][1], expected[right][1]])
+                voices = voice_body(script)['generationConfig']['speechConfig']['multiSpeakerVoiceConfig']['speakerVoiceConfigs']
+                self.assertEqual([s['voiceConfig']['prebuiltVoiceConfig']['voiceName'] for s in voices], [expected[left][1], expected[right][1]])
+                response = self.client.post('/jobs', json=settings)
+                self.assertEqual(response.status_code, 201)
+                job = Store(self.temp.name).get(response.json()['id'])
+                folder = main.store.folder(job['id'])
+                main.media.prepare_appearance(folder)
+                appearance = load(folder / 'appearance.json')
+                self.assertEqual((appearance['leftCharacter'], appearance['rightCharacter']), (left, right))
+
     def test_podcast_word_budgets_and_host_prompt_scale_with_duration(self):
         settings = dict(self.settings, format='podcast', target_seconds=300, left_name='Emma')
         raw = raw_script()

@@ -97,8 +97,10 @@ branding layers. Duration-specific text budgets and recording/export guards
 support 1–5-minute targets without changing audio speed. Missing format fields
 retain the existing conversation path; long podcast jobs keep their own format.
 
-Daily Reels can select Léa (girl) in the left slot or Hugo (boy) in the right
-slot alongside the existing adults. `html-cast/child-art.mjs` supplies portraits,
+Daily Reels can select Emma, Lucas, Léa (girl) or Hugo (boy) in either slot.
+Portrait, wardrobe details and voice choice follow the selected identity;
+position controls mirroring and the stable audio/timing slot.
+`html-cast/child-art.mjs` supplies portraits,
 palette and child proportions for the shared connected rig. Persisted speaker
 IDs stay emma/lucas; frozen character settings determine the art and age metadata
 used in writing/voice directions. Existing jobs and mini podcasts use adults.

@@ -6,9 +6,11 @@ loads automatically and updates with styling changes; it does not need a topic.
 **Preview styling** refreshes or retries the preview. Select **Create Reel** to
 start production. The page can close while production continues.
 
-Everyday conversations offer **Left character** (Emma or Léa, a school-age
-girl) and **Right character** (Lucas or Hugo, a school-age boy). Mix an adult
-and child or use both children. The child art has new faces/hairstyles, smaller
+Everyday conversations offer all four characters in both **Left character**
+and **Right character**: Emma, Lucas, Léa (girl) and Hugo (boy). Each selection
+places that character on the chosen side, including swapped or repeated pairs.
+Portrait, palette, glasses, fitted cap and voice assignment follow identity;
+mirroring and the audio/timing slot follow position. The child art has new faces/hairstyles, smaller
 bodies with larger relative heads, and casual sweatshirts; it shares the
 connected sleeves, hands, blinks and measured mouth motion. Child outfits are
 fixed to everyday clothing; adult clothing and separate desk visibility remain.
@@ -17,7 +19,7 @@ Custom names, background uploads, branding and captions continue to work.
 Frozen `left_character`/`right_character` settings map appearance and script
 age metadata onto the existing emma/lucas speaker slots, retaining persisted
 timeline/audio contracts. Writing adapts roles and situations to the selected
-ages. Zephyr/Puck remain the voice models, with youthful delivery requested
+ages. Zephyr follows Emma/Léa and Puck follows Lucas/Hugo on either side, with youthful delivery requested
 only for child roles and adult delivery retained in mixed pairs. No voice speed
 change or separate child voice model is introduced; listen to a fresh recording
 before judging child delivery. Old jobs default to the adult cast, and mini

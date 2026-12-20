@@ -20,10 +20,10 @@ ROLES = {"neutral": ["Emma", "Lucas"], "reception": ["Réceptionniste", "Lucas"]
          "police": ["Police", "Lucas"], "shop": ["Commerçante", "Lucas"]}
 SPEAKERS = [("emma", "Emma", "Zephyr"), ("lucas", "Lucas", "Puck")]
 CHARACTERS = {
-    "emma": {"label": "Emma", "kind": "adult woman", "child": False},
-    "lucas": {"label": "Lucas", "kind": "adult man", "child": False},
-    "girl": {"label": "Léa", "kind": "school-age girl", "child": True},
-    "boy": {"label": "Hugo", "kind": "school-age boy", "child": True},
+    "emma": {"label": "Emma", "kind": "adult woman", "child": False, "voice": "Zephyr"},
+    "lucas": {"label": "Lucas", "kind": "adult man", "child": False, "voice": "Puck"},
+    "girl": {"label": "Léa", "kind": "school-age girl", "child": True, "voice": "Zephyr"},
+    "boy": {"label": "Hugo", "kind": "school-age boy", "child": True, "voice": "Puck"},
 }
 
 
@@ -40,8 +40,8 @@ class ShortTopic(BaseModel):
     background_image: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     show_characters: bool = True
     show_desk: bool = True
-    left_character: Literal["emma", "girl"] = "emma"
-    right_character: Literal["lucas", "boy"] = "lucas"
+    left_character: Literal["emma", "lucas", "girl", "boy"] = "emma"
+    right_character: Literal["emma", "lucas", "girl", "boy"] = "lucas"
     emma_outfit: Literal["casual", "teacher", "police"] = "teacher"
     lucas_outfit: Literal["casual", "teacher", "police"] = "casual"
     left_name: str = Field(default="Réceptionniste", min_length=1, max_length=32)
@@ -56,11 +56,13 @@ class ShortTopic(BaseModel):
         if values.get("format") == "podcast":
             values.setdefault("target_seconds", 180)
             values.setdefault("left_name", "Emma")
-        if values.get("left_character") == "girl":
-            values.setdefault("left_name", "Léa")
-            values.setdefault("emma_outfit", "casual")
-        if values.get("right_character") == "boy":
-            values.setdefault("right_name", "Hugo")
+        for side, outfit in (("left", "emma_outfit"), ("right", "lucas_outfit")):
+            identity = values.get(side + "_character")
+            character = CHARACTERS.get(identity) if isinstance(identity, str) else None
+            if character:
+                values.setdefault(side + "_name", character["label"])
+                if character["child"]:
+                    values.setdefault(outfit, "casual")
         return values
 
     @field_validator("topic", "left_name", "right_name", mode="before")
@@ -74,7 +76,7 @@ class ShortTopic(BaseModel):
             raise ValueError("Choose a duration offered for the selected format")
         if self.format == "podcast" and (self.left_character != "emma" or self.right_character != "lucas"):
             raise ValueError("Child characters are available in everyday conversations; mini podcasts use Emma and Lucas")
-        if (self.left_character == "girl" and self.emma_outfit != "casual") or (self.right_character == "boy" and self.lucas_outfit != "casual"):
+        if (CHARACTERS[self.left_character]["child"] and self.emma_outfit != "casual") or (CHARACTERS[self.right_character]["child"] and self.lucas_outfit != "casual"):
             raise ValueError("Child characters use their everyday outfit")
         return self
 
@@ -131,9 +133,9 @@ def normalize_script(raw, settings):
                 format=settings.get("format", "conversation"),
                 outfits=[settings["emma_outfit"], settings["lucas_outfit"]],
                 target_seconds=settings["target_seconds"], word_count=count,
-                speakers=[dict(id=id_, host=host, voice=voice, label=settings[name],
+                speakers=[dict(id=id_, host=host, voice=CHARACTERS[character]["voice"], label=settings[name],
                                character=character, age_group="child" if CHARACTERS[character]["child"] else "adult")
-                          for (id_, host, voice), name, character in zip(SPEAKERS, ("left_name", "right_name"), selected_characters(settings))],
+                          for (id_, host, _voice), name, character in zip(SPEAKERS, ("left_name", "right_name"), selected_characters(settings))],
                 turns=normalized)
 
 
@@ -209,6 +211,9 @@ def voice_body(script):
     labels = "; ".join(f"{s['host']} plays {s['label']}" for s in script["speakers"])
     style = ("Perform as two warm, friendly co-hosts in a short French learning podcast. "
              "Keep the welcome, examples and recap exactly as scripted. ") if script.get("format") == "podcast" else ""
+    style += " ".join(f"{s['host']} is the fixed audio speaker label for a {CHARACTERS[s['character']]['kind']}, "
+                      f"named {s['label']}; perform the configured character, regardless of the audio label."
+                      for s in script["speakers"] if s.get("character") in CHARACTERS) + " "
     children = [s for s in script["speakers"] if s.get("age_group") == "child"]
     if children:
         style += " ".join(f"{s['host']}'s role is a {CHARACTERS[s['character']]['kind']}, named {s['label']}. "

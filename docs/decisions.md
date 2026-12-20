@@ -1,7 +1,9 @@
 # Technical decisions
 
-- **Additional child cast for daily Reels.** Offer Léa (girl) alongside Emma
-  and Hugo (boy) alongside Lucas, including adult/child pairings. Draw distinct
+- **Selectable cast for daily Reels.** Offer Emma, Lucas, Léa (girl) and Hugo
+  (boy) independently on either side, including swapped and repeated pairings.
+  Keep portrait, clothing details and voice choice tied to character identity,
+  with mirroring and timing tied to the selected side. Draw distinct
   child portraits and everyday clothes on the existing connected rig, with
   smaller bodies and larger relative heads. Preserve emma/lucas as speaker
   slots and freeze character selection per job. Make scripts age-aware and

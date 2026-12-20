@@ -2,6 +2,14 @@
 
 ## Implemented
 
+- Daily Reels now offer all four characters independently on either side.
+  The selected portrait, palette, glasses, fitted cap and voice assignment
+  follow character identity; side controls mirroring and the stable speaker
+  slot. Swapped adult/child pairs and repeated characters are supported.
+  Old jobs keep their frozen placements. No tests, examples or Gemini requests
+  run for this change, following the user's preference.
+  Reels service rebuilt and activated while idle; startup health is OK.
+
 - Daily Reels add selectable child characters: Léa (girl, left) and Hugo (boy,
   right), with Emma/Lucas and mixed adult/child pairs still available. New faces,
   hairstyles and everyday sweatshirts use smaller proportions on the existing

@@ -1,7 +1,7 @@
 // Live HTML/CSS rig: original podcast portraits, newly drawn body and full sleeves.
 export const CAST={
-  emma:{label:'Emma',skin:['#d77961','#ffb58d','#ffe1ad'],iris:'#276361',lip:'#a93343',glasses:false,colors:{casual:'#de7960',teacher:'#d76d59',police:'#35566e'}},
-  lucas:{label:'Lucas',skin:['#9d513f','#d9855d','#f9b67d'],iris:'#815234',lip:'#8c3a3c',glasses:true,colors:{casual:'#288989',teacher:'#547a83',police:'#35566e'}}
+  emma:{identity:'emma',label:'Emma',skin:['#d77961','#ffb58d','#ffe1ad'],iris:'#276361',lip:'#a93343',lowerLip:'#ec5a56',glasses:false,colors:{casual:'#de7960',teacher:'#d76d59',police:'#35566e'}},
+  lucas:{identity:'lucas',label:'Lucas',skin:['#9d513f','#d9855d','#f9b67d'],iris:'#815234',lip:'#8c3a3c',lowerLip:'#b45445',glasses:true,colors:{casual:'#288989',teacher:'#547a83',police:'#35566e'}}
 };
 
 function clothGradient(id){return `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="40" y1="310" x2="310" y2="445"><stop stop-color="var(--cloth-dark)"/><stop offset=".27" stop-color="var(--cloth-mid)"/><stop offset=".67" stop-color="var(--cloth)"/><stop offset="1" stop-color="var(--cloth-light)"/></linearGradient>`;}
@@ -81,8 +81,8 @@ const POLICE_CAPS = {
   },
 };
 
-function policeHat(id){
-  const {crown,seam,band,visor,visorEdge,cord,buckle,badge}=POLICE_CAPS[id];
+function policeHat(id,identity=id){
+  const {crown,seam,band,visor,visorEdge,cord,buckle,badge}=POLICE_CAPS[identity]||POLICE_CAPS[id];
   return `<svg class="police-hat" viewBox="0 0 470 579" aria-hidden="true">
     <defs>
       <linearGradient id="${id}-cap-cloth" x2=".76" y2="1">
@@ -113,6 +113,6 @@ export function characterMarkup(id,mirrored,portraitSource,character=CAST[id]){
   const variables=`--skin-shadow:${p.skin[0]};--skin-mid:${p.skin[1]};--skin-light:${p.skin[2]};`;
   return `<div class="css-character" data-character="${id}" data-identity="${p.identity||id}" data-age="${p.child?'child':'adult'}" data-outfit="casual" data-mirrored="${mirrored}" style="${variables}"><div class="orientation"><div class="puppet" data-part="body">
     ${fullArm(id,'far')}${fullArm(id,'near')}<div class="neck" data-part="neck"></div>${body(id)}${fullArm(id,'near',true)}
-    <div class="head" data-part="head"><div class="head-art">${portrait(portraitSource,id)}${policeHat(id)}<svg class="eyes-svg" viewBox="0 0 470 579" aria-hidden="true"></svg><svg class="mouth-svg" viewBox="0 0 110 66" aria-hidden="true"></svg></div></div>
+    <div class="head" data-part="head"><div class="head-art">${portrait(portraitSource,id)}${policeHat(id,p.identity||id)}<svg class="eyes-svg" viewBox="0 0 470 579" aria-hidden="true"></svg><svg class="mouth-svg" viewBox="0 0 110 66" aria-hidden="true"></svg></div></div>
   </div></div></div>`;
 }
