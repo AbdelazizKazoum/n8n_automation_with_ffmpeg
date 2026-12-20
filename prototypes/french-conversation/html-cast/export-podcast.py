@@ -2,6 +2,7 @@
 import ast
 import hashlib
 import json
+import sys
 from pathlib import Path
 
 
@@ -35,7 +36,7 @@ def main():
     load_definitions("vector.py", {"gradient"}, namespace)
     load_definitions("hosts.py", {"palette", "portrait", "EMMA_HAIR", "EMMA_FRINGE", "LUCAS_HAIR", "CANS"}, namespace)
     print(json.dumps({
-        "portraits": {name: namespace["portrait"](right, headphones=False)
+        "portraits": {name: namespace["portrait"](right, headphones="--headphones" in sys.argv)
                       for name, right in (("emma", False), ("lucas", True))},
         "sourceHashes": {name: hashlib.sha256((STUDIO / name).read_bytes()).hexdigest()
                          for name in ("hosts.py", "vector.py")},

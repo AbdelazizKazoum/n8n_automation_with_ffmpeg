@@ -6,6 +6,26 @@ loads automatically and updates with styling changes; it does not need a topic.
 **Preview styling** refreshes or retries the preview. Select **Create Reel** to
 start production. The page can close while production continues.
 
+**Format → Mini podcast** uses Emma/Lucas as friendly French learning hosts,
+with the main podcast's welcome/topic/examples/recap approach condensed into a
+single short recording. Targets: 60/90/120/180/240/300 seconds. Conversation
+mode retains 90/105/120 seconds and its service-role dialogue.
+
+Podcast artwork offers a warm studio, night booth and daylight lounge in the
+existing vertical reading layout. The original portraits optionally include
+their podcast headphones; the approved HTML/CSS bodies and motion are shared.
+Podcast room, table and microphones are separate SVG layers. Headphones,
+microphones, characters and desk have controls; custom images replace the room.
+All appearance and format settings are frozen per job.
+
+Podcast word/turn budgets scale with duration (about 490 French words at the
+five-minute target), with one bounded revision. Original recorded tempo stays
+unchanged. Audio acceptance, local stages and export enforce a five-minute
+maximum. An overlong recording stops for manual action; choose a shorter target
+in a new job or manually retry the voice request. No automatic paid retry,
+trimming or speed adjustment is introduced. The same n8n worker handles both
+formats; the long podcast service and its five-section jobs stay separate.
+
 **Upload your background image** accepts PNG/JPEG/WebP up to 10 MB and 20
 megapixels. The scene uses a centered cover crop above the caption panel.
 The conversation setting continues to guide writing and default names; **Use
@@ -20,7 +40,7 @@ FastAPI queue runs caption preflight before recording, local Whisper alignment,
 deterministic HTML/CSS/SVG animation, H.264/AAC rendering and verified exports.
 No podcast or folder-video contracts are changed.
 
-The script prompt aims for 1½–2 minutes with roughly 200–240 French words and
+In conversation mode the script prompt aims for 1½–2 minutes with roughly 200–240 French words and
 24/26/28 alternating turns, depending on the target. Clear word-count outliers get
 at most one automatic text revision; timing guidance does not block the revised
 script. Actual duration is measured from the recording;

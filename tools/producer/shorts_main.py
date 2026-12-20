@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 import shorts_render as media
-from shorts_script import (ShortTopic, BACKGROUNDS, OUTFITS, ROLES, WORD_GUIDE, writing_body,
+from shorts_script import (ShortTopic, BACKGROUNDS, OUTFITS, ROLES, FORMATS, PODCAST_SETS, DURATIONS, script_targets, writing_body,
                            voice_body, response_script, normalize_script, save_audio)
 from shorts_store import Store, load, save
 from shorts_backgrounds import MAX_UPLOAD, store_image, save_appearance
@@ -41,11 +41,13 @@ def local_step(job):
         elif job["stage"] == "export":
             media.export(store, job)
         job["stage"] = STAGES[STAGES.index(job["stage"])+1]
-    except Exception:
+    except Exception as exc:
         job["error"] = {"preflight": "Caption validation failed. Split oversized matched chunks in the script and retry.",
                         "align": "Local audio alignment failed. Check the saved recording and Whisper service; retry reuses the audio.",
                         "render": "Browser rendering failed. Check service health and the local validation report; retry reuses the audio.",
                         "export": "Media verification or export failed. Retry reuses the existing recording and video."}[job["stage"]]
+        if isinstance(exc, media.PodcastDurationError):
+            job["error"] = str(exc)
     finally:
         with lock:
             store.write(job)
@@ -115,7 +117,8 @@ def health():
 
 @app.get("/options")
 def options():
-    return dict(backgrounds=BACKGROUNDS, outfits=OUTFITS, roles=ROLES, duration_seconds=[90, 105, 120])
+    return dict(backgrounds=BACKGROUNDS, outfits=OUTFITS, roles=ROLES, duration_seconds=[90, 105, 120],
+                formats=FORMATS, podcast_sets=PODCAST_SETS, durations=DURATIONS)
 
 
 @app.post("/backgrounds", status_code=201)
@@ -145,8 +148,8 @@ def background_path(data):
 @app.post("/preview")
 def preview(data: ShortTopic):
     image = background_path(data)
-    settings = data.model_dump(include={"level", "background", "background_image", "show_characters", "show_desk", "emma_outfit", "lucas_outfit", "left_name", "right_name"})
-    key = hashlib.sha256(json.dumps({"preview_version": 7, **settings}, sort_keys=True).encode()).hexdigest()[:20]
+    settings = data.model_dump(include={"format", "podcast_set", "show_headphones", "show_microphones", "level", "background", "background_image", "show_characters", "show_desk", "emma_outfit", "lucas_outfit", "left_name", "right_name"})
+    key = hashlib.sha256(json.dumps({"preview_version": 8, **settings}, sort_keys=True).encode()).hexdigest()[:20]
     folder = store.root / "styling-previews" / key
     with preview_lock:
         folder.mkdir(parents=True, exist_ok=True)
@@ -163,6 +166,19 @@ def preview(data: ShortTopic):
                                       fr_chunks=["Bonjour.", "Je voudrais un renseignement."], en_chunks=["Hello.", "I would like some information."]),
                                  dict(id=3, speaker="emma", fr="Bien sûr. Je vous écoute.",
                                       fr_chunks=["Bien sûr.", "Je vous écoute."], en_chunks=["Of course.", "I'm listening."])])
+            if data.format == "podcast":
+                script["title"] = "Notre mini podcast"
+                script["turns"] = [
+                    dict(id=1, speaker="emma", fr="Bienvenue ! Aujourd'hui, on parle de nos petites habitudes.",
+                         fr_chunks=["Bienvenue !", "Aujourd'hui, on parle", "de nos petites habitudes."],
+                         en_chunks=["Welcome!", "Today, we're talking", "about our little habits."]),
+                    dict(id=2, speaker="lucas", fr="Moi, je commence la journée avec un bon café.",
+                         fr_chunks=["Moi, je commence la journée", "avec un bon café."],
+                         en_chunks=["I start the day", "with a good coffee."]),
+                    dict(id=3, speaker="emma", fr="Et vous, quelle est votre habitude du matin ?",
+                         fr_chunks=["Et vous,", "quelle est votre habitude du matin ?"],
+                         en_chunks=["And you,", "what is your morning habit?"]),
+                ]
             save(folder / "script.json", script)
             try:
                 media.preflight(folder)
@@ -216,7 +232,8 @@ def retry(id_: str):
         folder = store.folder(id_)
         if job["stage"] == "script" and (folder / "script.json").exists():
             script = load(folder / "script.json")
-            if WORD_GUIDE[0] <= script["word_count"] <= WORD_GUIDE[1]:
+            _, _, guide = script_targets(job["settings"])
+            if guide[0] <= script["word_count"] <= guide[1]:
                 job["stage"] = "preflight"
             else:
                 save(folder / "script-draft.json", script)
@@ -313,13 +330,14 @@ def complete(data: GeminiResult):
                 script = response_script(data.result, job["settings"])
                 save(folder / "script.json", script)
                 job["title"], job["word_count"] = script["title"], script["word_count"]
-                if not WORD_GUIDE[0] <= script["word_count"] <= WORD_GUIDE[1] and not job.get("revision_requested"):
+                _, _, guide = script_targets(job["settings"])
+                if not guide[0] <= script["word_count"] <= guide[1] and not job.get("revision_requested"):
                     save(folder / "script-draft.json", script)
                     job["revision_requested"] = True
                     store.write(job)
                     return {"id": job["id"], "stage": "script", "stopped": False, "revision": True}
             elif stage == "voice":
-                job["duration_seconds"] = save_audio(data.result, folder / "dialogue.wav")
+                job["duration_seconds"] = save_audio(data.result, folder / "dialogue.wav", job["settings"])
             job["stage"] = STAGES[STAGES.index(stage)+1]
         except (ValueError, KeyError, TypeError, IndexError):
             # Only our own contract messages are safe to surface, never Google's raw error body.

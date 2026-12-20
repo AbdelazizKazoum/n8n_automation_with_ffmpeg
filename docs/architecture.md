@@ -6,7 +6,7 @@
 | --- | --- |
 | Folder video | `FolderVideoAuto1` in `workflows/folder-video.json` calls `ffmpeg-service/server.js`. `ffmpeg-service/folder-video.js` scans `assets/inbox/` and writes to `assets/videos/`. |
 | French podcast | Planner at `http://localhost:8092` schedules topics into `tools/producer/main.py`; `/legacy` and Sheets retain immediate submission. `FrenchTopicsAuto1` in `workflows/topic-to-video.json` polls `/dispatch`, calls Gemini with the credential stored in n8n, and posts results to `/gemini/result`. The producer prepares scripts, voices and local Whisper alignment, then requests a render from `video-editor-service/editor.py`. |
-| Instagram/TikTok Reels | Studio at `http://localhost:8093` queues topic, level, duration, background, outfits and names in `shorts_main.py`. Separate `FrenchConversationShorts1` polls this service and holds Gemini credentials. Local caption checks precede voices; Whisper timing drives browser animation, then H.264/AAC export. |
+| Instagram/TikTok Reels | Studio at `http://localhost:8093` queues conversations or mini podcasts up to five minutes, with topic, level and frozen appearance in `shorts_main.py`. Separate `FrenchConversationShorts1` polls this service and holds Gemini credentials. Local caption checks precede voices; Whisper timing drives browser animation, then H.264/AAC export. |
 
 The producer is a Python FastAPI service. New Gemini podcasts use `tools/producer/full_script.py` for one five-section script and `tools/producer/gemini.py` for two-speaker recordings. Timing and word budgets guide prompts without blocking production. Manual writing retries use `script_repair.py` for structural/caption repairs and reuse valid saved drafts and partial progress. Older queued episodes and offline generation use `tools/producer/podcast.py` or `planning.py`. `alignment.py` calls local Whisper for word timing. `narration.py` writes the combined WAV, subtitles and timeline. Gemini speaking pace is prompt-driven in `pacing.py`; offline Piper has its own tempo path.
 
@@ -89,6 +89,13 @@ stop for manual retry. Audio tempo is preserved; duration outliers are reported.
 Its container includes Chromium, FFmpeg, the existing trusted cast sources and
 alignment adapter; podcast runtime and formats are unchanged. See
 [service setup and recovery](../tools/shorts-service/README.md).
+
+Reels `format=podcast` adds three vertical studio sets from
+`desk-cast/podcast-art.mjs`, a separate table/microphone foreground and optional
+original podcast headphones. It shares the approved cast, motion, caption and
+branding layers. Duration-specific text budgets and recording/export guards
+support 1–5-minute targets without changing audio speed. Missing format fields
+retain the existing conversation path; long podcast jobs keep their own format.
 
 - `assets/episodes/ep-*/` holds job state, scripts, section recordings, Whisper word times, subtitles and timelines.
 - `assets/audio/episodes/` holds each combined podcast WAV. `assets/videos/` holds finished MP4s and demo outputs.

@@ -2,6 +2,18 @@
 
 ## Implemented
 
+- Reels **Mini podcast** format adds warm studio, night booth and daylight lounge
+  artwork fitted to the vertical caption layout, using original Emma/Lucas
+  portraits and the approved HTML/CSS rig. Headphones and microphones are
+  optional; custom images and independent character/table visibility remain.
+  Podcast scripts use a compact welcome, examples and recap, with 1–5-minute
+  targets, scaled word/turn budgets and a five-minute audio/export ceiling.
+  Existing conversations and the separate long podcast pipeline retain their
+  behavior. No tests, sample episodes or Gemini requests run for this change;
+  fresh podcast artwork, speech and five-minute production still need review.
+  Reels service rebuilt and activated while idle; startup health is OK and the
+  existing n8n worker remains active.
+
 - Reels have separate **Show characters** and **Show desk** switches, so the
   counter can be removed while keeping the hosts. Both choices persist per job
   and update styling previews. Existing jobs retain their saved appearance.

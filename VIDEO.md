@@ -9,6 +9,21 @@ outfits, speaker names and level, even before entering a topic. **Preview stylin
 refreshes or retries it. **Create Reel** queues the complete job. The browser can
 close while it runs.
 
+Choose **Format → Mini podcast** for a vertical Emma/Lucas podcast. Select
+**Warm recording studio**, **Night recording booth** or **Daylight podcast
+lounge**, with optional headphones and microphones. These artworks reuse the
+podcast portraits and approved animated Reels cast, fitted above the captions
+in the 1080 × 1920 frame. **Show desk** controls the podcast table independently
+of the hosts. Custom background uploads work in this format too.
+
+Podcast targets are 1, 1½, 2, 3, 4 or 5 minutes. The hosts welcome listeners,
+discuss the topic with simple examples and useful French, and finish with a
+brief recap. A1/A2/B1, bilingual captions, the title and channel logo remain.
+The actual recording determines duration; the five-minute target leaves some
+writing headroom. Recordings or exports over five minutes stop instead of
+being cut or sped up. Choose a shorter target in a new job or manually retry
+a stopped voice request; no additional recording is requested automatically.
+
 Use **Upload your background image** to choose a PNG, JPEG or WebP (up to 10 MB
 and 20 megapixels). It fills the scene above the captions with a centered crop;
 the preview shows the crop. **Conversation setting** still guides the dialogue
@@ -31,9 +46,10 @@ New Reels display the French episode title in large type at the top throughout
 the video. Longer titles wrap to two lines and resize to fit beside the logo.
 
 The separate [Reels workflow](http://localhost:5678/workflow/FrenchConversationShorts1)
-writes a short bilingual conversation, validates caption fit, records French
+writes a bilingual conversation or mini podcast, validates caption fit, records French
 Zephyr/Puck voices, aligns words locally, animates and exports 1080 × 1920 video.
-The writing prompt targets about 200–240 French words; clear word-count outliers get
+Conversation writing targets about 200–240 French words; podcast budgets scale
+with duration, reaching about 490 words at the five-minute target. Clear word-count outliers get
 at most one text revision before recording. Timing remains advisory. Recorded speed is preserved. Actual
 length is shown, with a note if outside 90–120 seconds. Mouth shapes are approximate.
 

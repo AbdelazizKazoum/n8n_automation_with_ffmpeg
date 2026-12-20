@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 temporary = tempfile.TemporaryDirectory()
 os.environ["SHORTS_DATA"] = temporary.name
 import shorts_main as main
-from shorts_script import ShortTopic, normalize_script, writing_body, voice_body, save_audio
+from shorts_script import ShortTopic, normalize_script, writing_body, voice_body, save_audio, script_targets
 from shorts_store import Store, load, save
 from shorts_alignment import spoken_letters
 from shorts_backgrounds import MAX_UPLOAD
@@ -124,7 +124,69 @@ class Reels(unittest.TestCase):
         old = main.store.create({k: v for k, v in self.settings.items() if k not in ('background_image', 'show_characters', 'show_desk')})
         old_folder = main.store.folder(old['id'])
         main.media.prepare_appearance(old_folder)
-        self.assertEqual(load(old_folder / 'appearance.json'), {'showCharacters': True, 'showDesk': True, 'backgroundImage': None})
+        appearance = load(old_folder / 'appearance.json')
+        self.assertTrue(appearance['showCharacters'])
+        self.assertTrue(appearance['showDesk'])
+        self.assertEqual(appearance['format'], 'conversation')
+        self.assertIsNone(appearance['backgroundImage'])
+
+    def test_podcast_settings_durations_and_saved_artwork(self):
+        settings = ShortTopic(topic='Simple morning habits', format='podcast').model_dump()
+        self.assertEqual(settings['target_seconds'], 180)
+        self.assertEqual(settings['left_name'], 'Emma')
+        for seconds in (60, 90, 120, 180, 240, 300):
+            response = self.client.post('/jobs', json=dict(settings, target_seconds=seconds, podcast_set='night', show_desk=False))
+            self.assertEqual(response.status_code, 201)
+            job = response.json()
+            folder = main.store.folder(job['id'])
+            main.media.prepare_appearance(folder)
+            appearance = load(folder / 'appearance.json')
+            self.assertEqual(appearance['format'], 'podcast')
+            self.assertEqual(appearance['podcastSet'], 'night')
+            self.assertFalse(appearance['showDesk'])
+            self.assertTrue(appearance['showMicrophones'])
+            self.assertEqual(Store(self.temp.name).get(job['id'])['settings']['target_seconds'], seconds)
+        for changes in ({'target_seconds': 301}, {'target_seconds': 105}, {'podcast_set': 'missing'}):
+            self.assertEqual(self.client.post('/jobs', json=dict(settings, **changes)).status_code, 422)
+        self.assertEqual(self.client.post('/jobs', json=dict(self.settings, target_seconds=300)).status_code, 422)
+
+    def test_podcast_word_budgets_and_host_prompt_scale_with_duration(self):
+        settings = dict(self.settings, format='podcast', target_seconds=300, left_name='Emma')
+        raw = raw_script()
+        raw['turns'] *= 2
+        script = normalize_script(raw, settings)
+        self.assertEqual(script['format'], 'podcast')
+        count, turns, guide = script_targets(settings)
+        self.assertGreater(count, 400)
+        self.assertGreater(turns, 32)
+        self.assertGreater(guide[0], 300)
+        body = writing_body(settings)
+        instructions = body['systemInstruction']['parts'][0]['text']
+        self.assertIn('podcast hosts', instructions)
+        self.assertIn('never exceed five minutes', instructions)
+        self.assertNotIn('This is a real everyday role-play', instructions)
+        self.assertEqual(body['generationConfig']['responseSchema']['properties']['turns']['maxItems'], turns)
+        self.assertIn('co-hosts', voice_body(script)['contents'][0]['parts'][0]['text'])
+
+    def test_podcast_recording_cap_preserves_original_audio_and_stops_longer_audio(self):
+        settings = dict(self.settings, format='podcast', target_seconds=300)
+        def response(seconds):
+            return {'candidates': [{'content': {'parts': [{'inlineData': {
+                'mimeType': 'audio/L16;rate=24000;codec=pcm',
+                'data': base64.b64encode(b'\x01\x00' * (24000 * seconds)).decode()}}]}}]}
+        path = Path(self.temp.name) / 'podcast.wav'
+        self.assertEqual(save_audio(response(240), path, settings), 240)
+        before = path.read_bytes()
+        with self.assertRaisesRegex(ValueError, 'exceeds five minutes'):
+            save_audio(response(301), path, settings)
+        self.assertEqual(path.read_bytes(), before)
+        job = main.store.create(settings)
+        folder = main.store.folder(job['id'])
+        with wave.open(str(folder / 'dialogue.wav'), 'wb') as audio:
+            audio.setparams((1, 2, 24000, 0, 'NONE', ''))
+            audio.writeframes(b'\x00\x00' * (24000 * 301))
+        with self.assertRaises(main.media.PodcastDurationError):
+            main.media.check_podcast_duration(folder)
 
     @unittest.skipUnless(Image, 'Image-upload dependencies are in shorts-service')
     def test_custom_preview_cache_and_appearance_reach_both_build_stages(self):

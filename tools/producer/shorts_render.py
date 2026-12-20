@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import wave
 
 from shorts_store import load, save
 from shorts_backgrounds import save_appearance
@@ -14,6 +15,19 @@ REPO = Path(os.environ.get("SHORTS_REPO", "/repo"))
 BUILDER = REPO / "prototypes/french-conversation/desk-cast/build.mjs"
 ALIGNER = REPO / "prototypes/french-conversation/voiced-test/align.py"
 RENDERER = Path(__file__).with_name("shorts_render.mjs")
+
+
+class PodcastDurationError(ValueError):
+    pass
+
+
+def check_podcast_duration(folder):
+    if not (folder / "job.json").is_file():
+        return
+    if load(folder / "job.json")["settings"].get("format") == "podcast":
+        with wave.open(str(folder / "dialogue.wav"), "rb") as audio:
+            if audio.getnframes() / audio.getframerate() > 300:
+                raise PodcastDurationError("Podcast recording exceeds five minutes. Create a new job with a shorter target; audio is never cut or sped up.")
 
 
 def run(args, timeout, env=None):
@@ -31,12 +45,14 @@ def preflight(folder):
 
 
 def align(folder):
+    check_podcast_duration(folder)
     env = dict(os.environ, WHISPER_AUDIO_PATH="/data/french-conversation/jobs/"+folder.name+"/dialogue.wav")
     run(["python", str(ALIGNER), str(folder)], 600, env)
     return load(folder / "timeline.json")
 
 
 def render(folder):
+    check_podcast_duration(folder)
     prepare_appearance(folder)
     run(["node", str(BUILDER), str(folder), "--recording="+str(folder), "--appearance="+str(folder / "appearance.json")], 60)
     run(["node", str(RENDERER), "render", str(folder)], 5400)
@@ -54,6 +70,7 @@ def prepare_appearance(folder):
 
 def export(store, job):
     folder = store.folder(job["id"])
+    check_podcast_duration(folder)
     timeline = load(folder / "timeline.json")
     # Decode both streams fully, then check stream dimensions, counts and clock agreement.
     run(["ffmpeg", "-v", "error", "-i", str(folder / "video.mp4"), "-f", "null", "-"], 300)
@@ -62,6 +79,10 @@ def export(store, job):
     video = next(s for s in probe["streams"] if s["codec_type"] == "video")
     audio = next(s for s in probe["streams"] if s["codec_type"] == "audio")
     duration = timeline["duration"]
+    podcast = job["settings"].get("format") == "podcast"
+    if podcast and max(duration, float(video["duration"]), float(audio["duration"])) > 300:
+        raise PodcastDurationError("Podcast export exceeds five minutes. Create a new job with a shorter target; audio is never cut or sped up.")
+    within_range = 25 <= duration <= 300 if podcast else 90 <= duration <= 120
     if (video["width"], video["height"], video["codec_name"], video["pix_fmt"]) != (1080, 1920, "h264", "yuv420p"):
         raise ValueError("Unexpected Reels video format")
     if (audio["codec_name"], int(audio["sample_rate"]), audio["channels"]) != ("aac", 48000, 1):
@@ -85,17 +106,20 @@ def export(store, job):
     report.update(mediaDecode="passed", width=1080, height=1920, codec="h264", audioCodec=audio["codec_name"],
                   recordingSeconds=duration, videoSeconds=float(video["duration"]),
                   audioSeconds=float(audio["duration"]), audioSha256=audio_hash, audioSpeedChanged=False,
-                  withinRequestedRange=90 <= duration <= 120, phonemeAccurate=False)
+                  withinRequestedRange=within_range, format="podcast" if podcast else "conversation", phonemeAccurate=False)
     report["audioVerification"] = load(folder / "audio-verification.json")
     save(folder / "verification.json", report)
     job["duration_seconds"] = round(duration, 2)
     job["title"] = script["title"]
-    if not 90 <= duration <= 120:
+    if podcast:
+        job["duration_note"] = f"Recorded length {duration:.1f}s; target {job['settings']['target_seconds']}s, maximum 5 minutes. Original speaking speed preserved."
+    elif not 90 <= duration <= 120:
         job["duration_note"] = f"Recorded length {duration:.1f}s; requested 90–120s. Original speaking speed preserved."
     metadata = dict(title=script["title"], platform="Instagram Reels / TikTok", language="fr",
+                    format="podcast" if podcast else "conversation",
                     level=script["level"], duration_seconds=round(duration, 2),
-                    description=f"{script['title']} · Learn French with a real-life conversation and English translations.",
-                    hashtags=["#LearnFrench", "#SpeakFrenchEasy", "#FrenchConversation"],
+                    description=f"{script['title']} · Learn French with a {'mini podcast' if podcast else 'real-life conversation'} and English translations.",
+                    hashtags=["#LearnFrench", "#SpeakFrenchEasy", "#FrenchPodcast" if podcast else "#FrenchConversation"],
                     publishing="Export only; review before posting")
     save(folder / "metadata.json", metadata)
     target = store.root / "exports" / (job["created"][:10]+"-"+job["id"])

@@ -1,5 +1,15 @@
 # Technical decisions
 
+- **Mini podcasts inside Reels.** Add an explicit format alongside conversations,
+  with 1–5-minute targets and warm/night/daylight vertical studio artwork. Reuse
+  original Emma/Lucas portraits, optional podcast headphones and the accepted
+  HTML/CSS animation. Keep table, microphones, room and captions separate.
+  Adapt podcast welcome/topic/examples/recap writing into the Reels bilingual
+  turn contract; scale word budgets and allow one text revision. Enforce a
+  five-minute ceiling on recordings and exports without trimming or changing
+  tempo. Existing Reels default to conversations; the separate long podcast
+  pipeline and paid retry policy remain intact.
+
 - **User-selected Reels backgrounds and optional cast.** Accept bounded raster
   uploads, normalize them to JPEG and freeze a copy per new job. Embed images
   in reviews, center-crop above the existing caption panel and preserve the
