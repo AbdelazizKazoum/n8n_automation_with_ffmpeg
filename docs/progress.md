@@ -2,6 +2,16 @@
 
 ## Implemented
 
+- Daily Reels add selectable child characters: Léa (girl, left) and Hugo (boy,
+  right), with Emma/Lucas and mixed adult/child pairs still available. New faces,
+  hairstyles and everyday sweatshirts use smaller proportions on the existing
+  connected animation rig. Selection updates previews, persists per job and
+  guides age-aware writing and voice directions; timing speaker IDs stay stable.
+  Existing jobs and mini podcasts keep their adult cast. No tests, sample renders
+  or Gemini requests run for this change; child art and voice delivery still
+  need user review with a fresh recording.
+  Reels service rebuilt and activated while idle; startup health is OK.
+
 - Reels **Mini podcast** format adds warm studio, night booth and daylight lounge
   artwork fitted to the vertical caption layout, using original Emma/Lucas
   portraits and the approved HTML/CSS rig. Headphones and microphones are

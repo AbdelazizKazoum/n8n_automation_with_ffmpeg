@@ -44,6 +44,8 @@ def store_image(root, content):
 def save_appearance(folder, settings):
     image = folder / "background.jpg"
     save(folder / "appearance.json", {
+        "leftCharacter": settings.get("left_character", "emma"),
+        "rightCharacter": settings.get("right_character", "lucas"),
         "format": settings.get("format", "conversation"),
         "podcastSet": settings.get("podcast_set", "warm"),
         "showHeadphones": settings.get("show_headphones", True),

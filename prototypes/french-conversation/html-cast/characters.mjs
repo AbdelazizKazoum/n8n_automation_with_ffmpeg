@@ -54,6 +54,7 @@ function body(id){return `<div class="torso" data-part="torso"><svg class="body-
     <path d="M91 330Q101 374 97 428M250 330Q239 374 243 428" class="garment-fold"/>
   </g>
   <path d="M99 290Q85 303 82 328M243 289Q259 305 262 330" fill="none" stroke="var(--cloth-light)" stroke-width="2" opacity=".45"/>
+  <g class="kid-details"><path d="M132 259Q170 289 209 259L215 280Q170 312 125 280Z" fill="var(--cloth-dark)"/><path d="M142 286L146 337M197 286L193 337" stroke="#f9e9be" stroke-width="4" stroke-linecap="round"/><path d="M132 422Q170 443 209 422V455Q170 470 132 455Z" fill="var(--cloth-dark)" opacity=".45"/><path d="M170 345L177 359L193 361L181 373L184 389L170 381L156 389L159 373L147 361L163 359Z" fill="#f6d58e"/></g>
   </svg></div>`;}
 
 // Each cap follows its portrait's hairline in the 470 × 579 head space.
@@ -107,10 +108,10 @@ function policeHat(id){
 
 function portrait(source,id){return source.replace(/id="([^"]+)"/g,(_,name)=>`id="${id}-portrait-${name}"`).replace(/url\(#([^)]+)\)/g,(_,name)=>`url(#${id}-portrait-${name})`).replace('<svg ','<svg class="portrait-svg" ');}
 
-export function characterMarkup(id,mirrored,portraitSource){
-  const p=CAST[id];if(!p||!portraitSource)throw new Error('Missing podcast character');
+export function characterMarkup(id,mirrored,portraitSource,character=CAST[id]){
+  const p=character;if(!p||!portraitSource)throw new Error('Missing podcast character');
   const variables=`--skin-shadow:${p.skin[0]};--skin-mid:${p.skin[1]};--skin-light:${p.skin[2]};`;
-  return `<div class="css-character" data-character="${id}" data-outfit="casual" data-mirrored="${mirrored}" style="${variables}"><div class="orientation"><div class="puppet" data-part="body">
+  return `<div class="css-character" data-character="${id}" data-identity="${p.identity||id}" data-age="${p.child?'child':'adult'}" data-outfit="casual" data-mirrored="${mirrored}" style="${variables}"><div class="orientation"><div class="puppet" data-part="body">
     ${fullArm(id,'far')}${fullArm(id,'near')}<div class="neck" data-part="neck"></div>${body(id)}${fullArm(id,'near',true)}
     <div class="head" data-part="head"><div class="head-art">${portrait(portraitSource,id)}${policeHat(id)}<svg class="eyes-svg" viewBox="0 0 470 579" aria-hidden="true"></svg><svg class="mouth-svg" viewBox="0 0 110 66" aria-hidden="true"></svg></div></div>
   </div></div></div>`;

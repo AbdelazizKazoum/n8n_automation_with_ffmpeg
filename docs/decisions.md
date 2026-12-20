@@ -1,5 +1,14 @@
 # Technical decisions
 
+- **Additional child cast for daily Reels.** Offer Léa (girl) alongside Emma
+  and Hugo (boy) alongside Lucas, including adult/child pairings. Draw distinct
+  child portraits and everyday clothes on the existing connected rig, with
+  smaller bodies and larger relative heads. Preserve emma/lucas as speaker
+  slots and freeze character selection per job. Make scripts age-aware and
+  request youthful delivery from the established voices without altering audio
+  speed. Mini podcasts retain the adult cast. New voice directions need a fresh
+  recording review before delivery quality can be claimed.
+
 - **Mini podcasts inside Reels.** Add an explicit format alongside conversations,
   with 1–5-minute targets and warm/night/daylight vertical studio artwork. Reuse
   original Emma/Lucas portraits, optional podcast headphones and the accepted

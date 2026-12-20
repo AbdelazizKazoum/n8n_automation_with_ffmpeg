@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 import shorts_render as media
-from shorts_script import (ShortTopic, BACKGROUNDS, OUTFITS, ROLES, FORMATS, PODCAST_SETS, DURATIONS, script_targets, writing_body,
+from shorts_script import (ShortTopic, BACKGROUNDS, OUTFITS, ROLES, FORMATS, PODCAST_SETS, DURATIONS, CHARACTERS, script_targets, writing_body,
                            voice_body, response_script, normalize_script, save_audio)
 from shorts_store import Store, load, save
 from shorts_backgrounds import MAX_UPLOAD, store_image, save_appearance
@@ -118,7 +118,8 @@ def health():
 @app.get("/options")
 def options():
     return dict(backgrounds=BACKGROUNDS, outfits=OUTFITS, roles=ROLES, duration_seconds=[90, 105, 120],
-                formats=FORMATS, podcast_sets=PODCAST_SETS, durations=DURATIONS)
+                formats=FORMATS, podcast_sets=PODCAST_SETS, durations=DURATIONS,
+                characters=CHARACTERS, left_characters=["emma", "girl"], right_characters=["lucas", "boy"])
 
 
 @app.post("/backgrounds", status_code=201)
@@ -148,8 +149,8 @@ def background_path(data):
 @app.post("/preview")
 def preview(data: ShortTopic):
     image = background_path(data)
-    settings = data.model_dump(include={"format", "podcast_set", "show_headphones", "show_microphones", "level", "background", "background_image", "show_characters", "show_desk", "emma_outfit", "lucas_outfit", "left_name", "right_name"})
-    key = hashlib.sha256(json.dumps({"preview_version": 8, **settings}, sort_keys=True).encode()).hexdigest()[:20]
+    settings = data.model_dump(include={"left_character", "right_character", "format", "podcast_set", "show_headphones", "show_microphones", "level", "background", "background_image", "show_characters", "show_desk", "emma_outfit", "lucas_outfit", "left_name", "right_name"})
+    key = hashlib.sha256(json.dumps({"preview_version": 9, **settings}, sort_keys=True).encode()).hexdigest()[:20]
     folder = store.root / "styling-previews" / key
     with preview_lock:
         folder.mkdir(parents=True, exist_ok=True)
@@ -166,6 +167,15 @@ def preview(data: ShortTopic):
                                       fr_chunks=["Bonjour.", "Je voudrais un renseignement."], en_chunks=["Hello.", "I would like some information."]),
                                  dict(id=3, speaker="emma", fr="Bien sûr. Je vous écoute.",
                                       fr_chunks=["Bien sûr.", "Je vous écoute."], en_chunks=["Of course.", "I'm listening."])])
+            if data.left_character == "girl" or data.right_character == "boy":
+                script["turns"] = [
+                    dict(id=1, speaker="emma", fr="Bonjour ! Tu aimes lire des histoires ?",
+                         fr_chunks=["Bonjour !", "Tu aimes lire des histoires ?"], en_chunks=["Hello!", "Do you like reading stories?"]),
+                    dict(id=2, speaker="lucas", fr="Oui, j'aime beaucoup les histoires avec des animaux.",
+                         fr_chunks=["Oui, j'aime beaucoup les histoires", "avec des animaux."], en_chunks=["Yes, I really like stories", "with animals."]),
+                    dict(id=3, speaker="emma", fr="Moi aussi ! On peut choisir un livre ensemble.",
+                         fr_chunks=["Moi aussi !", "On peut choisir un livre ensemble."], en_chunks=["Me too!", "We can choose a book together."]),
+                ]
             if data.format == "podcast":
                 script["title"] = "Notre mini podcast"
                 script["turns"] = [

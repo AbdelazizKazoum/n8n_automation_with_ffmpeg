@@ -22,10 +22,12 @@
 <div class="wide" id="podcast-options" hidden><label>Podcast artwork<select name="podcast_set" id="podcast-set"></select></label><label class="checkbox"><input name="show_headphones" id="show-headphones" type="checkbox" checked>Headphones</label><label class="checkbox"><input name="show_microphones" id="show-microphones" type="checkbox" checked>Microphones</label><p class="note">Emma and Lucas host a short French learning podcast. Maximum finished length: 5 minutes.</p></div>
 <div class="wide"><label for="background-upload">Upload your background image</label><input id="background-upload" type="file" accept="image/png,image/jpeg,image/webp"><div class="upload-actions"><p class="note" id="upload-status" role="status">Optional · PNG, JPEG or WebP, up to 10 MB. Center-cropped to fill the scene above the captions.</p><button id="remove-background" type="button" class="secondary" hidden>Use setting background</button></div></div>
 <div class="wide"><label class="checkbox"><input name="show_characters" id="show-characters" type="checkbox" checked>Show characters</label><label class="checkbox"><input name="show_desk" id="show-desk" type="checkbox" checked>Show desk</label><p class="note">Choose each separately. Turn both off for just the background with the title, logo and captions. Both voices stay.</p></div>
+<label id="left-character-field">Left character<select name="left_character" id="left-character"></select></label>
+<label id="right-character-field">Right character<select name="right_character" id="right-character"></select></label>
 <label>Left speaker name / role<input name="left_name" id="left-name" value="Réceptionniste" required maxlength="32"></label>
 <label>Right speaker name / role<input name="right_name" id="right-name" value="Lucas" required maxlength="32"></label>
-<label>Emma’s outfit<select name="emma_outfit" id="emma-outfit"></select></label>
-<label>Lucas’s outfit<select name="lucas_outfit" id="lucas-outfit"></select></label>
+<label><span id="left-outfit-label">Emma’s outfit</span><select name="emma_outfit" id="emma-outfit"></select></label>
+<label><span id="right-outfit-label">Lucas’s outfit</span><select name="lucas_outfit" id="lucas-outfit"></select></label>
 </div>
 <div class="actions"><button id="create" type="submit">Create Reel</button><button id="preview" class="secondary" type="button">Preview styling</button></div>
 <p class="note">French voices · English translations · word highlighting · channel watermark</p>
@@ -48,7 +50,7 @@ previewPlay.onclick=()=>{
   if(previewPlaying)cast.play();else cast.stop();
   previewPlay.textContent=previewPlaying?'Pause preview':'Play preview';
 };
-function data(){const d=Object.fromEntries(new FormData(form));d.emma_outfit=$('emma-outfit').value;d.lucas_outfit=$('lucas-outfit').value;d.target_seconds=Number(d.target_seconds);for(const name of ['show_characters','show_desk','show_headphones','show_microphones'])d[name]=form.elements[name].checked;d.background_image=backgroundImage;return d;}
+function data(){const d=Object.fromEntries(new FormData(form)),podcast=$('reel-format').value==='podcast';d.left_character=podcast?'emma':$('left-character').value;d.right_character=podcast?'lucas':$('right-character').value;d.emma_outfit=$('emma-outfit').value;d.lucas_outfit=$('lucas-outfit').value;d.target_seconds=Number(d.target_seconds);for(const name of ['show_characters','show_desk','show_headphones','show_microphones'])d[name]=form.elements[name].checked;d.background_image=backgroundImage;return d;}
 async function api(url,settings={}){const response=await fetch(url,{headers:{'Content-Type':'application/json'},...settings});if(!response.ok){const error=await response.json().catch(()=>({}));throw Error(typeof error.detail==='string'?error.detail:'Check the form and try again.');}return response;}
 function el(tag,text,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;}
 function fileURL(job,name){return '/jobs/'+job.id+'/files/'+name;}
@@ -73,7 +75,8 @@ function renderJobs(jobs){
 }
 async function refresh(){if(refreshing)return;refreshing=true;try{renderJobs(await (await api('/jobs')).json());}catch(error){$('form-status').textContent=error.message;}finally{refreshing=false;}}
 form.onsubmit=async event=>{event.preventDefault();if(uploading)return;$('create').disabled=true;$('form-status').className='';try{const job=await (await api('/jobs',{method:'POST',body:JSON.stringify(data())})).json();$('form-status').textContent='Reel queued. You can close this page; production continues in the background.';await refresh();}catch(error){$('form-status').className='error';$('form-status').textContent=error.message;}finally{$('create').disabled=false;}};
-function previewSettings(){const settings=data(),podcast=settings.format==='podcast',roles=podcast?['Emma','Lucas']:options.roles[settings.background];return {...settings,topic:podcast?'A friendly French learning podcast.':'A helpful everyday conversation at a service desk.',target_seconds:podcast?180:105,left_name:settings.left_name.trim()||roles[0],right_name:settings.right_name.trim()||roles[1]};}
+function defaultNames(){const podcast=$('reel-format').value==='podcast';return podcast?['Emma','Lucas']:[$('left-character').value==='girl'?'Léa':options.roles[$('background').value][0],$('right-character').value==='boy'?'Hugo':options.roles[$('background').value][1]];}
+function previewSettings(){const settings=data(),podcast=settings.format==='podcast',roles=defaultNames();return {...settings,topic:podcast?'A friendly French learning podcast.':'A helpful everyday conversation.',target_seconds:podcast?180:105,left_name:settings.left_name.trim()||roles[0],right_name:settings.right_name.trim()||roles[1]};}
 function loadPreview(url){
   return new Promise((resolve,reject)=>{
     const frame=$('scene-preview');let settled=false;const timer=setTimeout(()=>finish(Error('Scene preview took too long to load. Try Preview styling again.')),20000);
@@ -112,19 +115,33 @@ $('background-upload').onchange=async()=>{
   finally{uploading=false;$('create').disabled=false;$('preview').disabled=previewRunning;$('background-upload').disabled=false;$('remove-background').disabled=false;$('background-upload').value='';}
 };
 $('remove-background').onclick=()=>{backgroundImage=null;$('remove-background').hidden=true;$('upload-status').className='note';$('upload-status').textContent='Using the conversation setting background.';requestPreview();};
-$('show-characters').onchange=()=>{for(const id of ['emma-outfit','lucas-outfit'])$(id).disabled=!$('show-characters').checked;requestPreview();};
+$('show-characters').onchange=()=>{updateCastControls();requestPreview();};
 $('show-desk').onchange=()=>requestPreview();
 function setFormat(changeNames=true){
   const podcast=$('reel-format').value==='podcast',duration=form.elements.target_seconds,previous=Number(duration.value);
   duration.replaceChildren();for(const seconds of options.durations[podcast?'podcast':'conversation'])duration.add(new Option(seconds%60===0?(seconds/60)+' minute'+(seconds===60?'':'s'):Math.floor(seconds/60)+' min '+seconds%60+' sec',seconds));
   duration.value=String(options.durations[podcast?'podcast':'conversation'].includes(previous)?previous:(podcast?180:105));
   $('podcast-options').hidden=!podcast;$('setting-field').hidden=podcast;
+  $('left-character-field').hidden=podcast;$('right-character-field').hidden=podcast;
   form.elements.topic.placeholder=podcast?'Emma and Lucas discuss simple morning habits, with examples and useful French phrases.':'A visitor arrives at a company for an appointment and asks the receptionist for help.';
-  if(changeNames)[$('left-name').value,$('right-name').value]=podcast?['Emma','Lucas']:options.roles[$('background').value];
+  if(changeNames)[$('left-name').value,$('right-name').value]=defaultNames();
+  updateCastControls();
 }
+const adultOutfits={emma:'teacher',lucas:'casual'};
+function updateCastControls(){
+  const podcast=$('reel-format').value==='podcast';
+  for(const [side,slot] of [['left','emma'],['right','lucas']]){
+    const identity=podcast?slot:$(side+'-character').value,child=options.characters[identity]?.child||false,outfit=$(slot+'-outfit');
+    if(child){if(outfit.dataset.child!=='true')adultOutfits[slot]=outfit.value||adultOutfits[slot];outfit.value='casual';}
+    else if(outfit.dataset.child==='true')outfit.value=adultOutfits[slot];
+    outfit.dataset.child=String(child);outfit.disabled=child||!$('show-characters').checked;
+    $(side+'-outfit-label').textContent=(options.characters[identity]?.label||slot)+(child?'’s everyday outfit':'’s outfit');
+  }
+}
+for(const side of ['left','right'])$(side+'-character').onchange=()=>{$(side+'-name').value=defaultNames()[side==='left'?0:1];updateCastControls();requestPreview();};
 $('reel-format').onchange=()=>{setFormat();requestPreview();};
 for(const id of ['podcast-set','show-headphones','show-microphones'])$(id).onchange=()=>requestPreview();
 function resizePreview(){$('scene-preview').style.transform='scale('+($('preview-wrap').clientWidth/1080)+')';}
 const previewSize=new ResizeObserver(resizePreview);previewSize.observe($('preview-wrap'));resizePreview();
-(async()=>{options=await (await api('/options')).json();for(const [key,label]of Object.entries(options.backgrounds))$('background').add(new Option(label,key));$('background').value='reception';for(const [key,label] of Object.entries(options.podcast_sets))$('podcast-set').add(new Option(label,key));setFormat(false);for(const id of ['emma-outfit','lucas-outfit'])for(const[key,label]of Object.entries(options.outfits))$(id).add(new Option(label,key));$('emma-outfit').value='teacher';$('lucas-outfit').value='casual';$('background').onchange=()=>{[$('left-name').value,$('right-name').value]=options.roles[$('background').value];requestPreview();};for(const name of ['level','emma_outfit','lucas_outfit'])form.elements[name].addEventListener('change',()=>requestPreview());for(const id of ['left-name','right-name'])$(id).addEventListener('input',()=>requestPreview());requestPreview(true);await refresh();setInterval(refresh,4000);})().catch(error=>{$('form-status').textContent=error.message;$('preview-note').className='error';$('preview-note').textContent='Scene preview could not load. Please reload the page.';$('preview-wrap').setAttribute('aria-busy','false');});
+(async()=>{options=await (await api('/options')).json();for(const [key,label]of Object.entries(options.backgrounds))$('background').add(new Option(label,key));$('background').value='reception';for(const side of ['left','right'])for(const key of options[side+'_characters'])$(side+'-character').add(new Option(options.characters[key].label+(options.characters[key].child?(key==='girl'?' · Girl':' · Boy'):''),key));for(const [key,label] of Object.entries(options.podcast_sets))$('podcast-set').add(new Option(label,key));for(const id of ['emma-outfit','lucas-outfit'])for(const[key,label]of Object.entries(options.outfits))$(id).add(new Option(label,key));$('emma-outfit').value='teacher';$('lucas-outfit').value='casual';setFormat(false);$('background').onchange=()=>{[$('left-name').value,$('right-name').value]=defaultNames();requestPreview();};for(const name of ['level','emma_outfit','lucas_outfit'])form.elements[name].addEventListener('change',()=>requestPreview());for(const id of ['left-name','right-name'])$(id).addEventListener('input',()=>requestPreview());requestPreview(true);await refresh();setInterval(refresh,4000);})().catch(error=>{$('form-status').textContent=error.message;$('preview-note').className='error';$('preview-note').textContent='Scene preview could not load. Please reload the page.';$('preview-wrap').setAttribute('aria-busy','false');});
 </script></html>

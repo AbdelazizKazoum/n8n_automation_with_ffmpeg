@@ -97,6 +97,12 @@ branding layers. Duration-specific text budgets and recording/export guards
 support 1–5-minute targets without changing audio speed. Missing format fields
 retain the existing conversation path; long podcast jobs keep their own format.
 
+Daily Reels can select Léa (girl) in the left slot or Hugo (boy) in the right
+slot alongside the existing adults. `html-cast/child-art.mjs` supplies portraits,
+palette and child proportions for the shared connected rig. Persisted speaker
+IDs stay emma/lucas; frozen character settings determine the art and age metadata
+used in writing/voice directions. Existing jobs and mini podcasts use adults.
+
 - `assets/episodes/ep-*/` holds job state, scripts, section recordings, Whisper word times, subtitles and timelines.
 - `assets/audio/episodes/` holds each combined podcast WAV. `assets/videos/` holds finished MP4s and demo outputs.
 - `assets/Speak French Easy/` holds dated, readable copies of completed episodes with video, audio, subtitles, script, thumbnail and YouTube metadata draft. The production paths above remain authoritative for services.

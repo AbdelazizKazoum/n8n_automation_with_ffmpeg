@@ -22,7 +22,7 @@
     return drawing;
   }
   function mouth(id,p){
-    const w=p.round?25:44,h=p.opening*20,lip=cast[id].lip,lower=id==='lucas'?'#b45445':'#ec5a56';
+    const w=(p.round?25:44)*(cast[id].child ? .8 : 1),h=p.opening*20,lip=cast[id].lip,lower=cast[id].lowerLip||(id==='lucas'?'#b45445':'#ec5a56');
     let svg=`<g transform="translate(57 24) rotate(3) scale(${w/44} 1)"><path d="M-47 -6Q-18 -12 -4 -9Q5 -13 42 -6Q3 ${22+h} -47 -6" fill="${lip}"/><path d="M-43 -5Q-5 ${7+h} 41 -6Q-4 ${35+h} -43 -5" fill="${lower}"/>`;
     if(p.opening>.04)svg+=`<path d="M-40 -5Q-6 -3 38 -5Q2 ${12+h*1.6} -40 -5" fill="#54202b"/><path d="M-34 -5Q-5 -2 34 -5Q3 10 -34 -5" fill="#fff5da"/>`;
     else svg+='<path d="M-47 -6Q-8 9 42 -6" fill="none" stroke="#782b38" stroke-width="3"/>';
@@ -34,7 +34,8 @@
     const poses=ids.map((id,right)=>{
       const p=cssPose(time,right,speaker,{stress,...options}),node=document.querySelector(`[data-character="${id}"]`);
       node.dataset.speaking=String(p.active);node.dataset.opening=String(p.opening);
-      Object.assign(node.style,{left:(right?guides.right-(340-cropInset)*scale:guides.left-cropInset*scale)+'px',top:top+'px',transform:`scale(${scale})`});
+      const zoom=scale*(cast[id].scaleFactor||1),inset=340*(scale-zoom)/2;
+      Object.assign(node.style,{left:((right?guides.right-(340-cropInset)*scale:guides.left-cropInset*scale)+inset)+'px',top:(top+530*(scale-zoom))+'px',transform:`scale(${zoom})`});
       node.querySelector('.puppet').style.transform=`translateY(${p.bodyY}px) rotate(${p.shoulderAngle}deg)`;
       node.querySelector('.head').style.transform=`translate(${p.headX*.35}px,${p.headY*.35}px) rotate(${-p.headAngle}deg)`;
       node.querySelector('.eyes-svg').innerHTML=eyes(id,p);node.querySelector('.mouth-svg').innerHTML=mouth(id,p);

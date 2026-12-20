@@ -9,6 +9,19 @@ outfits, speaker names and level, even before entering a topic. **Preview stylin
 refreshes or retries it. **Create Reel** queues the complete job. The browser can
 close while it runs.
 
+For **Everyday conversation**, choose **Left character → Emma / Léa · Girl**
+and **Right character → Lucas / Hugo · Boy**. You can use two children or an
+adult with a child. Léa and Hugo have their own illustrated faces, hair and
+everyday outfits, with smaller proportions and the same connected animation.
+Names remain editable. Character and background changes update the preview;
+the cast is frozen when you create a job. Children keep their everyday outfits,
+while adult wardrobe controls remain available.
+
+Writing follows the selected ages and everyday situation. The existing
+Zephyr/Puck voices receive youthful delivery directions for child roles;
+they are not separate child voice models, and fresh recordings need listening
+review. Mini podcasts continue to use Emma and Lucas.
+
 Choose **Format → Mini podcast** for a vertical Emma/Lucas podcast. Select
 **Warm recording studio**, **Night recording booth** or **Daylight podcast
 lounge**, with optional headphones and microphones. These artworks reuse the

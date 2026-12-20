@@ -150,6 +150,43 @@ class Reels(unittest.TestCase):
             self.assertEqual(self.client.post('/jobs', json=dict(settings, **changes)).status_code, 422)
         self.assertEqual(self.client.post('/jobs', json=dict(self.settings, target_seconds=300)).status_code, 422)
 
+    def test_child_cast_defaults_persistence_and_age_aware_prompts(self):
+        settings = ShortTopic(topic='Two friends choose a book', left_character='girl', right_character='boy').model_dump()
+        self.assertEqual((settings['left_name'], settings['right_name']), ('Léa', 'Hugo'))
+        self.assertEqual(settings['emma_outfit'], 'casual')
+        response = self.client.post('/jobs', json=settings)
+        self.assertEqual(response.status_code, 201)
+        job = response.json()
+        folder = main.store.folder(job['id'])
+        main.media.prepare_appearance(folder)
+        appearance = load(folder / 'appearance.json')
+        self.assertEqual((appearance['leftCharacter'], appearance['rightCharacter']), ('girl', 'boy'))
+        self.assertEqual(Store(self.temp.name).get(job['id'])['settings'], settings)
+        script = normalize_script(raw_script(), settings)
+        self.assertEqual([s['id'] for s in script['speakers']], ['emma', 'lucas'])
+        self.assertEqual([s['character'] for s in script['speakers']], ['girl', 'boy'])
+        self.assertEqual([s['age_group'] for s in script['speakers']], ['child', 'child'])
+        writing = writing_body(settings)['systemInstruction']['parts'][0]['text']
+        self.assertIn('school-age girl', writing)
+        self.assertIn('school-age boy', writing)
+        self.assertNotIn('between two adults at a service desk', writing)
+        voice = voice_body(script)['contents'][0]['parts'][0]['text']
+        self.assertIn('gently youthful', voice)
+        self.assertNotIn('two distinct adult voices', voice)
+        self.assertEqual([s['voice'] for s in script['speakers']], ['Zephyr', 'Puck'])
+        for changes in ({'format': 'podcast', 'target_seconds': 180}, {'emma_outfit': 'police'}, {'left_character': 'missing'}):
+            self.assertEqual(self.client.post('/jobs', json=dict(settings, **changes)).status_code, 422)
+
+    def test_mixed_child_and_adult_cast_keeps_adult_delivery_and_old_defaults(self):
+        for left, right, ages in [('girl', 'lucas', ['child', 'adult']), ('emma', 'boy', ['adult', 'child'])]:
+            settings = ShortTopic(topic='A family chooses a book', left_character=left, right_character=right).model_dump()
+            script = normalize_script(raw_script(), settings)
+            self.assertEqual([s['age_group'] for s in script['speakers']], ages)
+        old = dict(self.settings)
+        old.pop('left_character');old.pop('right_character')
+        script = normalize_script(raw_script(), old)
+        self.assertEqual([s['character'] for s in script['speakers']], ['emma', 'lucas'])
+
     def test_podcast_word_budgets_and_host_prompt_scale_with_duration(self):
         settings = dict(self.settings, format='podcast', target_seconds=300, left_name='Emma')
         raw = raw_script()
