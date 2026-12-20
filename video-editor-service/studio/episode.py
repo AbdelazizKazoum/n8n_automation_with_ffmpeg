@@ -167,7 +167,9 @@ def render_frame(scene,t,now,level,fraction):
             im.paste(stage.resize((960,794), Image.Resampling.BILINEAR,
                                   box=(x,y,x+width,y+width*794/960)),(960*column,0))
             if quiz:
-                board=question(scene,t)
+                # The shared legacy board is 832px high; this camera uses 794px.
+                # Trim its empty footer so both halves end on the same boundary.
+                board=question(scene,t).crop((0,0,960,794))
             elif shot=="illustrated":
                 board=illustrate(scene,camera_t)
             elif shot=="build":

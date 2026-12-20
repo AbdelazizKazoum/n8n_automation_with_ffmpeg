@@ -1,4 +1,6 @@
 """One Gemini writing pass, followed by the original five-section recording loop."""
+import json
+import math
 import random
 import re
 from itertools import groupby
@@ -10,6 +12,8 @@ HOSTS = ("Emma", "Lucas")
 ART = ("studio", "coffee", "phone", "book", "clock", "city")
 FR_TARGET, EN_TARGET = 99, 115
 FR_LIMIT, EN_LIMIT = 145, 170
+# Planning estimates, not audio speed controls. Check the recorded duration too.
+PLANNED_WPM = {"natural": 180, "slow": 170, "extra_slow": 145}
 # String length constraints are not enforced by Gemini's structured output.
 # Describe the display budget in the schema and prompt, then validate locally.
 CAPTION = record(speaker={"type": "string", "enum": list(HOSTS)},
@@ -82,17 +86,52 @@ def recording_count(minutes):
     return 1 if minutes <= 2 else 5
 
 
-def writing_request(job):
+def word_budget(job):
+    target = job["minutes"] * PLANNED_WPM[job.get("pace", "natural")]
+    return math.ceil(target * .9), math.floor(target * 1.1)
+
+
+def validate_duration(job, seconds):
+    """Stop a full show outside its target before publishing a render timeline."""
+    if job.get("script_mode") != "full" or job["minutes"] <= 2:
+        return
+    target = job["minutes"] * 60
+    if not math.isfinite(seconds) or not target * .9 <= seconds <= target * 1.1:
+        raise ValueError(f"Recorded episode is {seconds/60:.1f} min for a {job['minutes']} min target "
+                         f"(allowed {job['minutes']*.9:.1f}-{job['minutes']*1.1:.1f}). "
+                         "Create a new episode with revised dialogue; Retry reuses this audio.")
+
+
+def writing_request(job, folder=None):
     minutes = job["minutes"]
-    low, high = 20 * minutes, 30 * minutes
+    low, high = word_budget(job)
     brief = dict(topic=job["topic"], level=job["level"], minutes=minutes)
     prompt = f"{PROMPT}\nNiveau {job['level']}. {LEVELS[job['level']]}\n"
-    if minutes == 20:
-        prompt += "Prévois environ quatre à six minutes par section. "
+    prompt += (f"La durée totale cible est de {minutes} minutes, réparties sur cinq sections "
+               f"d'environ {minutes/5:g} minutes chacune. ")
     if minutes <= 2:
         prompt += "C'est un test très court. Condense les cinq étapes sans couper la conversation. "
-    prompt += (f"Vise {low} à {high} mots français prononcés par section, hors traduction, "
-               "plutôt vers le haut de cette fourchette. Les deux amis parlent dans chaque section.")
+    prompt += (f"Écris {low} à {high} mots français prononcés AU TOTAL, hors traduction, "
+               f"soit environ {math.ceil(low/5)} à {math.floor(high/5)} mots PAR SECTION. "
+               "Les deux amis parlent dans chaque section. Vérifie le nombre de mots français "
+               "avant de répondre : les titres, les traductions et le nombre de sous-titres "
+               "ne comptent pas. Développe le sujet avec des situations, exemples et échanges "
+               "concrets et variés pour atteindre ce budget, sans répétition ni remplissage. "
+               "Une limite de caractères par sous-titre ne réduit jamais ce budget total.")
+    draft = folder / "full-script.json" if folder is not None else None
+    if draft is not None and draft.is_file():
+        try:
+            data = json.loads(draft.read_text())
+            counts = [sum(word_count(row["fr"]) for row in section["description"])
+                      for section in data["sections"]]
+        except (KeyError, TypeError, ValueError):
+            counts = []
+        if counts and not low <= sum(counts) <= high:
+            brief["previous_french_words"] = sum(counts)
+            brief["previous_section_words"] = counts
+            prompt += (" La tentative précédente n'a pas respecté le budget de mots français "
+                       "(comptage fourni dans la demande). Corrige ce problème dans le nouveau "
+                       "script complet tout en gardant une conversation naturelle et les sous-titres courts.")
     return prompt, brief, SCHEMA
 
 
@@ -213,8 +252,10 @@ def compile_show(job, folder, data):
     if {s["speaker"] for s in spoken} != {0,1}:
         raise ValueError("Expected both Emma and Lucas")
     words = sum(word_count(s["fr"]) for s in spoken)
-    if words < 60 * job["minutes"] or words > 240 * job["minutes"]:
-        raise ValueError(f"Unexpected podcast length of {words} words for {job['minutes']} minutes")
+    low, high = word_budget(job)
+    if not low <= words <= high:
+        raise ValueError(f"Script has {words} French words for {job['minutes']} min; expected {low}-{high}. "
+                         "Retry revises failing sections (up to five writing calls). No audio requested.")
     scenes.append(dict(type="end", duration=4, show=True, outro=True, level=job["level"],
                        fr=exercise["fr"] if exercise else title,
                        en=exercise["en"] if exercise else data["englishTitle"]))

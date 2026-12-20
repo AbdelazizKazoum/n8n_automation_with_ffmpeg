@@ -88,6 +88,13 @@ def narrate(job, folder, provider: Narrator, audio_root=Path("/audio/episodes"))
                 for lang,entries in subs.items():
                     entries.append(f"{len(entries)+1}\n{timestamp(now)} --> {timestamp(now+length)}\n{scene[lang]}\n\n")
             now+=round(scene["duration"]*30)/30
+    if provider.name=="gemini":
+        from full_script import validate_duration
+        try:
+            validate_duration(job,now)
+        except ValueError:
+            tmp.unlink(missing_ok=True)
+            raise
     tmp.replace(wav)
     for lang,entries in subs.items():
         (folder/f"{lang}.srt").write_text("".join(entries))

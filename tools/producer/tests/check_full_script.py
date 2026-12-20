@@ -13,7 +13,7 @@ import full_script
 import gemini
 import main
 from alignment import Gemini
-from narration import narrate, RATE
+from narration import narrate, RATE, Take
 
 
 def episode(minutes):
@@ -26,7 +26,7 @@ def episode(minutes):
         rows = []
         if i == 1:
             rows.append(line("Emma", "Bienvenue sur Speak French Easy !", "Welcome to Speak French Easy!"))
-        for _ in range(minutes):
+        for _ in range(2*minutes):
             rows.extend([line("Lucas", "Je voudrais du "+word+", s'il vous plaît.", "I'd like some "+meaning+", please."),
                          line("Lucas", "Et toi, tu prends quoi ?", "What are you having?"),
                          line("Emma", "Moi, je prends un petit café.", "I'll have a small coffee.")])
@@ -74,9 +74,11 @@ class TestFullScript(unittest.TestCase):
                 prompt=request["body"]["systemInstruction"]["parts"][0]["text"]
                 self.assertIn("Débutants complets",prompt)
                 if minutes==20:
-                    self.assertIn("400 à 600",prompt)
+                    self.assertIn("3240 à 3960",prompt)
+                    self.assertIn("648 à 792",prompt)
                 if minutes==15:
-                    self.assertIn("300 à 450",prompt)
+                    self.assertIn("2430 à 2970",prompt)
+                    self.assertIn("486 à 594",prompt)
                 data=episode(minutes)
                 complete(request,reply(data))
                 self.assertEqual(main.read(folder)["stage"],"voice")
@@ -185,6 +187,146 @@ class TestFullScript(unittest.TestCase):
                     gemini.accept(job,folder,dict(action="write",chapter=0),reply(bad))
                 self.assertEqual(job["stage"],"script")
                 self.assertFalse((folder/"script.json").exists())
+
+    def test_wrong_length_script_stops_before_billable_audio(self):
+        for length in (5,25):
+            with self.subTest(length=length), TemporaryDirectory() as tmp, patch.object(main,"ROOT",Path(tmp)):
+                job=main.submit(main.Topic(provider="gemini",topic="Au café",minutes=15,pace="slow"))
+                folder=main.ROOT/job["id"]
+                job.update(writer=gemini.TEXT[0],tts=gemini.SPEECH[0])
+                main.save(folder/"job.json",job)
+                request=main.dispatch(cloud=True)
+                data=episode(length)
+                result=main.complete(main.GoogleResponse(episode=job["id"],ticket=request["ticket"],
+                                                         status=200,result=reply(data)))
+                self.assertTrue(result["stopped"])
+                self.assertEqual(main.read(folder)["stage"],"script")
+                self.assertIn("expected 2295-2805",main.read(folder)["error"])
+                self.assertFalse((folder/"script.json").exists())
+                self.assertEqual(main.dispatch(cloud=True)["status"],"idle")
+                main.retry(job["id"])
+                retry=main.dispatch(cloud=True)
+                self.assertEqual(retry["action"],"write")
+                self.assertEqual(retry["chapter"],1)
+                self.assertEqual(retry["body"]["generationConfig"]["responseJsonSchema"],full_script.SECTION)
+                brief=json.loads(retry["body"]["contents"][0]["parts"][0]["text"])
+                expected=sum(full_script.word_count(row["fr"]) for section in data["sections"]
+                             for row in section["description"])
+                self.assertEqual(brief["previous_french_words"],expected)
+                self.assertEqual(sum(brief["previous_section_words"]),expected)
+
+    def test_section_repairs_checkpoint_and_resume_before_audio(self):
+        with TemporaryDirectory() as tmp, patch.object(main,"ROOT",Path(tmp)):
+            job=main.submit(main.Topic(provider="gemini",topic="Au café",minutes=15,pace="slow"))
+            folder=main.ROOT/job["id"]
+            job.update(writer=gemini.TEXT[0],tts=gemini.SPEECH[0],error="Short script")
+            main.save(folder/"job.json",job)
+            original=episode(5)
+            full_script.save(folder/"full-script.json",original)
+            expected=deepcopy(original)
+            repaired=episode(15)
+            main.retry(job["id"])
+            for number in range(1,6):
+                # Reconstructing the request from disk exercises restart recovery.
+                self.assertEqual(gemini.request_for(main.read(folder),folder)["chapter"],number)
+                request=main.dispatch(cloud=True)
+                self.assertEqual((request["action"],request["chapter"]),("write",number))
+                self.assertEqual(main.read(folder)["step"],f"Revising section {number} of 5")
+                brief=json.loads(request["body"]["contents"][0]["parts"][0]["text"])
+                self.assertEqual(brief["draft"],expected["sections"][number-1])
+                self.assertEqual((brief["french_word_minimum"],brief["french_word_maximum"]),(459,561))
+                if number>1:
+                    self.assertEqual(brief["previous_ending"],expected["sections"][number-2]["description"][-8:])
+                result=main.complete(main.GoogleResponse(episode=job["id"],ticket=request["ticket"],
+                                      status=200,result=reply(repaired["sections"][number-1])))
+                self.assertFalse(result["stopped"],main.read(folder).get("error"))
+                expected["sections"][number-1]=deepcopy(repaired["sections"][number-1])
+                self.assertEqual(json.loads((folder/"full-script.json").read_text()),expected)
+                self.assertEqual(json.loads((folder/"full-script-original.json").read_text()),original)
+                self.assertEqual(main.read(folder)["stage"],"voice" if number==5 else "script")
+                self.assertEqual((folder/"script.json").exists(),number==5)
+            request=main.dispatch(cloud=True)
+            self.assertEqual((request["action"],request["chapter"]),("speech",1))
+
+    def test_bad_repair_stops_without_overwriting_saved_sections(self):
+        for case in ("words","caption","speaker","number","welcome"):
+            with self.subTest(case=case), TemporaryDirectory() as tmp, patch.object(main,"ROOT",Path(tmp)):
+                job=main.submit(main.Topic(provider="gemini",topic="Au café",minutes=15,pace="slow"))
+                folder=main.ROOT/job["id"]
+                job.update(writer=gemini.TEXT[0],tts=gemini.SPEECH[0],retry=1)
+                main.save(folder/"job.json",job)
+                original=episode(5)
+                main.save(folder/"full-script.json",original)
+                request=main.dispatch(cloud=True)
+                section=episode(15)["sections"][0]
+                if case=="words":
+                    section=deepcopy(original["sections"][0])
+                elif case=="caption":
+                    section["description"][1]["fr"]="Nous parlons ensemble "*9
+                elif case=="speaker":
+                    section["description"][1]["speaker"]="Paul"
+                elif case=="number":
+                    section["section_number"]=2
+                else:
+                    section["description"][0]["fr"]="Bonjour !"
+                result=main.complete(main.GoogleResponse(episode=job["id"],ticket=request["ticket"],
+                                                         status=200,result=reply(section)))
+                self.assertTrue(result["stopped"])
+                self.assertEqual(json.loads((folder/"full-script.json").read_text()),original)
+                self.assertFalse((folder/"full-script-original.json").exists())
+                self.assertTrue((folder/"rejected-script-section-01.json").exists())
+                self.assertFalse((folder/"script.json").exists())
+                self.assertEqual(main.dispatch(cloud=True)["status"],"idle")
+                main.retry(job["id"])
+                self.assertEqual(main.dispatch(cloud=True)["chapter"],1)
+
+    def test_bad_global_draft_uses_complete_writing_request(self):
+        with TemporaryDirectory() as tmp:
+            folder=Path(tmp)
+            job=dict(stage="script",topic="Au café",minutes=15,level="A1",script_mode="full",
+                     retry=1,writer=gemini.TEXT[0],tts=gemini.SPEECH[0])
+            data=episode(5)
+            data["sections"].pop()
+            main.save(folder/"full-script.json",data)
+            request=gemini.request_for(job,folder)
+            self.assertEqual(request["chapter"],0)
+            self.assertEqual(request["body"]["generationConfig"]["responseJsonSchema"],full_script.SCHEMA)
+
+    def test_retry_compiles_saved_completed_repair_without_rewriting(self):
+        with TemporaryDirectory() as tmp, patch.object(main,"ROOT",Path(tmp)):
+            job=main.submit(main.Topic(provider="gemini",topic="Au café",minutes=15,pace="slow"))
+            folder=main.ROOT/job["id"]
+            job.update(writer=gemini.TEXT[0],tts=gemini.SPEECH[0],error="Interrupted after saving last section")
+            main.save(folder/"job.json",job)
+            data=episode(15)
+            main.save(folder/"full-script.json",data)
+            self.assertEqual(main.retry(job["id"])["stage"],"voice")
+            self.assertTrue((folder/"script.json").is_file())
+            self.assertEqual(json.loads((folder/"full-script.json").read_text()),data)
+            self.assertEqual(main.dispatch(cloud=True)["action"],"speech")
+
+    def test_recorded_duration_blocks_short_and_long_renders(self):
+        class Provider:
+            name="gemini"
+            def __init__(self,seconds):
+                self.seconds=seconds
+            def record(self,host,french,slow):
+                words=len(french.replace(" !","!").replace(" ?","?").split())
+                return Take(np.full(round(self.seconds*RATE),.1,dtype=np.float32),
+                            [[0,"open"]],np.linspace(.05,self.seconds-.05,words).tolist())
+        for seconds in (.5,3):
+            with self.subTest(seconds=seconds), TemporaryDirectory() as tmp:
+                folder=Path(tmp)
+                job=dict(stage="align",id="ep-0123456789ab",level="A1",minutes=15,script_mode="full")
+                full_script.compile_show(job,folder,episode(15))
+                committed=[folder/(job["id"]+".wav"),folder/"timeline.json",folder/"fr.srt",folder/"en.srt"]
+                for path in committed:
+                    path.write_bytes(b"Previous output")
+                with self.assertRaisesRegex(ValueError,"Recorded episode is .*15 min target"):
+                    narrate(job,folder,Provider(seconds),folder)
+                for path in committed:
+                    self.assertEqual(path.read_bytes(),b"Previous output")
+                self.assertFalse((folder/(job["id"]+".part")).exists())
 
     def test_long_recording(self):
         # A real 20-minute request can exceed the old three-minute cap per section.

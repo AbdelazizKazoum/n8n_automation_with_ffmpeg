@@ -9,6 +9,7 @@ import wave
 import numpy as np
 import podcast
 import full_script
+import script_repair
 from pacing import direction
 from scipy.signal import resample_poly
 from narration import RATE, recording_plan
@@ -97,7 +98,10 @@ def request_for(job,folder):
     stage=job["stage"]
     full=job.get("script_mode")=="full"
     if full and stage=="script":
-        return text_request(job,0,*full_script.writing_request(job))
+        repair=script_repair.request(job,folder)
+        if repair is not None:
+            return text_request(job,*repair)
+        return text_request(job,0,*full_script.writing_request(job,folder))
     count=job.get("recordings",job["minutes"])
     num=next(i for i in range(1,count+1) if not chapter_path(folder,stage,i).exists())
     if stage=="voice":
@@ -208,6 +212,9 @@ def accept(job,folder,request,result):
     parts=candidate["content"]["parts"]
     data=json.loads("".join(p.get("text","") for p in parts if not p.get("thought")))
     if job.get("script_mode")=="full":
+        if num:
+            script_repair.accept(job,folder,num,data)
+            return
         save(folder/"full-script.json",data)
         full_script.compile_show(job,folder,data)
         return

@@ -11,6 +11,7 @@ import subprocess
 import threading
 import time
 import gemini
+import script_repair
 from alignment import Gemini
 from urllib.request import Request, urlopen
 
@@ -203,6 +204,8 @@ def retry(episode:str):
         j=read(folder)
         if "error" not in j or running==episode:
             raise HTTPException(409,"Only stopped episodes can be retried")
+        if j["stage"]=="script" and j.get("script_mode")=="full":
+            script_repair.resume(j,folder)
         if j["stage"]=="voice" and j.get("script_mode")!="full" and not (folder/"reviewed-01.json").exists():
             j["stage"]="review"
         del j["error"]
@@ -315,6 +318,7 @@ def dispatch(cloud:bool=False):
                     return {"status":"busy"}
                 request=gemini.request_for(j,path.parent)
                 j["step"]=("Checking models" if request["action"]=="catalog" else
+                           f'Revising section {request["chapter"]} of 5' if j.get("script_mode")=="full" and j["stage"]=="script" and request["chapter"] else
                            "Writing the complete podcast" if j.get("script_mode")=="full" and j["stage"]=="script" else
                            "Planning the episode" if request["chapter"]==0 else
                            f'Part {request["chapter"]} of {j.get("recordings",j["minutes"])}')

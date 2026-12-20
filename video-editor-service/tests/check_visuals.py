@@ -112,5 +112,16 @@ class Visuals(TestCase):
             # The last 11 pixels are exclusively the progress bar.
             self.assertEqual(len(frame.crop((0,1069,1920,1080)).getcolors()),2)
 
+    def test_quiz_panel_and_host_share_one_bottom_edge(self):
+        scene=dict(type="quiz",podcast=True,duration=8,reveal=5,
+                   question="A coffee",options=["Un café","Un livre","Un train"],
+                   answer=0,meaning="A coffee")
+        for t in (1,6):
+            frame=render_frame(scene,t,t,.2,.5)
+            # The answer area starts below both the 794px host view and board.
+            # The old board protruded 38px into only its half of this strip.
+            strip=frame.crop((0,794,1920,832))
+            self.assertEqual(strip.getcolors(),[(1920*38,ImageColor.getrgb("#191c2c"))])
+
 
 main()

@@ -287,6 +287,8 @@ text, and move the speaker badge. Space stays constant within a held shot. Long
 practice, listening challenge and closing text also wrap. Captions beyond the
 readable area stop with a request to split matched bilingual units instead of
 clipping or silently dropping text; the producer's existing caption checks remain.
+Podcast quiz panels share the host view's 794-pixel bottom edge; the shared
+legacy panel's empty footer is trimmed so it cannot protrude into the answer area.
 
 Direction is applied to scene copies during rendering. Older saved jobs and
 timelines need no migration. Existing MP4s continue to be preserved by the render
@@ -484,11 +486,12 @@ sets vocabulary and grammar. The separate speaking pace control changes delivery
 New Gemini podcasts use the French instructions in `tools/producer/full_script.py`,
 adapted from the original single-host workflow. The writer handles the welcome,
 subscription invitation, examples, everyday grammar, pronunciation, cultural tip,
-closing exercise and sign-off in a single pass. A twenty-minute target requests
-400 to 600 French words in each of five sections. Shorter targets scale the
-word budget. Actual duration depends on the spoken performance.
+closing exercise and sign-off in a single pass. The word budget scales with the
+target duration and selected pace. For example, fifteen minutes at **Slow**
+requests 2,295 to 2,805 spoken French words in total, spread across five sections.
+These are planning estimates; actual duration depends on the spoken performance.
 
-- **Gemini script** downloads the writer's original response from `full-script.json`.
+- **Gemini script** downloads the current complete script from `full-script.json`.
   The `description` of each section is an ordered list of bilingual captions.
   Each caption has a speaker. Consecutive captions from one host are joined for
   recording. Only the French dialogue and speaker labels go into the spoken
@@ -499,14 +502,29 @@ word budget. Actual duration depends on the spoken performance.
   checks every resulting pair against the 145 / 170 character safety limits.
   An unsafe pair stops before recording and reports its section and caption.
   After updating the producer, use **Retry** on an episode stopped at writing
-  to request a new script with these instructions; this consumes Gemini quota.
-  Writing retries generate a new script rather than repairing the saved draft.
+  to revise failing sections. This consumes Gemini quota. The draft from before
+  the first successful section repair is kept as `full-script-original.json`.
 - **Script JSON** contains the scenes and **Voice script** lists the French lines.
   The audio follows the original speaker order. The studio adds no spoken lines.
 - Three to twenty target minutes use one writing request and five two-voice
   recordings. One- and two-minute tests combine all five short sections into
   a single recording. Model discovery and manual retries are extra. A failed
   recording can resume from the first missing WAV without rewriting the script.
+- A full script outside its word budget stops before requesting audio. **Retry**
+  revises one failing section at a time using its draft, word budget, neighbouring
+  dialogue and episode outline. The interface shows **Revising section … of 5**.
+  Each accepted revision is saved and reused across retries/restarts; other sections
+  stay intact. A retry can make up to five extra writing calls, one for each failing
+  section. An invalid revision stops immediately without replacing the saved section;
+  retrying revisits that section. Malformed overall structure requires another full
+  writing request. Audio begins after the complete revised script passes validation.
+  Each writing call uses Gemini quota. For three- to twenty-minute
+  full scripts, alignment also checks the actual episode duration, including
+  visual pauses, against a tolerance of ten percent before saving render outputs.
+  A fifteen-minute target must measure between 13 minutes 30 seconds and
+  16 minutes 30 seconds. Audio speed is preserved. An episode outside this range
+  stops at alignment. Retrying alignment reuses its audio; create a new episode
+  to generate revised dialogue. Existing completed videos remain available.
 - Offline podcasts, lessons and jobs created before this change retain the
   chapter-based generation and review process. Offline mode uses no Gemini quota.
 
