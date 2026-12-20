@@ -29,10 +29,10 @@ const template=(await readFile(path.join(parent,'preview-template.html'),'utf8')
   .replace('<title>French conversation — reusable caption design</title>','<title>Reusable animated service desk — Emma and Lucas</title>')
   .replace('<img id="scene" alt="Illustrated bakery conversation between a baker and a customer">',stage)
   .replace('<h1>Conversation caption design</h1>','<h1>Reusable desk conversation</h1>')
-  .replace(/<section id="panel"[\s\S]*?<\/section>/,'<section id="panel" aria-label="Two-sided dialogue"><div id="content"><p class="eyebrow">LE DIALOGUE</p><div id="dialogue-list"></div></div></section>')
+  .replace(/<section id="panel"[\s\S]*?<\/section>/,'<section id="panel" aria-label="Two-sided dialogue"><div id="content"><div id="dialogue-list"></div></div></section>')
   .replace('<p>A full-width lower panel with large French captions, a quieter English translation and a golden highlight for the current word.</p>',controls)
   .replace('/* PREVIEW_SCRIPT */',runtime);
-const output=path.resolve(root,process.argv[2]||'assets/french-conversation/previews/desk-cast-20261220-b');
+const output=path.resolve(root,process.argv[2]||'assets/french-conversation/previews/desk-cast-20261220-d');
 await mkdir(output,{recursive:true});
 for(const artwork of [false,true]){
   const previewConfig=structuredClone(config);if(artwork)previewConfig.canvas.height=1140;

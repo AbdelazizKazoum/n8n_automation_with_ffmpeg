@@ -56,7 +56,7 @@ The user accepted this cast, spacing and rebuilt arms. New `desk-cast/` reuses
 the rig with Emma behind a neutral service desk and Lucas on the visitor side.
 Only the background changes between neutral, reception, police and shop contexts;
 clothes, foreground and motion remain identical. Review and transparent artwork
-are under `assets/french-conversation/previews/desk-cast-20261220-b/`, including
+are under `assets/french-conversation/previews/desk-cast-20261220-d/`, including
 standalone HTML, an alpha PNG, an eight-second alpha WebM and a 24-second MP4.
 Browser checks cover 48 motion cases, counter occlusion, background-independent
 foreground pixels, actual PNG alpha, captions and mobile controls. The shared
@@ -72,6 +72,16 @@ messages and label handoffs; artwork matches the accepted foreground at four
 times. A longer exchange paginates into three pages with exact French/English
 preservation; manual names persist across background changes. The single-caption
 `-a` preview is preserved.
+The next refinement removes the generic heading and heavy active outlines,
+using lighter French type, quiet speaker-side markers, natural-case labels,
+clearer translation spacing and authored phrase breaks. Pagination now measures
+the current CSS font/line-height/padding instead of fixed numerical budgets.
+The first two-bubble `-b` preview remains intact.
+The user found the lighter type unclear. Current `-d` restores 700-weight French
+on both sides and darkens translations and names, keeping the cleaner layout and
+phrase breaks. The lighter `-c` proof is retained for comparison.
+Long-caption checks preserve exact French/English text and confirm that word
+highlighting does not move the layout; the updated 24-second video fully decodes.
 Actual audio-aligned lips, a render service and `FrenchConversationShorts1`
 remain pending; desk artwork review comes before recording.
 

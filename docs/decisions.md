@@ -19,6 +19,10 @@
   44px French, 28px English and current-word emphasis only on the active speaker.
   Labels may be roles or names. Measure matched chunks and paginate longer replies
   within the same reading guides, keeping the other side visible.
+  Refine reading hierarchy and phrase breaks before adding instructional elements;
+  keep speaker cues quiet and derive fit checks from current CSS metrics.
+  Preserve bold French and strong translation/name contrast: the user found the
+  lighter-weight refinement unclear.
   Its illustrative highlight clock must be replaced with actual audio timings
   for rendered episodes. No new service or n8n workflow is activated by this proof.
 

@@ -1,19 +1,23 @@
-/* Two persistent sides, within the existing lower-panel reading guides. */
-#content{left:72px;top:40px;width:836px}
-#content .eyebrow{font-size:20px;line-height:24px;letter-spacing:4px}
-#dialogue-list{display:flex;flex-direction:column;gap:16px;margin-top:16px}
-.dialogue-row{width:calc(100% - 48px);height:212px;flex:none;padding:14px 20px;border:2px solid #ded7c6;border-radius:20px;background:#fffaf1;align-self:flex-start;--speaker-color:#a45b4d}
-.dialogue-row[data-side="right"]{align-self:flex-end;background:#ecf2eb;--speaker-color:#2e7166}
-.dialogue-row[data-active="true"]{border-color:#cfaa60;box-shadow:0 3px 12px #7c633e0c}
-.dialogue-name{display:flex;align-items:center;gap:9px;height:24px;font-size:22px;line-height:24px;letter-spacing:1.3px;font-weight:800;color:var(--speaker-color);text-transform:uppercase;white-space:nowrap}
-.dialogue-name:before{content:"";width:8px;height:8px;flex:none;border-radius:50%;background:var(--speaker-color);opacity:.35}
+/* A quiet reading surface: two voices, French first, translation second. */
+#panel{background:#f7f8f3;border-top:2px solid #ded8c7}
+#content{left:72px;top:46px;width:836px}
+#dialogue-list{display:flex;flex-direction:column;gap:24px;margin:0}
+.dialogue-row{--dialogue-indent:48px;--speaker-color:#914d3e;position:relative;width:calc(100% - var(--dialogue-indent));height:228px;flex:none;padding:16px 22px;border:1px solid #e0e6dd;border-radius:12px;background:#f0f4ed;align-self:flex-start}
+.dialogue-row[data-side="right"]{align-self:flex-end;--speaker-color:#276154}
+.dialogue-row:after{content:"";position:absolute;left:-1px;top:18px;bottom:18px;width:3px;background:var(--speaker-color);border-radius:2px;opacity:.4}
+.dialogue-row[data-side="right"]:after{left:auto;right:-1px}
+.dialogue-row[data-active="true"]{background:#fffefa;border-color:#d7e0d4}
+.dialogue-row[data-active="true"]:after{opacity:1}
+.dialogue-name{display:flex;align-items:center;height:24px;font-size:22px;line-height:24px;letter-spacing:.1px;font-weight:700;color:var(--speaker-color);white-space:nowrap}
+.dialogue-name:before{display:none}
 .dialogue-row[data-side="right"] .dialogue-name{justify-content:flex-end}
-.dialogue-row[data-active="true"] .dialogue-name:before{opacity:1}
-#panel .dialogue-fr{position:static;top:auto;width:auto;margin:8px 0 0;font-size:44px;line-height:1.2;font-weight:700;color:#173f3b;letter-spacing:0}
-#panel .dialogue-en{position:static;top:auto;width:auto;margin:6px 0 0;font-size:28px;line-height:1.25;font-weight:400;color:#5d7169}
-#panel .dialogue-fr .word{border-radius:5px}
-#panel .dialogue-fr .word.active{box-shadow:0 0 0 4px var(--highlight-bg)}
-#panel .dialogue-name#speaker{position:static;top:auto;font-size:22px;line-height:24px;letter-spacing:1.3px}
-#panel .dialogue-name#speaker:before{width:8px;height:8px;background:var(--speaker-color)}
+#panel .dialogue-fr{position:static;top:auto;width:auto;margin:10px 0 0;font-size:44px;line-height:1.25;font-weight:700;color:#173f36;letter-spacing:0}
+#panel .dialogue-row[data-active="true"] .dialogue-fr{color:#173f36}
+#panel .dialogue-en{position:static;top:auto;width:auto;margin:8px 0 0;font-size:28px;line-height:1.3;font-weight:400;color:#435e51}
+#panel .dialogue-fr .word{border-radius:4px}
+#panel .dialogue-phrase{display:block}
+#panel .dialogue-fr .word.active{box-shadow:0 0 0 3px var(--highlight-bg)}
+#panel .dialogue-name#speaker{position:static;top:auto;font-size:22px;line-height:24px;letter-spacing:.1px}
+#panel .dialogue-name#speaker:before{display:none}
 .speaker-name-input{width:100%;padding:10px 12px;border:1px solid #b8c6bf;border-radius:9px;background:#fff;color:#173f3b;font:inherit}
 body.artwork .speaker-label-controls{display:none}

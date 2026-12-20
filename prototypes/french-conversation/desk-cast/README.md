@@ -11,7 +11,7 @@ Build with Python 3 and Node, without installing packages:
 node prototypes/french-conversation/desk-cast/build.mjs
 ```
 
-Outputs under `assets/french-conversation/previews/desk-cast-20261220-b/`:
+Outputs under `assets/french-conversation/previews/desk-cast-20261220-d/`:
 
 - `artwork.html`: animated, transparent foreground only, without scene labels or
   captions. Open locally and press **Play character animation**.
@@ -31,7 +31,9 @@ These are visual proofs. Mouth movement and word highlights follow an
 illustrative clock; no recording or audio-aligned lip sync is implied. The
 transparent WebM demonstrates movement; real episodes should render the rig
 against actual speaker/word timings, rather than replaying a fixed talking loop.
-The earlier single-caption design is preserved in `desk-cast-20261220-a/`.
+The earlier single-caption design is preserved in `desk-cast-20261220-a/`;
+the first two-bubble design remains in `desk-cast-20261220-b/`.
+The lighter typography experiment is retained in `desk-cast-20261220-c/`.
 
 ## Dialogue labels and text
 
@@ -46,6 +48,11 @@ languages within two lines and enforces their combined height. Longer replies
 use matched caption pages; the neighbouring speaker's message remains visible.
 No text is automatically shrunk. `dialogue-panel.css` keeps both boxes above
 y=1672, within the original horizontal reading guides.
+The refined layout uses bold French typography, darker translations, natural-case names and quiet
+side markers. French lines prefer authored phrase boundaries and balance longer
+single phrases; English stays beneath them. The generic dialogue heading and
+heavy active-card outline were removed. Pagination reads actual CSS font, line
+height and padding metrics so spacing changes retain the same fit checks.
 
 ## Reuse and layering
 

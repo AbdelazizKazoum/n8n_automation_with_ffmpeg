@@ -57,8 +57,11 @@ side. Its transparent cast/desk foreground is independent of background selectio
 neutral, reception, police and shop settings retain the same clothes and motion.
 It provides standalone artwork and a separate Reels review. Its dialogue renderer
 shows two named message boxes with smaller bilingual text and highlights the
-active speaker's words. Labels can follow the setting or be configured separately;
+active speaker's words. French remains bold on both sides for clarity, with darker
+translations and names. Labels can follow the setting or be configured separately;
 matched chunk pagination keeps both messages inside the existing reading guides.
+The refined reading layout derives its fit budget from actual CSS metrics and
+uses authored French phrase boundaries where they fit, without adding lesson UI.
 The v3 SVG
 clothing was rejected; the later complete PNG experiment
 is retained as an earlier artwork reference. The v2 podcast-character proof

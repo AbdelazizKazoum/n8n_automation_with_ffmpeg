@@ -14,13 +14,15 @@ and motion stay fixed while only the background determines the context.
 
 ## Review files
 
-- `assets/french-conversation/previews/desk-cast-20261220-b/artwork.html`:
+- `assets/french-conversation/previews/desk-cast-20261220-d/artwork.html`:
   reusable transparent desk/cast animation. `desk-cast-transparent.png` and
   `desk-cast-transparent.webm` are foreground assets. `review.html` switches
   neutral/reception/police/shop backgrounds with the same foreground and two-sided
   dialogue boxes: both speakers visible, configurable names/roles, 44px French,
   28px English and highlights only on the speaking side. The prior single-caption
-  desk design remains in `desk-cast-20261220-a/`. `desk-contexts-silent.mp4`
+  desk design remains in `desk-cast-20261220-a/`, and the first two-box version
+  in `-b`. The refined panel has bold French, darker translations, quiet speaker cues and French
+  phrase breaks. `desk-contexts-silent.mp4`
   demonstrates three contextual backgrounds.
 - `assets/french-conversation/previews/html-css-cast-20261220-c/review.html`:
   current waist-up HTML/CSS animation test with no legs, head/body movement, blinks, illustrative

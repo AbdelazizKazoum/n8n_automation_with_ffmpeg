@@ -1,13 +1,13 @@
 # Automatic YouTube video creation
 
 For the reusable service-counter artwork, open
-`assets/french-conversation/previews/desk-cast-20261220-b/artwork.html`.
+`assets/french-conversation/previews/desk-cast-20261220-d/artwork.html`.
 Emma is behind the neutral desk and Lucas on the visitor side. The standalone
 artwork has a transparent background; `desk-cast-transparent.png` and
 `desk-cast-transparent.webm` beside it provide reusable still/motion assets.
 Open `review.html` to try reception, police and shop backgrounds with a two-sided
 dialogue panel. Both named messages remain visible, using smaller French/English
-text and a current-word highlight on the speaking side. Labels can follow the
+text, natural French phrase breaks and a current-word highlight on the speaking side. Labels can follow the
 setting (Police/Lucas) or be edited (Boulanger/Emma). The cast, clothes, desk and
 animation stay the same. `desk-contexts-silent.mp4` demonstrates all three contexts. Build
 with `node prototypes/french-conversation/desk-cast/build.mjs`; see

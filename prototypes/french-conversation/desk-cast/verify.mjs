@@ -7,7 +7,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 
 const require=createRequire(import.meta.url),{chromium}=require(process.argv[2]||'playwright');
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../..');
-const output=path.join(root,'assets/french-conversation/previews/desk-cast-20261220-b'),errors=[];
+const output=path.join(root,'assets/french-conversation/previews/desk-cast-20261220-d'),errors=[];
 const browser=await chromium.launch({headless:true,...(process.argv[3]?{executablePath:process.argv[3]}:{})});
 try{
   const page=await browser.newPage({viewport:{width:1080,height:1920},deviceScaleFactor:1});
