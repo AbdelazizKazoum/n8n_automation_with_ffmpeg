@@ -2,6 +2,15 @@
 
 ## Implemented
 
+- Reels Scene preview loads automatically before a topic is entered and follows
+  background, wardrobe, level and name changes. Updates are debounced and serialized
+  so the latest selection wins; loading/errors and a manual retry are visible.
+  Preview caching uses appearance only and publishes validated HTML, avoiding
+  partial-build cache hits. The entire scene scales to narrow mobile screens.
+  Deployed while idle; 14 offline checks and live desktop/390px/320px browser
+  checks pass, including initial load, styling changes and error recovery. No
+  Gemini requests or new production jobs were used for this preview verification.
+
 - The original Reels channel logo and provenance are now versioned under
   `prototypes/french-conversation/branding/`. Shared branding configuration uses
   that source, and the existing Docker copy packages it with the service. Ignored
@@ -122,10 +131,10 @@ and styling checks pass with creation intercepted (no paid requests). The fresh
 and stopped at alignment: Whisper wrote `10h` for `dix heures` and used homophone
 spellings. The recording, script and transcription are retained. French number/
 homophone normalization and stronger slow-speech directions are built into the
-latest image; all 12 offline Reels checks pass. Deployment was blocked by an
-automatic approval-review usage limit, so those final changes are not live yet.
-Deploy the image and verify alignment from cached audio/transcription first, then
-check one controlled slower recording and its final export. No verified fresh
+latest image. Initial deployment was blocked by an automatic approval-review
+usage limit; these changes are now live with the Scene preview fix. The paused
+recording has not been retried. Verify alignment from cached audio/transcription
+first, then check one controlled slower recording and its final export. No verified fresh
 1½–2-minute Reel has been delivered. Phoneme-accurate lips and social posting
 remain outside scope.
 

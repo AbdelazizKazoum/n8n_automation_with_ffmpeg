@@ -118,12 +118,12 @@ def options():
 
 @app.post("/preview")
 def preview(data: ShortTopic):
-    settings = data.model_dump()
-    key = hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()[:20]
+    settings = data.model_dump(include={"level", "background", "emma_outfit", "lucas_outfit", "left_name", "right_name"})
+    key = hashlib.sha256(json.dumps({"preview_version": 2, **settings}, sort_keys=True).encode()).hexdigest()[:20]
     folder = store.root / "styling-previews" / key
     with preview_lock:
         folder.mkdir(parents=True, exist_ok=True)
-        if not (folder / "review.html").exists():
+        if not ((folder / "review.html").is_file() and (folder / "preview-ready.json").is_file()):
             script = dict(title="Une conversation", level=data.level, background=data.background,
                           outfits=[data.emma_outfit, data.lucas_outfit],
                           speakers=[dict(id=id_, label=label) for id_, label in (("emma", data.left_name), ("lucas", data.right_name))],
@@ -132,7 +132,11 @@ def preview(data: ShortTopic):
                                  dict(id=2, speaker="lucas", fr="Bonjour. Je voudrais un renseignement.",
                                       fr_chunks=["Bonjour.", "Je voudrais un renseignement."], en_chunks=["Hello.", "I would like some information."])])
             save(folder / "script.json", script)
-            media.preflight(folder)
+            try:
+                media.preflight(folder)
+            except Exception:
+                raise HTTPException(503, "Scene preview could not be prepared. Try Preview styling again.") from None
+            save(folder / "preview-ready.json", {"status": "ready"})
     return {"url": "/preview/"+key}
 
 
@@ -142,7 +146,7 @@ def preview_file(key: str):
     if not re.fullmatch("[0-9a-f]{20}", key):
         raise HTTPException(404, "Unknown preview")
     path = store.root / "styling-previews" / key / "review.html"
-    if not path.is_file():
+    if not path.is_file() or not path.with_name("preview-ready.json").is_file():
         raise HTTPException(404, "Unknown preview")
     return FileResponse(path)
 

@@ -53,6 +53,39 @@ class Reels(unittest.TestCase):
         self.assertEqual(self.client.get(f"/jobs/{job['id']}/files/job.json").status_code, 404)
         self.assertEqual(self.client.get(f"/jobs/{job['id']}/files/script-request.json").status_code, 404)
 
+    def test_styling_preview_cache_depends_only_on_appearance(self):
+        def build(folder):
+            (folder / 'review.html').write_text('<html>Scene preview</html>')
+        with patch.object(main.media, 'preflight', side_effect=build) as render:
+            first = self.client.post('/preview', json=self.settings)
+            self.assertEqual(first.status_code, 200)
+            changed_topic = dict(self.settings, topic='Another topic with the same styling', target_seconds=120)
+            self.assertEqual(self.client.post('/preview', json=changed_topic).json()['url'], first.json()['url'])
+            self.assertEqual(render.call_count, 1)
+            changed_background = self.client.post('/preview', json=dict(self.settings, background='shop'))
+            self.assertNotEqual(changed_background.json()['url'], first.json()['url'])
+            self.assertEqual(render.call_count, 2)
+        self.assertEqual(self.client.get(first.json()['url']).status_code, 200)
+        self.assertEqual(main.store.jobs(), [])
+
+    def test_failed_preview_does_not_cache_partial_html(self):
+        def fail(folder):
+            (folder / 'review.html').write_text('<html>Partial preview</html>')
+            raise ValueError('PRIVATE PROCESS DETAIL')
+        with patch.object(main.media, 'preflight', side_effect=fail):
+            response = self.client.post('/preview', json=self.settings)
+        self.assertEqual(response.status_code, 503)
+        self.assertNotIn('PRIVATE', response.text)
+        folder = next((main.store.root / 'styling-previews').iterdir())
+        self.assertEqual(self.client.get('/preview/'+folder.name).status_code, 404)
+        def recover(folder):
+            (folder / 'review.html').write_text('<html>Complete preview</html>')
+        with patch.object(main.media, 'preflight', side_effect=recover) as render:
+            response = self.client.post('/preview', json=self.settings)
+            self.assertEqual(response.status_code, 200)
+            render.assert_called_once()
+        self.assertIn('Complete preview', self.client.get(response.json()['url']).text)
+
     def test_content_chunks_alternation_and_budget(self):
         script = normalize_script(raw_script(), self.settings)
         self.assertEqual(script["word_count"], 192)

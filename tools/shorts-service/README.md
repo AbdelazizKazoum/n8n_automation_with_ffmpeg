@@ -1,8 +1,10 @@
 # Reels production service
 
 Open <http://localhost:8093>. Choose a topic, A1/A2/B1 level, 90/105/120-second
-target, desk background, speaker names/roles and each character's outfit. Preview
-styling, then **Create Reel**. The page can close while production continues.
+target, desk background, speaker names/roles and each character's outfit. The scene
+loads automatically and updates with styling changes; it does not need a topic.
+**Preview styling** refreshes or retries the preview. Select **Create Reel** to
+start production. The page can close while production continues.
 
 `FrenchConversationShorts1` in n8n handles Gemini model discovery, JSON dialogue
 writing and Zephyr/Puck recording using the existing n8n credential. The separate

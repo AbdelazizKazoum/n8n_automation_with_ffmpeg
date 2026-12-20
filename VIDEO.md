@@ -4,8 +4,10 @@
 
 Open the [Reels studio](http://localhost:8093). Enter a topic, choose A1/A2/B1,
 a 90/105/120-second target, background, speaker names/roles and each outfit.
-**Preview styling** checks the approved waist-up Emma/Lucas desk scene;
-**Create Reel** queues the complete job. The browser can close while it runs.
+**Scene preview** loads automatically and follows changes to the background,
+outfits, speaker names and level, even before entering a topic. **Preview styling**
+refreshes or retries it. **Create Reel** queues the complete job. The browser can
+close while it runs.
 
 The separate [Reels workflow](http://localhost:5678/workflow/FrenchConversationShorts1)
 writes a short bilingual conversation, validates caption fit, records French
