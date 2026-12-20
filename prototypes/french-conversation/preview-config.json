@@ -1,0 +1,35 @@
+{
+  "project": "french-conversation",
+  "milestone": "still-preview",
+  "review_status": "awaiting-user-review",
+  "scenario": "bakery",
+  "canvas": {"width": 1080, "height": 1920, "fps": 30},
+  "prototype_target_seconds": 30,
+  "future_target_seconds": [60, 120],
+  "preview_directory": "assets/french-conversation/previews/bakery-20261220-b",
+  "scene_plate": "assets/french-conversation/previews/bakery-20261220-b/bakery-scene.png",
+  "topic_label": "À la boulangerie",
+  "future_job_root": "assets/french-conversation/jobs",
+  "future_export_root": "assets/french-conversation/exports",
+  "proposed_workflow_name": "FrenchConversationShorts1",
+  "proposed_workflow_template": "workflows/french-conversation-shorts.json",
+  "caption_design": {
+    "panel_bounds_xyxy": [0, 1140, 1080, 1920],
+    "text_bounds_xyxy": [72, 1188, 908, 1672],
+    "french_font_px": 70,
+    "english_font_px": 38,
+    "max_lines_per_language": 2,
+    "preview_turn": 3,
+    "preview_word_index": 5,
+    "highlight": {"background": "#f5c35e", "foreground": "#173f3b", "mode": "current-word"},
+    "note": "Full-width lower panel; text keeps a right inset of 172px and at least 248px below. Highlight indices address whitespace tokens within the visible French caption. Preview motion is illustrative, not audio-aligned. Check platform overlays on actual phones."
+  },
+  "characters": [
+    {"id": "baker", "label_fr": "BOULANGER", "outfit": "Cream rolled-sleeve shirt, sage-green apron", "voice_id": null},
+    {"id": "customer", "label_fr": "CLIENTE", "outfit": "Muted navy-blue sweater", "voice_id": null}
+  ],
+  "audio_status": "not-recorded",
+  "timing_status": "not-aligned",
+  "workflow_status": "not-built",
+  "publishing": false
+}

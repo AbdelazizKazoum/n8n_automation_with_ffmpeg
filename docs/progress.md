@@ -34,6 +34,21 @@
 
 ## Current state and next work
 
+Separate French conversation shorts: the first bakery still review is under
+`assets/french-conversation/previews/bakery-20261220-a/`; the revised design is in
+`bakery-20261220-b/` with a 1080 × 1920 still and self-contained `review.html`.
+A shared code-rendered cream panel fills the bottom 40%, with large French,
+smaller English, measured bilingual chunk grouping and gold word highlighting
+that preserves text positions. Offline browser checks pass all eight turns,
+12 caption groups and 53 highlight positions, plus a 390px mobile review;
+highlight timing is illustrative until real audio alignment exists. Its own configuration,
+eight-turn beginner script, layered-art requirements and implementation plan are
+in `prototypes/french-conversation/`. Visual approval is pending. No voices,
+animation, new workflow or service have been built; no Gemini calls or production
+changes were made. After visual review, prepare clean cutout layers and prove
+approximately 30 seconds of actual-audio mouth cues, timing and phone-readable
+captions before adding `FrenchConversationShorts1`.
+
 The modern visuals and approved natural host motion are integrated into the editor;
 natural mode is the podcast default and classic mode remains available. Verification
 uses saved episodes without replacing finished videos or calling Gemini. New work

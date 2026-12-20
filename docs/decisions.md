@@ -1,5 +1,23 @@
 # Technical decisions
 
+- **Separate vertical conversation project, visual review first.** Start with a
+  bakery still in `prototypes/french-conversation/` and generated media under
+  `assets/french-conversation/`. Target 1080 × 1920; prove the 30-second design,
+  voices, lip sync and captions before building `FrenchConversationShorts1`.
+  Its configuration, job contract and outputs stay separate from podcasts and
+  folder videos. Reuse motion/alignment ideas through adapters; preserve existing
+  formats and renderer defaults. Flattened concept art requires clean background,
+  facial/body layers, hidden-region cleanup and prepared gestures before rigging.
+  n8n will coordinate; a rendering service will assemble videos. Social publishing
+  is outside scope.
+
+- **Reusable captions separate from scene art.** Conversation shorts use a
+  full-width lower panel with measured bilingual phrases and a current-word
+  French highlight. Keep generated scene plates free of lettering; configure
+  captions and topic labels in code. The offline HTML review is a design proof;
+  its illustrative highlight clock must be replaced with actual audio timings
+  for rendered episodes. No new service or n8n workflow is activated by this proof.
+
 - **Local plans, backend scheduling, existing production.** React/TypeScript/Vite
   is served by the producer on port 8092. A separate SQLite store persists topic
   plans and weekly creation schedules; a FastAPI lifespan thread checks due work

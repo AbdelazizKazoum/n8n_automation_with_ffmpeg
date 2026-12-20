@@ -1,0 +1,17 @@
+{
+  "scenario": "bakery",
+  "language": "fr-FR",
+  "level": "A1",
+  "target_seconds": 30,
+  "timing_note": "Eight short speaking turns (four back-and-forth exchanges). Duration is a target; record and measure before assigning subtitle or mouth timings.",
+  "turns": [
+    {"id": 1, "speaker": "customer", "fr": "Bonjour ! Je voudrais un croissant au beurre, s’il vous plaît.", "en": "Hello! I’d like a butter croissant, please.", "fr_chunks": ["Bonjour !", "Je voudrais un croissant au beurre,", "s’il vous plaît."], "en_chunks": ["Hello!", "I’d like a butter croissant,", "please."]},
+    {"id": 2, "speaker": "baker", "fr": "Bonjour ! Bien sûr. Vous en voulez un ou deux ?", "en": "Hello! Of course. Would you like one or two?", "fr_chunks": ["Bonjour ! Bien sûr.", "Vous en voulez un ou deux ?"], "en_chunks": ["Hello! Of course.", "Would you like one or two?"]},
+    {"id": 3, "speaker": "customer", "fr": "Un seul, merci. Il coûte combien ?", "en": "Just one, thank you. How much is it?", "fr_chunks": ["Un seul, merci.", "Il coûte combien ?"], "en_chunks": ["Just one, thank you.", "How much is it?"]},
+    {"id": 4, "speaker": "baker", "fr": "Il coûte un euro cinquante.", "en": "It’s one euro fifty.", "fr_chunks": ["Il coûte", "un euro cinquante."], "en_chunks": ["It’s", "one euro fifty."]},
+    {"id": 5, "speaker": "customer", "fr": "D’accord. Voilà deux euros.", "en": "All right. Here are two euros.", "fr_chunks": ["D’accord. Voilà deux euros."], "en_chunks": ["All right. Here are two euros."]},
+    {"id": 6, "speaker": "baker", "fr": "Merci. Et voilà cinquante centimes.", "en": "Thank you. And here’s fifty cents.", "fr_chunks": ["Merci.", "Et voilà cinquante centimes."], "en_chunks": ["Thank you.", "And here’s fifty cents."]},
+    {"id": 7, "speaker": "customer", "fr": "Merci beaucoup. Bonne journée !", "en": "Thank you very much. Have a nice day!", "fr_chunks": ["Merci beaucoup.", "Bonne journée !"], "en_chunks": ["Thank you very much.", "Have a nice day!"]},
+    {"id": 8, "speaker": "baker", "fr": "Merci, à vous aussi !", "en": "Thank you, you too!", "fr_chunks": ["Merci, à vous aussi !"], "en_chunks": ["Thank you, you too!"]}
+  ]
+}

@@ -1,5 +1,14 @@
 # Automatic YouTube video creation
 
+For the separate French conversation shorts still review, open
+`assets/french-conversation/previews/bakery-20261220-b/review.html` in a browser
+or view `bakery-preview.png` beside it. This revision uses a full-width lower
+dialogue panel and illustrative French word highlighting. Rebuild the offline
+HTML with `node prototypes/french-conversation/build-preview.mjs`.
+The [prototype plan](prototypes/french-conversation/README.md) documents its own
+configuration, beginner bakery dialogue and artwork requirements. Visual review
+comes before animation; its proposed n8n workflow is not yet implemented.
+
 Keep Docker Compose running. The published n8n workflow [Auto video from folder](http://localhost:5678/workflow/FolderVideoAuto1) checks every 30 seconds.
 
 Prepare each project outside the inbox, then move the complete folder into `assets/inbox`. Keep files directly inside the project folder.

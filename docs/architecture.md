@@ -1,6 +1,6 @@
 # Architecture
 
-`docker-compose.yml` defines the runtime and bind mounts. `n8n` coordinates jobs. The application has two independent paths.
+`docker-compose.yml` defines the runtime and bind mounts. `n8n` coordinates jobs. The application has two active independent paths.
 
 | Path | Entry and flow |
 | --- | --- |
@@ -41,6 +41,13 @@ uses saved dialogue and a local Remotion runtime; this single-view art proof is
 not wired into the producer or production renderer.
 
 ## Persistent paths
+
+`prototypes/french-conversation/` starts a separate vertical everyday-conversation
+project with its own still-preview configuration and bakery script. Ignored art
+is under `assets/french-conversation/previews/`. It currently has no service or
+n8n workflow; the planned `FrenchConversationShorts1` will call a separate
+rendering service after artwork, audio and animation review. See its
+[design and implementation plan](../prototypes/french-conversation/README.md).
 
 - `assets/episodes/ep-*/` holds job state, scripts, section recordings, Whisper word times, subtitles and timelines.
 - `assets/audio/episodes/` holds each combined podcast WAV. `assets/videos/` holds finished MP4s and demo outputs.

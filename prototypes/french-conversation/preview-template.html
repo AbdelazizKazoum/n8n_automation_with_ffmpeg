@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>French conversation — reusable caption design</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #e7e8e3; color: #173f3b; font-family: Arial, 'DejaVu Sans', sans-serif; }
+  main { display: flex; align-items: flex-start; justify-content: center; gap: 28px; }
+  #viewport { width: min(480px, 100%); flex-shrink: 0; overflow: hidden; border-radius: 18px; box-shadow: 0 12px 48px #173f3b25; }
+  #frame { width: 1080px; height: 1920px; position: relative; overflow: hidden; transform-origin: top left; background: #fbf5e9; }
+  #scene { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+  .topic { position: absolute; top: 168px; left: 72px; right: 172px; display: flex; align-items: center; gap: 18px; }
+  #level { flex-shrink: 0; background: #f5c35e; padding: 14px 19px; border-radius: 22px; font-size: 34px; font-weight: 800; }
+  #topic { background: #173f3b; color: #fff7e9; padding: 16px 25px; border-radius: 25px; font-size: 44px; line-height: 1.1; font-weight: 700; }
+  #panel { position: absolute; background: #fbf5e9; border-top: 8px solid #f5c35e; }
+  #content { position: absolute; }
+  .eyebrow { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: 5px; color: #72817a; }
+  #speaker { position: absolute; top: 66px; display: flex; align-items: center; gap: 14px; font-size: 29px; line-height: 38px; font-weight: 700; letter-spacing: 2px; }
+  #speaker::before { content: ''; width: 13px; height: 13px; border-radius: 50%; background: #32766b; }
+  #french { position: absolute; top: 126px; width: 100%; margin: 0; font-weight: 700; line-height: 1.38; color: #173f3b; }
+  .word { display: inline-block; position: relative; border-radius: 8px; }
+  .phrase { display: block; }
+  .word.active { background: var(--highlight-bg); color: var(--highlight-fg); box-shadow: 0 0 0 7px var(--highlight-bg); }
+  .rule { position: absolute; top: 343px; height: 2px; width: 80px; background: #d9cbb3; }
+  #english { position: absolute; top: 370px; width: 100%; margin: 0; font-weight: 400; line-height: 1.4; color: #60716c; }
+  aside { max-width: 320px; padding-top: 12px; }
+  h1 { font-size: 24px; margin-top: 0; }
+  aside p { line-height: 1.6; }
+  label { display: block; font-size: 14px; margin-top: 20px; margin-bottom: 8px; }
+  select, button { width: 100%; font: inherit; padding: 12px; border: 1px solid #b8c6bf; border-radius: 9px; background: #fff; color: #173f3b; }
+  button { margin-top: 12px; cursor: pointer; }
+  #play { background: #173f3b; color: white; }
+  #status { font-size: 13px; }
+  body.export { padding: 0; background: #fbf5e9; }
+  body.export main { display: block; }
+  body.export #viewport { width: 1080px; border-radius: 0; box-shadow: none; }
+  body.export aside { display: none; }
+  @media(max-width: 760px) { body { padding: 12px; } main { flex-direction: column; align-items: center; } aside { max-width: 480px; } }
+</style>
+<main>
+  <div id="viewport"><section id="frame" aria-label="Vertical video preview">
+    <img id="scene" alt="Illustrated bakery conversation between a baker and a customer">
+    <div class="topic"><span id="level"></span><span id="topic"></span></div>
+    <section id="panel" aria-label="Conversation captions"><div id="content">
+      <p class="eyebrow">LA CONVERSATION</p>
+      <div id="speaker"></div>
+      <p id="french" lang="fr"></p>
+      <div class="rule"></div>
+      <p id="english" lang="en"></p>
+    </div></section>
+  </section></div>
+  <aside>
+    <h1>Conversation caption design</h1>
+    <p>A full-width lower panel with large French captions, a quieter English translation and a golden highlight for the current word.</p>
+    <label for="turn">Dialogue turn</label><select id="turn"></select>
+    <label for="chunk">Caption phrase</label><select id="chunk"></select>
+    <button id="play">Preview word highlighting</button>
+    <button id="reset">Reset to still preview</button>
+    <p id="status" role="status"></p>
+    <p>No recorded audio or word alignment yet. The highlight demo uses illustrative timing. Future renders must follow the actual French recording.</p>
+  </aside>
+</main>
+<script>/* PREVIEW_DATA */</script>
+<script>/* PREVIEW_SCRIPT */</script>
+</html>
