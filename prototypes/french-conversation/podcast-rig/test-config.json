@@ -1,0 +1,160 @@
+{
+  "library_root": "assets/french-conversation/library/v3-reels",
+  "review_directory": "assets/french-conversation/previews/reels-cast-20261220-a",
+  "default_scene": "teacher",
+  "scale": 0.88,
+  "characters": [
+    {
+      "id": "ines",
+      "label": "Inès",
+      "speaker": "customer",
+      "mirrored": false
+    },
+    {
+      "id": "adam",
+      "label": "Adam",
+      "speaker": "baker",
+      "mirrored": true
+    }
+  ],
+  "scenes": {
+    "casual": {
+      "title": "Entre amis",
+      "background": "rooms/casual.svg",
+      "outfits": [
+        "casual",
+        "casual"
+      ],
+      "turns": [
+        0,
+        1
+      ],
+      "labels": [
+        "AMIE",
+        "AMI"
+      ]
+    },
+    "teacher": {
+      "title": "En classe",
+      "background": "rooms/teacher.svg",
+      "outfits": [
+        "teacher",
+        "casual"
+      ],
+      "turns": [
+        2,
+        3
+      ],
+      "labels": [
+        "PROFESSEURE",
+        "ÉLÈVE"
+      ]
+    },
+    "police": {
+      "title": "Au commissariat",
+      "background": "rooms/police.svg",
+      "outfits": [
+        "police",
+        "casual"
+      ],
+      "turns": [
+        4,
+        5
+      ],
+      "labels": [
+        "POLICIÈRE",
+        "VISITEUR"
+      ]
+    }
+  },
+  "dialogue": {
+    "level": "A1",
+    "turns": [
+      {
+        "id": 1,
+        "speaker": "customer",
+        "fr": "Salut ! Comment tu vas ?",
+        "en": "Hi! How are you?",
+        "fr_chunks": [
+          "Salut !",
+          "Comment tu vas ?"
+        ],
+        "en_chunks": [
+          "Hi!",
+          "How are you?"
+        ]
+      },
+      {
+        "id": 2,
+        "speaker": "baker",
+        "fr": "Très bien, merci. Et toi ?",
+        "en": "Very well, thanks. And you?",
+        "fr_chunks": [
+          "Très bien, merci.",
+          "Et toi ?"
+        ],
+        "en_chunks": [
+          "Very well, thanks.",
+          "And you?"
+        ]
+      },
+      {
+        "id": 3,
+        "speaker": "customer",
+        "fr": "Bonjour ! Vous avez une question ?",
+        "en": "Hello! Do you have a question?",
+        "fr_chunks": [
+          "Bonjour !",
+          "Vous avez une question ?"
+        ],
+        "en_chunks": [
+          "Hello!",
+          "Do you have a question?"
+        ]
+      },
+      {
+        "id": 4,
+        "speaker": "baker",
+        "fr": "Oui. Que veut dire ce mot ?",
+        "en": "Yes. What does this word mean?",
+        "fr_chunks": [
+          "Oui.",
+          "Que veut dire ce mot ?"
+        ],
+        "en_chunks": [
+          "Yes.",
+          "What does this word mean?"
+        ]
+      },
+      {
+        "id": 5,
+        "speaker": "customer",
+        "fr": "Bonjour. Comment vous aider ?",
+        "en": "Hello. How can I help you?",
+        "fr_chunks": [
+          "Bonjour.",
+          "Comment vous aider ?"
+        ],
+        "en_chunks": [
+          "Hello.",
+          "How can I help you?"
+        ]
+      },
+      {
+        "id": 6,
+        "speaker": "baker",
+        "fr": "J’ai perdu mon portefeuille.",
+        "en": "I’ve lost my wallet.",
+        "fr_chunks": [
+          "J’ai perdu mon portefeuille."
+        ],
+        "en_chunks": [
+          "I’ve lost my wallet."
+        ]
+      }
+    ]
+  },
+  "note": "Reels-only Inès and Adam with independent portrait art, a shared connected body, low resting hands and occasional waist-level open-palm gestures. Cast origins derive from caption text guides. Mouth and word cues are illustrative until recording.",
+  "cast_top": 290,
+  "align_to_captions": true
+}

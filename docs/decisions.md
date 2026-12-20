@@ -14,9 +14,33 @@
 - **Reusable captions separate from scene art.** Conversation shorts use a
   full-width lower panel with measured bilingual phrases and a current-word
   French highlight. Keep generated scene plates free of lettering; configure
-  captions and topic labels in code. The offline HTML review is a design proof;
-  its illustrative highlight clock must be replaced with actual audio timings
+  captions and topic labels in code. The offline HTML review is a design proof.
+  The current desk variant shows two opposing named message boxes at once, with
+  44px French, 28px English and current-word emphasis only on the active speaker.
+  Labels may be roles or names. Measure matched chunks and paginate longer replies
+  within the same reading guides, keeping the other side visible.
+  Its illustrative highlight clock must be replaced with actual audio timings
   for rendered episodes. No new service or n8n workflow is activated by this proof.
+
+- **Connected bodies in an HTML/CSS Reels rig.** The user accepted the connected
+  body test and requested a separate cast, a new arm pose and scene/text alignment.
+  The subsequent v3 SVG clothes and arms were rejected despite passing numerical
+  checks. The user then explicitly requested HTML/CSS character animation as in
+  the podcast prototype. The latest explicit direction is to reuse actual Emma
+  and Lucas, superseding the separate-cast choice. `html-cast/` reads their original
+  portraits as inline SVG and redraws outfits and continuous full-arm silhouettes
+  around shared joints. Keep clear space between the figures and attach hands
+  and cuffs to the same wrist transform. Reuse approved deterministic motion;
+  keep casual/teacher/police clothes interchangeable and backgrounds replaceable
+  and preserve caption alignment. Frame the cast from the waist up, omitting legs
+  and keeping garment hems beneath the subtitle panel. Complete PNG paintings remain a prior artwork
+  reference, not the selected animation implementation. Production art is intact.
+
+- **Reusable service-counter foreground.** The user accepted the rebuilt cast and
+  requested a desk variant whose background alone determines context. Keep the
+  same neutral clothes, character motion and desk in `desk-cast/`; place Emma
+  behind the counter and Lucas on the visitor side. Export the cast/desk with
+  transparency, and keep contextual backgrounds and Reels captions separate.
 
 - **Local plans, backend scheduling, existing production.** React/TypeScript/Vite
   is served by the producer on port 8092. A separate SQLite store persists topic

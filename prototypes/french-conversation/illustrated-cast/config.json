@@ -1,0 +1,10 @@
+{
+  "library_root": "assets/french-conversation/library/v4-illustrated",
+  "preview_directory": "assets/french-conversation/previews/illustrated-cast-20261220-a",
+  "scene_config": "prototypes/french-conversation/podcast-rig/test-config.json",
+  "background_root": "assets/french-conversation/library/v3-reels",
+  "characters": [{"id": "ines", "label": "Inès"}, {"id": "adam", "label": "Adam"}],
+  "outfits": ["casual", "teacher", "police"],
+  "status": "artwork-review",
+  "note": "Complete illustrated figures with coherent clothing and arms, generated with built-in imagegen. These are full character plates, not separated animation rigs."
+}

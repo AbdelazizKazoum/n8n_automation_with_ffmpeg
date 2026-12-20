@@ -1,12 +1,55 @@
-# French conversation shorts — still review
+# French conversation shorts
 
-Separate educational vertical-video project. Current milestone: a bakery still
-for visual approval, with eight short speaking turns and no recording or animation.
-The target is a roughly 30-second prototype, then 60–120-second stories.
+Separate educational vertical-video project. The user approved the full-width
+caption design and connected body structure. The user clarified that characters
+should use HTML/CSS animation like the podcast prototype. The current
+[HTML/CSS cast test](html-cast/README.md) now uses actual Emma/Lucas, as explicitly
+requested. Their original podcast portraits remain; torso, outfits and continuous
+full-arm silhouettes are redrawn in code, with clear space between the figures.
+Cast placement keeps the caption guides and shared scene/panel boundary.
+The next recording target is roughly 30 seconds, then 60–120-second stories.
+The accepted cast also has a [reusable service-counter variant](desk-cast/README.md):
+Emma behind a neutral desk and Lucas on the visitor side. Their clothes, artwork
+and motion stay fixed while only the background determines the context.
 
 ## Review files
 
-- `assets/french-conversation/previews/bakery-20261220-b/review.html`: current
+- `assets/french-conversation/previews/desk-cast-20261220-b/artwork.html`:
+  reusable transparent desk/cast animation. `desk-cast-transparent.png` and
+  `desk-cast-transparent.webm` are foreground assets. `review.html` switches
+  neutral/reception/police/shop backgrounds with the same foreground and two-sided
+  dialogue boxes: both speakers visible, configurable names/roles, 44px French,
+  28px English and highlights only on the speaking side. The prior single-caption
+  desk design remains in `desk-cast-20261220-a/`. `desk-contexts-silent.mp4`
+  demonstrates three contextual backgrounds.
+- `assets/french-conversation/previews/html-css-cast-20261220-c/review.html`:
+  current waist-up HTML/CSS animation test with no legs, head/body movement, blinks, illustrative
+  mouths, full-arm gestures, three settings and independent outfit controls.
+  Original Emma/Lucas portraits, redrawn sleeves and wider character separation.
+  `html-css-cast-silent.mp4` is the 24-second silent motion proof. No raster
+  character assets, external services or packages are required to open the review.
+- `assets/french-conversation/previews/illustrated-cast-20261220-a/review.html`:
+  prior artwork experiment with complete illustrated figures, three scenes, six
+  costume selections and the approved captions. `wardrobe-preview.png` compares
+  all six figures; matching animation layers remain to be prepared after review.
+- `assets/french-conversation/previews/reels-cast-20261220-a/review.html`:
+  rejected v3 Inès/Adam art; retained as an earlier functional test.
+  Clothing/background controls, optional alignment guides, three stills and a
+  24-second `reels-cast-silent.mp4`. The scene shares the caption panel's width
+  and boundary; both figures remain within the caption text's left/right guides.
+- `assets/french-conversation/previews/connected-body-20261220-a/review.html`:
+  accepted construction reference, using native podcast torso/shoulders and elbow-pivot
+  forearms. Includes three outfits per character, scene controls, normal/larger
+  movement, stills and `body-test-silent.mp4`. The lower body is covered by the
+  approved captions. No new voices or real lip-sync alignment are implied.
+- `assets/french-conversation/previews/reusable-cast-20261220-a/review.html`:
+  earlier atlas experiment retained for comparison; its body fit was rejected.
+  Switch locations/outfits, play restrained motion,
+  select mouth poses and inspect blinks. `asset-guide.html` displays the artwork.
+  `motion-demo-silent.mp4` is an eight-second movement proof with two speakers.
+  The bakery/restaurant PNGs are assembled from separate sprites; voices and
+  actual lip-sync alignment are still pending. See [the library contract](library.md).
+- `assets/french-conversation/previews/bakery-20261220-b/review.html`: approved
   self-contained review with all eight dialogue turns, measured bilingual phrase
   groups and illustrative word highlighting. Open directly in a browser; no
   network or service is required. `bakery-preview.png` is the 1080 × 1920 still;
@@ -33,13 +76,16 @@ jobs, Compose services, templates and completed videos are untouched.
 
 ## Design and phone readability
 
-Target video: 1080 × 1920 at 30 fps. Hold a warm, uncluttered bakery two-shot; an
-apron-wearing baker and a navy-clad customer have distinct silhouettes. French
+Target video: 1080 × 1920 at 30 fps. Hold a warm, uncluttered conversation two-shot
+with distinct character silhouettes and clothing appropriate to the topic. French
 is the primary caption, with a smaller English translation and a speaker label.
 The reusable cream dialogue panel fills the entire lower frame, x=0–1080,
 y=1140–1920, with a gold top edge. Text uses x=72–908, stays above y=1672 and
-leaves the remaining lower panel clear. French is 70px bold, English 38px;
-each language is limited to two measured lines. These design insets are not a
+leaves the remaining lower panel clear. The original single-message proof uses
+70px French and 38px English. The current desk dialogue variant shows two named
+message boxes, with 44px French and 28px English. Each language has at most two
+measured lines per box, with a combined-height budget and matched pagination.
+These design insets are not a
 guarantee for every platform overlay; check actual phone previews before delivery.
 
 Captions and the topic header are now typeset separately from the generated art.
@@ -64,32 +110,35 @@ to the repository root). The output HTML embeds the art and needs no npm package
 does not establish sync or pacing. The English line can be omitted in future
 renderer integration if device review finds it too small.
 
-## Artwork required after approval
+## Reusable characters
 
-The generated image is **one flattened illustration**, not an animation rig.
-Prepare a clean background without characters and a separate foreground counter
-occlusion layer. For each character, separate torso/outfit, neck, head, back/front
-hair, brows, eyes/pupils, eyelids, mouth and jointed upper arms/forearms/hands.
-Paint hidden neck, shoulder and elbow overlap regions so motion exposes no holes;
-remove baked-in resting eyes/lips before adding replacement facial poses.
-Keep aligned pivots and facial landmarks and consistent scale and light.
+Current characters are live HTML/CSS components in `html-cast/`, using actual
+Emma/Lucas portraits read from the original podcast source. Rebuilt outfits retain
+the same body dimensions and shoulder/elbow/wrist positions; each sleeve is one
+continuous outline, with the cuff and hand attached at the wrist. Heads and vector
+eyes/mouths move independently. CSS creates the static room. The original
+approved podcast-prototype motion functions supply deterministic talking and
+listener poses. See [construction and verification](html-cast/README.md).
+Complete PNG paintings in `library/v4-illustrated/` are a previous artwork
+experiment. The rejected v3 SVG clothes and older atlas proofs are also retained.
 
-Prepare matching rest, open vowel, wide vowel, rounded vowel, closed M/B/P and
-F/V lip poses, plus blink and smile variants. Clean line edges and alpha mattes;
-check identity and alignment across every pose. Prepare a few reusable hand
-poses (rest/open palm/small indication) rather than complex hand interactions.
-The payment dialogue can play over simple gestures without animating coin or
-croissant transfers. Locations and outfits should be separate replaceable art.
+Build the separate cast review with Python 3, Node and no npm dependencies:
+
+```sh
+node prototypes/french-conversation/html-cast/build.mjs
+```
+
+The script does not activate n8n, call Gemini or modify finished episodes.
 
 ## Proposed implementation after visual review
 
-1. Build a separate offline 9:16 composition and rendering service. Reuse approved
+1. Extend the separate offline 9:16 rig composition into a rendering service. Reuse approved
    blink/head/listener motion ideas from `video-editor-service/studio/motion.py`
    and measured wrapping from `studio/captions.py`, behind a new vertical layout.
    The current encoder and caption sizes are landscape-specific; do not change
-   their production defaults. Choose the rendering runtime during the animated
-   proof; the current Python compositor or isolated Remotion setup can composite
-   prepared layers, but neither automatically rigs a generated picture.
+   their production defaults. The selected character construction is HTML/CSS;
+   evaluate browser frame capture or Remotion for this separate renderer using
+   the deterministic time API already provided by `html-cast/`.
 2. Record the reviewed French with a fixed voice per character; persist audio and
    stable speaker IDs in the new job directory. Save approved takes for reuse.
    Preserve the actual recorded speed. Reuse local Whisper alignment patterns
@@ -108,5 +157,5 @@ croissant transfers. Locations and outfits should be separate replaceable art.
    `assets/french-conversation/`. Expand to two/three characters, different outfits
    and locations, and longer stories after this process is proven.
 
-No Gemini calls, voice generation, renderer deployment or workflow activation are
-needed for the still milestone. Social publishing is outside scope.
+No Gemini calls, voice generation, renderer deployment or workflow activation
+have been performed for these asset proofs. Social publishing is outside scope.

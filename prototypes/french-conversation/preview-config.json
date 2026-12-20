@@ -1,7 +1,7 @@
 {
   "project": "french-conversation",
   "milestone": "still-preview",
-  "review_status": "awaiting-user-review",
+  "review_status": "approved-layout",
   "scenario": "bakery",
   "canvas": {"width": 1080, "height": 1920, "fps": 30},
   "prototype_target_seconds": 30,

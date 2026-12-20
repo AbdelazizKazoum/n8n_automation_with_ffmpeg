@@ -34,20 +34,46 @@
 
 ## Current state and next work
 
-Separate French conversation shorts: the first bakery still review is under
-`assets/french-conversation/previews/bakery-20261220-a/`; the revised design is in
-`bakery-20261220-b/` with a 1080 × 1920 still and self-contained `review.html`.
-A shared code-rendered cream panel fills the bottom 40%, with large French,
-smaller English, measured bilingual chunk grouping and gold word highlighting
-that preserves text positions. Offline browser checks pass all eight turns,
-12 caption groups and 53 highlight positions, plus a 390px mobile review;
-highlight timing is illustrative until real audio alignment exists. Its own configuration,
-eight-turn beginner script, layered-art requirements and implementation plan are
-in `prototypes/french-conversation/`. Visual approval is pending. No voices,
-animation, new workflow or service have been built; no Gemini calls or production
-changes were made. After visual review, prepare clean cutout layers and prove
-approximately 30 seconds of actual-audio mouth cues, timing and phone-readable
-captions before adding `FrenchConversationShorts1`.
+Separate French conversation shorts: captions and connected construction are
+accepted. After rejecting the v3 clothes/arms, the user clarified that characters
+must be made in HTML/CSS like the podcast prototype. The latest explicit choice
+is the actual Emma/Lucas cast. Current `html-cast/` reads their original portraits
+as inline SVG and redraws the torso, outfits and full arms around shared joints.
+Continuous tapered sleeves replace the separate rounded arm segments; cuffs and
+hands move together. The waist-up figures have clear space between them. The CSS room
+and approved caption layout share the y=1140 boundary. The self-contained review,
+three stills and silent motion proof are under
+`assets/french-conversation/previews/html-css-cast-20261220-c/`. The rig omits
+legs and keeps garment hems beneath the subtitle panel; previous Inès/Adam proofs
+remain in `-a`/`-b`. Browser checks pass 27 outfit/scene combinations, 144 poses,
+nine caption groups, sleeve coverage from shoulder through wrist, wrist attachment,
+portrait bounds, upper-body cropping, mouth ownership and mobile layout. The
+sampled silhouettes maintain at least 147px separation. Original podcast source
+hashes are verified. Prior
+PNG artwork and other proofs are retained as references. No new
+image generation, Gemini calls or production changes were made in this revision.
+The user accepted this cast, spacing and rebuilt arms. New `desk-cast/` reuses
+the rig with Emma behind a neutral service desk and Lucas on the visitor side.
+Only the background changes between neutral, reception, police and shop contexts;
+clothes, foreground and motion remain identical. Review and transparent artwork
+are under `assets/french-conversation/previews/desk-cast-20261220-b/`, including
+standalone HTML, an alpha PNG, an eight-second alpha WebM and a 24-second MP4.
+Browser checks cover 48 motion cases, counter occlusion, background-independent
+foreground pixels, actual PNG alpha, captions and mobile controls. The shared
+controller preserves an exact pixel match with the accepted standing scene.
+Both video exports fully decode; VP9 transparency is verified from decoded alpha,
+including empty background pixels and opaque character/desk pixels.
+The user then requested a smaller, two-sided text area. `dialogue-panel.js/css`
+now show both messages simultaneously, with left/right names or roles, 44px French,
+28px English and word emphasis on the speaking side. Automatic setting labels
+(Police/Lucas) and custom labels (Boulanger/Emma) share the same layout. Matched
+chunks paginate within measured box/reading bounds. Browser checks cover both
+messages and label handoffs; artwork matches the accepted foreground at four
+times. A longer exchange paginates into three pages with exact French/English
+preservation; manual names persist across background changes. The single-caption
+`-a` preview is preserved.
+Actual audio-aligned lips, a render service and `FrenchConversationShorts1`
+remain pending; desk artwork review comes before recording.
 
 The modern visuals and approved natural host motion are integrated into the editor;
 natural mode is the podcast default and classic mode remains available. Verification

@@ -1,0 +1,31 @@
+{
+  "scenes": {
+    "neutral": {
+      "title": "À votre service",
+      "outfits": ["teacher", "casual"],
+      "turns": [0, 1],
+      "labels": ["EMMA", "LUCAS"]
+    }
+  },
+  "dialogue": {
+    "level": "A1",
+    "turns": [
+      {
+        "id": 1,
+        "speaker": "customer",
+        "fr": "Bonjour ! Comment puis-je vous aider ?",
+        "en": "Hello! How can I help you?",
+        "fr_chunks": ["Bonjour !", "Comment puis-je vous aider ?"],
+        "en_chunks": ["Hello!", "How can I help you?"]
+      },
+      {
+        "id": 2,
+        "speaker": "baker",
+        "fr": "Bonjour. J’ai une question, s’il vous plaît.",
+        "en": "Hello. I have a question, please.",
+        "fr_chunks": ["Bonjour.", "J’ai une question,", "s’il vous plaît."],
+        "en_chunks": ["Hello.", "I have a question,", "please."]
+      }
+    ]
+  }
+}

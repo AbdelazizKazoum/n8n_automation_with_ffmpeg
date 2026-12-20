@@ -1,0 +1,36 @@
+/* Canonical upper-body rig. Continuous vector sleeves share the torso palette. */
+.css-character{position:absolute;width:340px;height:650px;transform-origin:0 0;--cloth:#288989;--cloth-dark:#195356;--cloth-light:#63aaa9;--cloth-mid:#288989}
+.css-character *{box-sizing:border-box}
+.orientation,.puppet{position:absolute;inset:0;transform-origin:170px 400px}
+.css-character[data-mirrored="true"] .orientation{transform:scaleX(-1)}
+.puppet{filter:drop-shadow(0 4px 3px #352b2410)}
+.neck{position:absolute;left:135px;top:201px;width:71px;height:91px;background:linear-gradient(108deg,var(--skin-shadow),var(--skin-mid) 52%,var(--skin-light));clip-path:path('M8 0H65L63 47Q65 66 71 77Q33 104 0 77Q13 57 8 0Z');z-index:5}
+.neck:after{content:"";position:absolute;left:8px;top:0;width:60px;height:46px;background:linear-gradient(155deg,#77432a45,transparent 85%);border-radius:0 0 40% 40%}
+.head{position:absolute;left:23px;top:0;width:282px;height:348px;transform-origin:146.4px 225px;z-index:12}
+.head-art{position:absolute;left:0;top:0;width:470px;height:579px;transform:scale(.6);transform-origin:0 0}
+.portrait-svg,.eyes-svg{position:absolute;inset:0;width:470px;height:579px;overflow:visible}
+.eyes-svg{z-index:1}.mouth-svg{position:absolute;left:237px;top:307px;width:110px;height:66px;overflow:visible;z-index:2}
+.torso{position:absolute;inset:0;width:340px;height:650px;z-index:6}.body-svg{width:340px;height:650px;overflow:visible}
+.casual-details,.teacher-details,.police-details{display:none}
+[data-outfit="casual"] .casual-details,[data-outfit="teacher"] .teacher-details,[data-outfit="police"] .police-details{display:inline}
+.garment-fold{fill:none;stroke:var(--cloth-dark);stroke-width:2.5;stroke-linecap:round;opacity:.35}
+.complete-arm{position:absolute;inset:0;width:340px;height:650px;overflow:visible;stroke-linecap:round;stroke-linejoin:round}
+.arm-back.far{z-index:2}.arm-back.near{z-index:3}.arm-front{z-index:8}
+.arm-back.near .wrist-assembly{visibility:hidden}
+.elbow-fold{fill:none;stroke:var(--cloth-dark);stroke-width:1.7;opacity:.28}
+.hand-lines{fill:none;stroke:var(--skin-shadow);stroke-width:3;stroke-linecap:round}
+.explain-hand{display:none}[data-gesture="explain"] .explain-hand{display:inline}[data-gesture="explain"] .rest-hand{display:none}
+.sleeve-cuff{fill:var(--cloth-dark)}.cuff-stitch{fill:none;stroke:var(--cloth-light);stroke-width:1;opacity:.55}
+.cuff-buttons{fill:#ecd099;display:none}[data-outfit="teacher"] .cuff-buttons{display:inline}[data-outfit="police"] .cuff-buttons{display:inline;fill:#dce0d6}[data-outfit="police"] .cuff-buttons circle:not(:first-child){display:none}
+/* Editable HTML/CSS sets keep scenery separate from the cast. */
+#css-stage{position:absolute;inset:0;width:1080px;height:1140px;overflow:hidden;background:linear-gradient(#f3e1c4,#e7cba8)}
+.css-room{position:absolute;inset:0;overflow:hidden}.css-room:after{content:"";position:absolute;left:0;right:0;top:934px;height:206px;background:#d3b28e;border-top:10px solid #b38c69}
+.room-window{position:absolute;left:820px;top:124px;width:225px;height:720px;border:14px solid #d3b48b;border-radius:110px 110px 0 0;background:linear-gradient(#94c7cd,#e9e5be);box-shadow:inset 0 0 0 8px #f8efd9}
+.room-window:before{content:"";position:absolute;left:93px;top:0;width:10px;height:100%;background:#f8efd9}.room-window:after{content:"";position:absolute;left:0;right:0;top:246px;height:9px;background:#f8efd9;box-shadow:0 220px #f8efd9}
+.room-board{position:absolute;left:72px;top:288px;width:836px;height:407px;border:15px solid #b78658;border-radius:12px;background:linear-gradient(120deg,#345f59,#284e49);box-shadow:inset 0 0 0 2px #e2c39a}
+.room-board svg{position:absolute;left:290px;top:90px;width:220px;height:200px;opacity:.72}
+.room-door{display:none;position:absolute;left:440px;top:302px;width:247px;height:633px;background:#75919d;border:16px solid #9ab0b8;border-radius:12px}.room-door:before{content:"";position:absolute;left:15px;right:15px;top:20px;height:265px;background:#bfd7da;border-radius:8px}.room-door:after{content:"";position:absolute;right:22px;top:365px;width:10px;height:55px;border-radius:5px;background:#ecdbb6}
+.room-picture{display:none;position:absolute;left:390px;top:330px;width:230px;height:230px;border:12px solid #b2875e;background:#f8e6bc;border-radius:10px}.room-picture:after{content:"";position:absolute;left:16px;right:16px;bottom:20px;height:130px;background:#7c9c82;clip-path:polygon(0 100%,28% 35%,53% 63%,76% 0,100% 100%)}
+.css-room[data-place="police"]{background:linear-gradient(#f1e3cd 0 282px,#dce6e6 282px 470px,#628795 470px 488px,#dce6e6 488px 930px,transparent 930px)}
+.css-room[data-place="police"] .room-board,.css-room[data-place="casual"] .room-board{display:none}.css-room[data-place="police"] .room-door{display:block}.css-room[data-place="casual"] .room-picture{display:block}
+.css-room[data-place="casual"] .room-picture:before{content:"";position:absolute;left:22px;top:22px;width:34px;height:34px;border-radius:50%;background:#efc76d}

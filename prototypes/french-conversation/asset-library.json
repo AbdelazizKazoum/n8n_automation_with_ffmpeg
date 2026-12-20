@@ -1,0 +1,397 @@
+{
+  "schema_version": 1,
+  "library_root": "assets/french-conversation/library/v1",
+  "review_directory": "assets/french-conversation/previews/reusable-cast-20261220-a",
+  "stage": {
+    "width": 1080,
+    "height": 1140
+  },
+  "atlases": {
+    "alex-parts": {
+      "file": "characters/alex/bakery-parts.png",
+      "columns": 3,
+      "rows": 3
+    },
+    "lea-parts": {
+      "file": "characters/lea/casual-parts.png",
+      "columns": 3,
+      "rows": 3
+    },
+    "alex-face": {
+      "file": "characters/alex/face.png",
+      "columns": 4,
+      "rows": 3
+    },
+    "lea-face": {
+      "file": "characters/lea/face.png",
+      "columns": 4,
+      "rows": 3
+    },
+    "foregrounds": {
+      "file": "environments/foregrounds-cutout.png",
+      "columns": 1,
+      "rows": 2
+    },
+    "wardrobe": {
+      "file": "wardrobe/restaurant.png",
+      "columns": 4,
+      "rows": 3,
+      "regions": [
+        [
+          58,
+          29,
+          319,
+          392
+        ],
+        [
+          433,
+          29,
+          174,
+          392
+        ],
+        [
+          728,
+          29,
+          143,
+          393
+        ],
+        [
+          997,
+          29,
+          190,
+          393
+        ],
+        [
+          71,
+          443,
+          304,
+          386
+        ],
+        [
+          434,
+          443,
+          175,
+          384
+        ],
+        [
+          723,
+          446,
+          148,
+          380
+        ],
+        [
+          985,
+          445,
+          168,
+          385
+        ],
+        [
+          96,
+          852,
+          186,
+          388
+        ],
+        [
+          413,
+          849,
+          135,
+          393
+        ],
+        [
+          696,
+          852,
+          160,
+          387
+        ],
+        [
+          1006,
+          849,
+          131,
+          393
+        ]
+      ]
+    }
+  },
+  "environments": {
+    "bakery": {
+      "label": "À la boulangerie",
+      "background": "environments/bakery/background.png",
+      "foreground": [
+        "foregrounds",
+        0
+      ],
+      "foreground_y": 985,
+      "outfits": {
+        "alex": "baker",
+        "lea": "casual"
+      },
+      "role_labels": {
+        "baker": "BOULANGER",
+        "customer": "CLIENTE"
+      }
+    },
+    "restaurant": {
+      "label": "Au restaurant",
+      "background": "environments/restaurant/background.png",
+      "foreground": [
+        "foregrounds",
+        1
+      ],
+      "foreground_y": 950,
+      "outfits": {
+        "alex": "waiter",
+        "lea": "cardigan"
+      },
+      "role_labels": {
+        "baker": "SERVEUR",
+        "customer": "CLIENTE"
+      }
+    }
+  },
+  "characters": {
+    "alex": {
+      "label": "Alex",
+      "facing": "right",
+      "position": [
+        270,
+        280
+      ],
+      "seed": 0.3,
+      "head": [
+        "alex-parts",
+        0
+      ],
+      "face_atlas": "alex-face",
+      "head_box": [
+        -150,
+        0,
+        300,
+        360
+      ],
+      "head_pivot": [
+        0,
+        324
+      ],
+      "face": {
+        "eyes": [
+          [
+            153,
+            154,
+            58,
+            37
+          ],
+          [
+            243,
+            143,
+            34,
+            34
+          ]
+        ],
+        "mouth": [
+          202,
+          249,
+          64,
+          33
+        ]
+      },
+      "outfits": {
+        "baker": {
+          "label": "Baker · cream shirt / sage apron",
+          "torso": [
+            "alex-parts",
+            1
+          ],
+          "near_upper": [
+            "alex-parts",
+            2
+          ],
+          "near_rest": [
+            "alex-parts",
+            3
+          ],
+          "near_open": [
+            "alex-parts",
+            4
+          ],
+          "far_upper": [
+            "alex-parts",
+            5
+          ],
+          "far_rest": [
+            "alex-parts",
+            6
+          ],
+          "far_open": [
+            "alex-parts",
+            7
+          ]
+        },
+        "waiter": {
+          "label": "Waiter · white shirt / burgundy apron",
+          "torso": [
+            "wardrobe",
+            0
+          ],
+          "near_upper": [
+            "wardrobe",
+            1
+          ],
+          "near_rest": [
+            "wardrobe",
+            2
+          ],
+          "near_open": [
+            "wardrobe",
+            3
+          ],
+          "far_upper": [
+            "wardrobe",
+            8
+          ],
+          "far_rest": [
+            "wardrobe",
+            9
+          ],
+          "far_open": [
+            "wardrobe",
+            9
+          ]
+        }
+      },
+      "voice_id": null
+    },
+    "lea": {
+      "label": "Léa",
+      "facing": "left",
+      "position": [
+        770,
+        345
+      ],
+      "seed": 2.7,
+      "head": [
+        "lea-parts",
+        0
+      ],
+      "face_atlas": "lea-face",
+      "head_box": [
+        -160,
+        0,
+        320,
+        330
+      ],
+      "head_pivot": [
+        0,
+        300
+      ],
+      "face": {
+        "eyes": [
+          [
+            67,
+            96,
+            29,
+            34
+          ],
+          [
+            119,
+            108,
+            60,
+            38
+          ]
+        ],
+        "mouth": [
+          61,
+          197,
+          58,
+          35
+        ]
+      },
+      "outfits": {
+        "casual": {
+          "label": "Customer · navy sweater",
+          "torso": [
+            "lea-parts",
+            1
+          ],
+          "near_upper": [
+            "lea-parts",
+            2
+          ],
+          "near_rest": [
+            "lea-parts",
+            3
+          ],
+          "near_open": [
+            "lea-parts",
+            4
+          ],
+          "far_upper": [
+            "lea-parts",
+            5
+          ],
+          "far_rest": [
+            "lea-parts",
+            6
+          ],
+          "far_open": [
+            "lea-parts",
+            7
+          ]
+        },
+        "cardigan": {
+          "label": "Customer · terracotta cardigan",
+          "torso": [
+            "wardrobe",
+            4
+          ],
+          "near_upper": [
+            "wardrobe",
+            5
+          ],
+          "near_rest": [
+            "wardrobe",
+            6
+          ],
+          "near_open": [
+            "wardrobe",
+            7
+          ],
+          "far_upper": [
+            "wardrobe",
+            10
+          ],
+          "far_rest": [
+            "wardrobe",
+            11
+          ],
+          "far_open": [
+            "wardrobe",
+            11
+          ]
+        }
+      },
+      "voice_id": null
+    }
+  },
+  "face_cells": {
+    "eyes_open": 0,
+    "eyes_closed": 1,
+    "eyes_smile": 2,
+    "eyes_surprise": 3,
+    "rest": 4,
+    "MBP": 5,
+    "E": 6,
+    "A": 7,
+    "AA": 8,
+    "O": 9,
+    "U": 10,
+    "FV": 11
+  },
+  "scope": "Single three-quarter view per character; prepared wardrobe and hand poses. Review mouth cues are illustrative, not audio aligned.",
+  "preview_cast": {
+    "baker": "alex",
+    "customer": "lea"
+  },
+  "prompt_sources": [
+    "environments/foregrounds.png"
+  ]
+}

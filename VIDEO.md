@@ -1,13 +1,35 @@
 # Automatic YouTube video creation
 
-For the separate French conversation shorts still review, open
-`assets/french-conversation/previews/bakery-20261220-b/review.html` in a browser
-or view `bakery-preview.png` beside it. This revision uses a full-width lower
-dialogue panel and illustrative French word highlighting. Rebuild the offline
-HTML with `node prototypes/french-conversation/build-preview.mjs`.
-The [prototype plan](prototypes/french-conversation/README.md) documents its own
-configuration, beginner bakery dialogue and artwork requirements. Visual review
-comes before animation; its proposed n8n workflow is not yet implemented.
+For the reusable service-counter artwork, open
+`assets/french-conversation/previews/desk-cast-20261220-b/artwork.html`.
+Emma is behind the neutral desk and Lucas on the visitor side. The standalone
+artwork has a transparent background; `desk-cast-transparent.png` and
+`desk-cast-transparent.webm` beside it provide reusable still/motion assets.
+Open `review.html` to try reception, police and shop backgrounds with a two-sided
+dialogue panel. Both named messages remain visible, using smaller French/English
+text and a current-word highlight on the speaking side. Labels can follow the
+setting (Police/Lucas) or be edited (Boulanger/Emma). The cast, clothes, desk and
+animation stay the same. `desk-contexts-silent.mp4` demonstrates all three contexts. Build
+with `node prototypes/french-conversation/desk-cast/build.mjs`; see
+[reuse and export instructions](prototypes/french-conversation/desk-cast/README.md).
+Mouth and caption timing are illustrative until recorded dialogue is connected.
+
+For the separate French TikTok/Instagram conversation animation test, open
+`assets/french-conversation/previews/html-css-cast-20261220-c/review.html`.
+Emma and Lucas use their original podcast portraits in an HTML/CSS rig, with
+redrawn bodies, continuous sleeves and attached cuffs/hands. The figures have
+clear space between them. They use
+waist-up framing, with no legs visible and the lower body covered by captions.
+Choose casual, classroom or police settings, change either outfit, play animation or scrub
+time. `html-css-cast-silent.mp4` beside it shows all three settings; scene stills
+are also saved there. Rebuild with Python 3 and Node, without installing packages:
+`node prototypes/french-conversation/html-cast/build.mjs`; see the
+[animation test instructions](prototypes/french-conversation/html-cast/README.md).
+The approved full-width bilingual caption panel and French word highlighting are
+preserved. Mouth/word timing is illustrative; real voices and audio-aligned lips
+remain pending. Earlier PNG artwork and rejected rig experiments are preserved
+as references. The [separate project plan](prototypes/french-conversation/README.md)
+describes the remaining work; the proposed n8n workflow is not yet implemented.
 
 Keep Docker Compose running. The published n8n workflow [Auto video from folder](http://localhost:5678/workflow/FolderVideoAuto1) checks every 30 seconds.
 

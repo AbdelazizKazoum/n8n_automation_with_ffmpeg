@@ -1,0 +1,16 @@
+/* Desk and cast are a reusable transparent foreground, independent of the room. */
+.css-room:after{display:none}
+.desk-background{position:absolute;inset:0;width:1080px;height:1140px}
+.background-neutral,.background-reception,.background-police,.background-shop{display:none}
+[data-background="neutral"] .background-neutral,[data-background="reception"] .background-reception,[data-background="police"] .background-police,[data-background="shop"] .background-shop{display:inline}
+#desk-foreground{position:absolute;inset:0;width:1080px;height:1140px;isolation:isolate;overflow:hidden}
+#service-desk{position:absolute;inset:0;width:1080px;height:1140px;z-index:20;pointer-events:none}
+/* The employee is behind the counter; the visitor stands on its near side. */
+#desk-foreground .css-character[data-character="lucas"]{z-index:30}
+body.artwork #frame{height:1140px;background:transparent}
+body.artwork #css-stage{background:transparent}
+body.artwork .css-room,body.artwork .topic,body.artwork #panel{display:none}
+body.artwork,body.artwork.export{background:transparent}
+body.artwork #viewport{box-shadow:none;background:transparent}
+body.artwork #desk-background,body.artwork [for="desk-background"],body.artwork #desk-background-status,body.artwork #turn,body.artwork [for="turn"],body.artwork #chunk,body.artwork [for="chunk"],body.artwork #play,body.artwork #status{display:none}
+.asset-link{display:block;margin-top:14px;color:#176655;font-weight:700}

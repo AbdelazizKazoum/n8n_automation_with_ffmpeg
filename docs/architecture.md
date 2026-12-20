@@ -43,8 +43,30 @@ not wired into the producer or production renderer.
 ## Persistent paths
 
 `prototypes/french-conversation/` starts a separate vertical everyday-conversation
-project with its own still-preview configuration and bakery script. Ignored art
-is under `assets/french-conversation/previews/`. It currently has no service or
+project with its own approved caption layout and connected body construction.
+The user explicitly selected HTML/CSS character construction. Current `html-cast/`
+uses Emma/Lucas at the user's explicit request, with original podcast portraits
+read as inline SVG by an offline exporter. HTML/CSS layers animate newly drawn
+torso/garments and continuous vector sleeves, cuffs and hands, without raster
+assets. It reuses the isolated podcast prototype's deterministic motion functions,
+with shared shoulder/elbow/wrist geometry, three interchangeable outfits and
+clear space between the waist-up figures. The CSS room meets the panel at y=1140 and keeps
+text guides. The accepted standing composition is preserved. `desk-cast/` reuses
+that rig for a service counter, with Emma behind the desk and Lucas on the visitor
+side. Its transparent cast/desk foreground is independent of background selection;
+neutral, reception, police and shop settings retain the same clothes and motion.
+It provides standalone artwork and a separate Reels review. Its dialogue renderer
+shows two named message boxes with smaller bilingual text and highlights the
+active speaker's words. Labels can follow the setting or be configured separately;
+matched chunk pagination keeps both messages inside the existing reading guides.
+The v3 SVG
+clothing was rejected; the later complete PNG experiment
+is retained as an earlier artwork reference. The v2 podcast-character proof
+remains a construction reference; production sources remain read-only.
+The older generated-atlas library is retained in `asset-library.json` and
+`assets/french-conversation/library/v1/`; its body fit was rejected. Offline proofs
+are under `assets/french-conversation/previews/`. Mouth cues are illustrative
+until actual recording/alignment. It has no service or
 n8n workflow; the planned `FrenchConversationShorts1` will call a separate
 rendering service after artwork, audio and animation review. See its
 [design and implementation plan](../prototypes/french-conversation/README.md).
