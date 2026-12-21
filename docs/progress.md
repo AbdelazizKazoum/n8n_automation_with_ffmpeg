@@ -17,6 +17,10 @@ Last consolidated: 2026-12-21.
 - Reels title and dialogue overlays now echo the logo's navy, sky blue, coral
   accents and rounded speech bubbles. The bilingual card layout and handoffs
   use the same dimensions and timing in both formats.
+- The Reels caption area uses a light blue backdrop, aligned cards and a clearer
+  difference between the current and upcoming replies. New trilingual cards
+  use larger French text, aligned speaker labels and a tinted inset for English
+  and Arabic at equal size.
 - Daily conversations offer Emma, Lucas, Sophie, Thomas, Léa and Hugo on either
   side, including same-gender and repeated pairings. Identity determines artwork,
   voice and age-aware writing; persisted speaker slots remain compatible.
@@ -69,6 +73,8 @@ Last consolidated: 2026-12-21.
 
 ## Session verification and limits
 
+- The redesigned text area passed long-caption preflight, desktop and mobile
+  handoff checks, a full offline export and live preview checks in both formats.
 - Stacked translations passed desktop/mobile layout checks and an offline
   video export. Arabic appears below English at the same font size in adult,
   child and mini podcast previews.

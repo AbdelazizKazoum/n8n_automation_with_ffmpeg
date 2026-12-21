@@ -36,7 +36,8 @@
   const number=(style,property)=>parseFloat(style.getPropertyValue(property));
   const width=design.text_bounds_xyxy[2]-design.text_bounds_xyxy[0]-number(rowStyle,'--dialogue-indent')-number(rowStyle,'padding-left')-number(rowStyle,'padding-right')-number(rowStyle,'border-left-width')-number(rowStyle,'border-right-width');
   const translationGap=arabic?number(translationStyle,'row-gap'):0;
-  const textHeight=number(rowStyle,'height')-number(rowStyle,'padding-top')-number(rowStyle,'padding-bottom')-number(rowStyle,'border-top-width')-number(rowStyle,'border-bottom-width')-number(nameStyle,'height')-number(frStyle,'margin-top')-number(translationStyle,'margin-top');
+  const translationInset=arabic?number(translationStyle,'padding-top')+number(translationStyle,'padding-bottom'):0;
+  const textHeight=number(rowStyle,'height')-number(rowStyle,'padding-top')-number(rowStyle,'padding-bottom')-number(rowStyle,'border-top-width')-number(rowStyle,'border-bottom-width')-number(nameStyle,'height')-number(frStyle,'margin-top')-number(translationStyle,'margin-top')-translationInset;
   function lines(text,element){
     const style=getComputedStyle(element);measure.font=`${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     measure.direction=style.direction;

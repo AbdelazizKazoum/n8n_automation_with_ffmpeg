@@ -24,7 +24,7 @@
 /* Card geometry is used by the caption measurement and timed handoff. */
 #panel{
   background:linear-gradient(180deg,#dfedf6,#f4f9fc 75%);
-  border-top:2px solid var(--brand-navy);
+  border-top:2px solid #bad5e6;
 }
 #content{left:72px;top:46px;width:836px}
 #dialogue-list{
@@ -32,44 +32,50 @@
   position:relative;height:calc(2 * var(--card-height) + var(--card-gap));overflow:hidden;
 }
 .dialogue-row{
-  --dialogue-indent:48px;--speaker-color:#234f76;--speaker-bg:#e4f3fa;
+  --dialogue-indent:0px;--speaker-color:#234f76;--speaker-bg:#e4f3fa;
   --speaker-dot:#337aa6;--position:0;--focus:0;
   position:absolute;top:0;left:0;width:calc(100% - var(--dialogue-indent));
-  height:var(--card-height);padding:16px 22px;
-  border:1px solid color-mix(in srgb,#b6cfdf,#6098bb calc(var(--focus) * 100%));
-  border-radius:32px 32px 32px 10px;
-  background:color-mix(in srgb,#edf6fb,var(--brand-paper) calc(var(--focus) * 100%));
+  height:var(--card-height);padding:16px 26px;
+  border:1px solid color-mix(in srgb,#c6dbea,#8db6cf calc(var(--focus) * 100%));
+  border-radius:22px;
+  background:color-mix(in srgb,#eaf3f9,var(--brand-paper) calc(var(--focus) * 100%));
+  box-shadow:inset 0 2px color-mix(in srgb,transparent,var(--brand-sky) calc(var(--focus) * 65%));
   transform:translateY(calc(var(--position) * (var(--card-height) + var(--card-gap))));
 }
 .dialogue-row[data-side="right"]{
-  left:auto;right:0;border-radius:32px 32px 10px 32px;
+  left:auto;right:0;
   --speaker-color:#7a3545;--speaker-bg:#f9e9ec;--speaker-dot:var(--brand-coral);
 }
 #panel .dialogue-name{
-  display:flex;align-items:center;gap:8px;width:fit-content;height:24px;padding:0 10px;
-  border-radius:999px;background:var(--speaker-bg);color:var(--speaker-color);
-  font-size:22px;line-height:24px;font-weight:700;letter-spacing:.1px;white-space:nowrap;
+  display:flex;align-items:center;gap:10px;width:fit-content;height:24px;
+  color:var(--speaker-color);font-size:23px;line-height:24px;font-weight:700;
+  letter-spacing:.1px;white-space:nowrap;
 }
 #panel .dialogue-name:before{
-  content:"";flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:var(--speaker-dot);
+  content:"";flex:0 0 24px;height:24px;border-radius:8px;
+  background:
+    linear-gradient(var(--speaker-dot),var(--speaker-dot)) 7px 8px/10px 2px no-repeat,
+    linear-gradient(var(--speaker-dot),var(--speaker-dot)) 7px 13px/7px 2px no-repeat,
+    var(--speaker-bg);
 }
-.dialogue-row[data-side="right"] .dialogue-name{margin-left:auto}
 #panel .dialogue-fr{position:static;top:auto;width:auto;margin:10px 0 0;font-size:44px;line-height:1.25;font-weight:700;color:var(--brand-ink);letter-spacing:0}
 #panel .dialogue-en{position:static;top:auto;width:auto;margin:8px 0 0;font-size:28px;line-height:1.3;font-weight:400;color:#415a70}
 #panel.has-arabic #content{top:10px}
 .has-arabic #dialogue-list{--card-height:272px;--card-gap:20px}
-.has-arabic .dialogue-row{padding-top:12px;padding-bottom:12px}
+.has-arabic .dialogue-row{padding-top:10px;padding-bottom:12px}
 .has-arabic .dialogue-translations{
-  display:grid;grid-template-columns:minmax(0,1fr);row-gap:4px;margin-top:6px;
+  display:grid;grid-template-columns:minmax(0,1fr);row-gap:4px;
+  margin:4px -10px 0;padding:4px 10px;border-radius:12px;
+  background:color-mix(in srgb,#e1edf6,#f0f6fb calc(var(--focus) * 100%));
 }
-#panel.has-arabic .dialogue-fr{margin-top:6px}
+#panel.has-arabic .dialogue-fr{margin-top:4px;font-size:46px;line-height:54px}
 #panel.has-arabic .dialogue-en,#panel.has-arabic .dialogue-ar{
-  margin:0;font-size:28px;line-height:32px;font-weight:400;color:#415a70;
+  margin:0;font-size:30px;line-height:32px;font-weight:400;color:#354f66;
 }
 .dialogue-ar{text-align:right;font-family:"DejaVu Sans",sans-serif}
-#panel .dialogue-fr .word{border-radius:8px}
+#panel .dialogue-fr .word{border-radius:7px}
 #panel .dialogue-phrase{display:block}
-#panel .dialogue-fr .word.active{box-shadow:0 0 0 3px var(--highlight-bg)}
+#panel .dialogue-fr .word.active{box-shadow:0 0 0 3px var(--highlight-bg),inset 0 -3px #377ba2}
 #panel .dialogue-name#speaker{position:static;top:auto}
 .speaker-name-input{width:100%;padding:10px 12px;border:1px solid #b8c6bf;border-radius:9px;background:#fff;color:#173f3b;font:inherit}
 body.artwork .speaker-label-controls{display:none}

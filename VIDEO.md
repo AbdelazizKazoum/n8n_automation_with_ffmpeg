@@ -112,10 +112,10 @@ Reels keep their saved appearance.
 Select **Police uniform** for Emma or Lucas to see their fitted cap in the scene
 preview and new renders. Each cap follows the wearer's head movement.
 
-Choose **Play preview** to watch a sample caption handoff. The current line is
-on top, with the upcoming reply beneath it. At each handoff, the reply slides
-up and the next one enters below. New videos sync the slide and French word
-highlighting to the recording.
+Choose **Play preview** to watch a sample caption handoff. The current line
+appears on the white card and the upcoming reply sits below on a pale blue card.
+At each handoff, the reply slides up and the next one enters below. New videos
+sync the slide and French word highlighting to the recording.
 
 New Reels use the logo’s navy, sky blue and coral palette for the title and
 dialogue overlays. The French line sits above English, with right-to-left Arabic
