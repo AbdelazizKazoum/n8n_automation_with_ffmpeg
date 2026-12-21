@@ -20,46 +20,34 @@
   Keep speaker/delivery metadata separate from spoken French and preserve native
   WAV output. Saved model choices and legacy raw PCM remain supported. The long
   podcast pipeline retains its own configuration.
-- **Paired captions; simple provider schema.** Request `chunks[{fr,en}]`, normalize
-  to persisted French/English arrays and validate locally before recording.
-  Avoid nested provider-side array cardinality bounds after the HTTP 400 incident;
-  the original provider reason was unavailable, so complexity is a suspected
-  cause. Repair legacy arrays only at matching sentence boundaries with every
-  word retained. Forward allowlisted error kinds/hints through n8n, never raw
-  provider errors or credentials. Request errors, quota and access stay distinct.
+- **Matched captions and a simple provider schema.** Each new phrase pairs
+  French with English and Modern Standard Arabic in the same writing request.
+  Keep translations out of the French voice request and share subtitle cue
+  times across languages. Validate array lengths and caption fit locally before
+  recording. Nested provider array bounds were dropped after an HTTP 400 with
+  no confirmed cause. Repair legacy French/English arrays only at matching
+  sentence boundaries with all words retained.
 - **Verify saved speech before regeneration.** Share French number/homophone
   normalization between turn splitting and word checks. A user-listened,
   confirmed recognition error may use an exact per-word review bound to the
   WAV/script/transcript hashes; retain all other matching checks. Local retries
   reuse recordings. Paid failures require an explicit retry; timing differences
   alone do not request another call.
-- **Identity follows selection; slots remain stable.** Daily conversations offer
-  Emma, Lucas, Sophie, Thomas, Adrien, Maxime, Karim, Camille, Léa and Hugo on
-  either side, including repeated pairings. Artwork, age-aware writing and voice follow identity; mirroring and
-  the persisted emma/lucas timing slots follow position. Child delivery uses
-  established voices, not dedicated child models. Mini podcasts retain Emma/Lucas.
-- **Additional appearances are fixed presets.** Add distinct hair, beard and skin
-  combinations as new adult characters using the shared rig and existing voices.
-  Keep the original portraits and processing stages; each job freezes its chosen
-  identities. Hair/beard/skin customization controls are not introduced.
-- **Shared connected artwork and independent layers.** Use the accepted waist-up
-  HTML/CSS/SVG rig, original podcast portraits and deterministic motion. Keep
-  joints/hands shared across outfits and ages. Short sleeves need straight hems
-  and a complete foreground moving arm, with hidden rear copies to avoid torso
-  occlusion. Background, cast, desk/table, title, logo and captions remain separate.
-  Freeze uploaded images and appearance per job; hide cast/desk independently
-  while retaining branding, bilingual captions and voices. Old jobs keep saved
-  defaults. Flattened/generated-art experiments remain references.
-- **Mini podcasts share the Reels contract.** Fit warm/night/daylight podcast
-  artwork above the vertical captions, with optional headphones/microphones/table.
-  Adapt welcome/examples/recap writing to one-to-five-minute targets and the same
-  bilingual turn contract. Keep the long-podcast jobs and renderer separate.
+- **Fixed portraits on the shared rig.** Freeze the chosen identities per job.
+  Artwork, voice and age-aware writing follow character identity. Mirroring and
+  the persisted `emma` and `lucas` timing slots follow position. Emma and Lucas
+  use the original podcast portraits and remain the mini-podcast cast.
+- **Independent scene and text layers.** Keep uploaded backgrounds, cast,
+  desk/table, title, logo and captions separate. Caption changes preserve the
+  scene and rig. Both formats use the light blue caption backdrop and stack
+  equal-sized English and right-to-left Arabic beneath the French.
 - **Independent pipeline and actual recording clock.** Port 8093 and
   `FrenchConversationShorts1` retain separate jobs, leases and exports. Check
   measured caption fit before recording; use local Whisper timing for highlights,
   handoffs and approximate audio-driven mouth movement. Branding uses the
   versioned original channel PNG. Export verified H.264/AAC and supporting files
-  with hashes. Phoneme-accurate lips and social posting remain outside scope.
+  with hashes. Forward allowlisted provider error details through n8n to
+  distinguish invalid requests, quota and access failures.
 
 ## Other pipelines
 

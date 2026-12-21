@@ -51,13 +51,10 @@ for manual retry. The container includes Chromium, FFmpeg and the cast sources.
 See [service setup/recovery](../tools/shorts-service/README.md) and
 [studio controls](../VIDEO.md#instagram-and-tiktok-reels).
 
-`shorts_script.py` requests the whole dialogue with matched `chunks[{fr,en,ar}]`
-for new jobs and saves Arabic in `ar_chunks` and `ar` beside the existing arrays.
-Legacy French/English chunks may regroup only at
-matching sentence boundaries with all text preserved. Array sizes are directed
-in prompts and checked locally rather than encoded as nested provider schema
-bounds. Chromium caption preflight precedes recording. Total word budgets are
-advisory; local per-turn/caption format constraints remain.
+`shorts_main.py` saves `arabic_captions` for new jobs. `shorts_script.py`
+normalizes the writer's `chunks[{fr,en,ar}]` to per-language arrays and turn
+text. Older jobs can still load French/English scripts. Chromium preflight
+checks caption fit before recording.
 
 New jobs select `gemini-3.8-flash-tts` explicitly. Continuous mode sends the whole
 two-speaker conversation in one voice request, with speaker/style metadata separate
@@ -91,28 +88,20 @@ hashes and leave other matching checks active.
 | `remote-validation.json` | Allowlisted provider error kinds/hints; no raw provider error text. |
 
 `prototypes/french-conversation/html-cast/` provides the connected waist-up
-HTML/CSS/SVG rig; `desk-cast/` combines scene, foreground, branding and measured
-captions. New jobs stack French, English and right-to-left Arabic. The two
-translations use the same size. The separate Arabic SRT uses the same cue times.
-The current turn sits
-above the upcoming reply, which slides
-at recorded handoffs. French highlights follow word times; mouth movement uses
-volume/basic shape cues rather than phoneme alignment. The Node renderer captures
-deterministic browser frames directly into FFmpeg. Export checks cover full media
-decode, format/clocks, source audio hashes and decoded waveform correlation/lag.
+HTML/CSS/SVG rig. `desk-cast/` composes the scene, foreground, branding and
+caption overlays. `dialogue-panel.js` measures all available languages using
+the card metrics from `dialogue-panel.css`. Captions advance at recorded
+handoffs and French highlights follow individual words. Mouth movement uses
+volume and basic shape cues. The aligner writes the available SRTs on matching
+turn cue times. The Node renderer captures browser frames for FFmpeg, and
+export verifies media decode, clocks, source audio and decoded waveform.
 
-Daily conversation settings freeze either-side selections from Emma/Lucas/Sophie/
-Thomas/Adrien/Maxime/Karim/Camille/Léa/Hugo onto the stable emma/lucas speaker slots.
-Adult/child art modules supply portraits, palettes and proportions; wardrobe layers
-share joint transforms.
-Voice identity follows character: Zephyr for Emma/Léa, Puck for Lucas/Hugo, Kore
-for Sophie/Camille and Charon for Thomas/Karim; Adrien/Maxime reuse Puck.
-`html-cast/portrait-styles.mjs` defines the eight additional portraits.
-`portrait-art.mjs` supplies their shared shading and renders around the existing
-eye and mouth anchors. Emma and Lucas still use the original podcast portraits.
-Child delivery is prompt-directed.
-Short-sleeve arms use a complete foreground skin contour, hidden rear copies and straight
-cloth hems; shared hand/wrist geometry maintains the connection during gestures.
+The conversation cast maps ten identities onto the two stable speaker slots.
+`html-cast/portrait-styles.mjs` and `portrait-art.mjs` supply the eight additional
+portraits and their shading around shared eye and mouth anchors. Emma and Lucas
+use the original podcast portraits. Wardrobe layers share joint transforms.
+Short sleeves keep a connected foreground skin contour and hide the rear arm
+copy to avoid torso occlusion.
 
 `format=podcast` uses `desk-cast/podcast-art.mjs` for warm/night/daylight sets,
 optional original headphones and separate table/microphone layers. It retains

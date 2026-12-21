@@ -24,11 +24,11 @@ Outputs under `assets/french-conversation/previews/desk-cast-20261220-e/`:
   captions. Open locally and press **Play character animation**.
 - `desk-cast-transparent.png`: 1080 × 1140 foreground still with real alpha.
 - `desk-cast-transparent.webm`: eight-second silent VP9 animation with alpha.
-- `review.html`: 1080 × 1920 Reels layout with bilingual dialogue captions and
+- `review.html`: 1080 × 1920 Reels layout with sample French/English dialogue and
   neutral, company reception, police station and shop background choices.
   The channel logo stays in the top-right corner across all settings.
-  The lower panel shows two opposing message boxes simultaneously, with names
-  or roles, 44px French, 28px English and a highlight on the speaking side only.
+  The current card sits above the upcoming reply, with speaker names and a
+  French word highlight on the current card.
 - `desk-contexts-silent.mp4`: 24 seconds showing the same foreground animation
   over reception, police and shop backgrounds. Each context uses the same loop.
 - `neutral-preview.png`, `reception-preview.png`, `police-preview.png`,
@@ -54,17 +54,11 @@ Police/Lucas, Réceptionniste/Lucas, Commerçante/Lucas) or be edited in the rev
 Editing a name disables automatic role changes; the checkbox restores them.
 Names and roles support up to 32 characters per side. They do not change artwork.
 
-`dialogue-panel.js` implements the shared caption API for the desk variant.
-It measures matched French/English chunks against each message box, keeps both
-languages within two lines and enforces their combined height. Longer replies
-use matched caption pages; the neighbouring speaker's message remains visible.
-No text is automatically shrunk. `dialogue-panel.css` keeps both boxes above
-y=1672, within the original horizontal reading guides.
-The refined layout uses bold French typography, darker translations, natural-case names and quiet
-side markers. French lines prefer authored phrase boundaries and balance longer
-single phrases; English stays beneath them. The generic dialogue heading and
-heavy active-card outline were removed. Pagination reads actual CSS font, line
-height and padding metrics so spacing changes retain the same fit checks.
+`dialogue-panel.js` measures matched chunks for each available language using
+the font, line height and spacing in `dialogue-panel.css`. Longer replies split
+into matched pages within the card bounds. French lines prefer authored phrase
+breaks. Production scripts with Arabic show it right to left beneath English
+at the same size. The sample fixture uses its original French/English text.
 
 ## Reuse and layering
 

@@ -3,226 +3,70 @@
 ## Instagram and TikTok Reels
 
 Open the [Reels studio](http://localhost:8093). Enter a topic, choose A1/A2/B1,
-a 90/105/120-second target, background, speaker names/roles and each outfit.
-**Scene preview** loads automatically and follows changes to the background,
-outfits, speaker names and level, even before entering a topic. **Preview styling**
-refreshes or retries it. **Create Reel** queues the complete job. The browser can
-close while it runs.
+and pick a format, target duration and look. **Scene preview** updates while
+you change styling, even before entering a topic. **Preview styling** refreshes
+or retries it. **Create Reel** queues the job and you can close the browser.
 
-For **Everyday conversation**, both **Left character** and **Right character**
-offer **Emma**, **Lucas**, **Sophie**, **Thomas**, **Adrien**, **Maxime**, **Karim**,
-**Camille**, **Léa · Girl** and **Hugo · Boy**. Choose any character
-for either side; the selected artwork and voice assignment follow that choice.
-Adrien has short chestnut hair and a clean-shaven face; Maxime has dark hair and
-light stubble; Karim is bald with a full beard; Camille has an auburn bob. Each
-has a fixed skin palette shared by the face, neck, arms and hands. Their selector
-labels describe the appearance, and they use the existing animated rig.
-Choose any same-gender or adult/child pairing, or the same character on both sides.
-Sophie, Thomas, Adrien, Maxime, Karim, Camille, Léa and Hugo have refined
-portrait artwork with layered hair and facial shading. Léa and Hugo keep their
-smaller proportions. Refresh the studio to see the new portraits in Scene preview.
-Names remain editable. Character and background changes update the preview;
-the cast is frozen when you create a job. All ten characters can wear **T-shirt**,
-**Striped T-shirt**, **Polo shirt**, **Hoodie** or **Casual**. T-shirts and polos
-use short sleeves with visible arms. Adults also retain **Blazer** and **Police
-uniform**. Outfit choices are separate for each side and are remembered per
-character while editing the form.
+- **Everyday conversation** offers 90, 105 or 120 seconds. Choose Emma, Lucas,
+  Sophie, Thomas, Adrien, Maxime, Karim, Camille, Léa or Hugo on either side.
+  The same character can appear on both sides. Adrien is clean-shaven with
+  short hair, Maxime has light stubble, Karim is bald with a beard, and Camille
+  has an auburn bob. The character sets the voice and age of the role. Léa and
+  Hugo use the established voices with youthful delivery directions.
+- **Mini podcast** uses Emma and Lucas with targets from one to five minutes.
+  Pick a warm, night or daylight studio and toggle headphones or microphones.
+  **Show desk** controls the podcast table.
 
-Writing follows the selected ages and everyday situation. The existing
-Zephyr/Puck voices receive youthful delivery directions for child roles;
-they are not separate child voice models, and fresh recordings need listening
-review. Sophie uses Kore and Thomas uses Charon, giving the new adults separate
-voice selections from Emma and Lucas. Adrien and Maxime reuse Puck, Karim reuses
-Charon and Camille reuses Kore. Mini podcasts continue to use Emma and Lucas.
+Names and outfits are editable for each side. All characters support casual,
+T-shirt, striped T-shirt, polo and hoodie outfits. Adults also have blazer and
+police uniforms. Use **Upload your background image** for PNG, JPEG or WebP
+images up to 10 MB and 20 megapixels. The studio shows the centered crop.
+**Use setting background** removes the upload. **Show characters** and
+**Show desk** work independently, with the logo, captions and voices available
+in background-only scenes. A new job saves its cast, outfits, names and
+background settings.
 
-New Reels in both formats use **Gemini 3.8 Flash TTS**, with delivery instructions
-kept separate from the spoken French. Original audio and speaking speed are
-preserved. If this model is unavailable to the connected Gemini account,
-discovery stops with an access/billing message before recording. Previously
-saved jobs keep their selected model and recording. To apply updates on another
-machine, sync the source and use the setup commands below, including Whisper and
-the Reels worker. A fresh recording still needs listening review to judge delivery.
+### Captions and exports
 
-**Voice recording → Continuous two-speaker conversation** is the default. The
-entire dialogue is written in one request and both speakers record it together
-in one Gemini request. Caption fragments do not split the voice recording.
-New Reels generate matched French, English and Modern Standard Arabic captions
-in the same writing request. Compatible older French/English formatting
-errors can be regrouped at sentence boundaries without rewriting the dialogue.
+Use **Play preview** to see the current white card and the upcoming pale blue
+card on the light backdrop. French appears above a tinted inset with English
+and then right-to-left Arabic at the same size. The title wraps up to two lines
+beside the logo. In the finished video, local word timings drive French
+highlighting and the slide between replies.
 
-Choose **Custom slow voices (separate takes)** for custom French tutor voices based on the selected
-characters. First use shows **Left voice preview** and **Right voice preview**;
-listen, then choose **Use these voices and record dialogue**. Creation uses one
-Gemini call per new voice; dialogue uses one call per turn. Reviewed profiles
-and completed turns are reused. A failed request resumes missing turns; timing
-differences do not discard an otherwise valid recording.
-Back up `assets/french-conversation/voices/` with the jobs; stored custom voices
-belong to the Gemini project and have a provider retention limit. Pace remains
-approximate even with custom voices, so previews need listening review.
+Download the finished 1080 × 1920 video, dialogue, interactive review, and
+separate French, English and Arabic SRTs. New jobs use Modern Standard Arabic.
+Saved French/English jobs keep their existing captions and downloads.
+Jobs and organized exports live under `assets/french-conversation/`, along
+with uploaded images and approved custom voices. See the
+[service runbook](tools/shorts-service/README.md) for setup, backups and recovery.
 
-Writing prompts favor basic everyday French, simple grammar and short sentences
-at the selected level. Voice prompts request slow, clear speech (about 95–110
-spoken words per minute) and brief natural pauses generated by
-Gemini. The returned audio is preserved at its original speed.
+### Recording and pacing
 
-Requested duration, total word count and speaking rate are guidance only and do
-not block production or trigger automatic rewrites/rerecording. Continuous writing
-uses the following content estimates, calibrated from measured output rather than
-a guaranteed speaking speed:
+**Continuous two-speaker conversation** is the default. One request writes the
+whole dialogue with its translations and one records the French dialogue.
+New jobs use **Gemini 3.8 Flash TTS**. Existing jobs retain their selected model.
+If the model is unavailable, the job stops before recording.
 
-| Requested duration | French word target |
-| --- | --- |
-| 90 seconds | 195 |
-| 105 seconds | 228 |
-| 120 seconds | 260 |
+**Custom slow voices (separate takes)** offers voice previews for both speakers.
+Listen, then choose **Use these voices and record dialogue**. Recordings run per
+turn and reuse approved profiles and completed takes on retry.
 
-Custom slow voices use smaller budgets. Voice prompts prioritize relaxed, natural
-phrasing over a deadline. **Voice pace details** shows
-measurements without acceptance limits. Older timing-stopped Reels offer
-**Continue with saved audio**, reusing the existing recording. No editing slowdown
-or added silence is used. New word budgets apply to newly written dialogue;
-the latest budgets still need verification with a fresh recording. Total words
-are advisory; per-turn format, readable captions, transcript fidelity and media
-integrity still validate.
+Prompts ask for slow, clear, natural French. Continuous conversation writing
+targets about 195, 228 and 260 French words for 90, 105 and 120 seconds
+respectively. Custom voices use smaller budgets. The requested length and
+measured pace are advisory. **Voice pace details** reports the result, and the
+original audio speed is preserved.
 
-Choose **Format → Mini podcast** for a vertical Emma/Lucas podcast. Select
-**Warm recording studio**, **Night recording booth** or **Daylight podcast
-lounge**, with optional headphones and microphones. These artworks reuse the
-podcast portraits and approved animated Reels cast, fitted above the captions
-in the 1080 × 1920 frame. **Show desk** controls the podcast table independently
-of the hosts. Custom background uploads work in this format too.
-
-Podcast targets are 1, 1½, 2, 3, 4 or 5 minutes. The hosts welcome listeners,
-discuss the topic with simple examples and useful French, and finish with a
-brief recap. A1/A2/B1, bilingual captions, the title and channel logo remain.
-The actual recording determines duration; the five-minute target leaves some
-writing headroom. Actual duration is reported without blocking, cutting or
-speeding up the recording, and does not trigger automatic rerecording.
-
-Use **Upload your background image** to choose a PNG, JPEG or WebP (up to 10 MB
-and 20 megapixels). It fills the scene above the captions with a centered crop;
-the preview shows the crop. **Conversation setting** still guides the dialogue
-and default speaker roles. **Use setting background** removes the uploaded image.
-Use **Show characters** and **Show desk** independently; uncheck **Show desk**
-to keep the characters without the counter. Uncheck both for a background-only scene: the title,
-channel logo, bilingual captions, highlighting and both voices remain.
-The image and visibility choice are frozen when you create a Reel; earlier
-Reels keep their saved appearance.
-
-Select **Police uniform** for Emma or Lucas to see their fitted cap in the scene
-preview and new renders. Each cap follows the wearer's head movement.
-
-Choose **Play preview** to watch a sample caption handoff. The current line
-appears on the white card and the upcoming reply sits below on a pale blue card.
-At each handoff, the reply slides up and the next one enters below. New videos
-sync the slide and French word highlighting to the recording.
-
-New Reels use the logo’s navy, sky blue and coral palette for the title and
-dialogue overlays. The French line sits above English, with right-to-left Arabic
-underneath at the same size as English. Longer titles wrap to two lines and resize to fit
-beside the logo.
-
-The separate [Reels workflow](http://localhost:5678/workflow/FrenchConversationShorts1)
-writes a conversation or mini podcast with both translations, validates caption fit, records
-the selected French character voices, aligns words locally, animates and exports
-1080 × 1920 video. Podcast writing budgets scale with duration and recording
-mode. Actual length is shown; mouth shapes are approximate.
-
-Download the finished video, dialogue and separate French, English and Arabic
-SRT files from the studio. Saved jobs with only French and English keep their
-original captions and downloads. Durable
-jobs live in `assets/french-conversation/jobs/`; organized exports under
-`assets/french-conversation/exports/` also contain audio, thumbnail, interactive
-review, timing, verification, a metadata draft and a hash manifest. Background,
-outfits and names are frozen per job. Existing podcast/folder jobs stay separate.
-Uploaded images are stored under `assets/french-conversation/backgrounds/`, with
-a separate `background.jpg` copy in each job and its export. Back up these with
-the other Reels assets. Interactive reviews embed the image for portability.
-
-```sh
-docker compose up -d --build whisper-service shorts-service
-python3 tools/shorts-service/install-workflow.py
-docker compose exec -T n8n n8n publish:workflow --id=FrenchConversationShorts1
-curl --fail http://localhost:8093/health
-curl --fail http://localhost:5000/
-```
-
-The installer reuses the podcast's Gemini credential reference without exporting
-secrets. Alternatively import `workflows/french-conversation-shorts.json`, bind
-the Gemini credential and publish it. The worker polls every 15 seconds. No social
-posting is configured. Stopped local stages use **Retry saved work**; remote failures
-need a manual **Retry generation** after checking **Generation details**. There
-are no automatic voice retries. Script/preflight errors can be edited before
-recording. Restarts retain saved stages and outstanding request leases. See [setup, recovery and
-offline checks](tools/shorts-service/README.md).
-
-For remote generation failures, **Generation details** distinguishes invalid
-requests (HTTP 400), quota/rate limits (429) and access failures (401/403).
-The Reels writing schema keeps matched captions structured while checking array
-lengths locally to avoid Gemini schema-complexity errors. Update the service
-and Reels worker before retrying an older request-format failure. Raw provider
-messages and credentials are not displayed.
-
-On another machine, local alignment needs **whisper-service** as well as the
-Reels service. If it was not started, run `docker compose up -d whisper-service`.
-Its readiness URL is `http://localhost:5000/`: wait for `{"status":"ready"}`;
-HTTP 503 with `loading` means the model is still starting. Then use **Retry saved
-work** on the stopped Reel to reuse its existing recording. If Whisper is ready
-and alignment still fails, open **Alignment details**, **Saved audio** and
-**Script** on the job. The error distinguishes service problems from transcript
-mismatches and gives the turn/time when available. Listen before retrying a word
-mismatch: a recognition error needs a reviewed correction, while different
-spoken content needs separate investigation. No audio is regenerated by a local
-retry. Old generic errors gain these details on retry after rebuilding
-`shorts-service` with the updated source.
+If a job stops, follow the [recovery steps](tools/shorts-service/README.md#recovery)
+to see which saved inputs can be reused.
 
 ## Earlier Reels design proofs
 
-The first **voiced Reels test** is
-`assets/french-conversation/proofs/police-voiced-20261220-a/police-voiced.mp4`.
-It is a 22-second French police-desk conversation with actual Gemini voices,
-Whisper-timed bilingual dialogue, audio-driven mouth activity and the channel
-watermark. Open `review.html` beside it for playback and seeking; `dialogue.wav`,
-the reviewed script and both SRT files are saved there. Mouth shapes approximate
-the sound. See [recording, alignment and rebuild instructions](prototypes/french-conversation/voiced-test/README.md).
-This uses a separate inactive voice-test entry; production Reels use the workflow
-above. Automatic publishing remains outside scope.
-
-For the reusable service-counter artwork, open
-`assets/french-conversation/previews/desk-cast-20261220-e/artwork.html`.
-Emma is behind the neutral desk and Lucas on the visitor side. The standalone
-artwork has a transparent background; `desk-cast-transparent.png` and
-`desk-cast-transparent.webm` beside it provide reusable still/motion assets.
-Open `review.html` to try reception, police and shop backgrounds with a two-sided
-dialogue panel. Both named messages remain visible, using smaller French/English
-text, natural French phrase breaks and a current-word highlight on the speaking side. Labels can follow the
-setting (Police/Lucas) or be edited (Boulanger/Emma). The cast, clothes, desk and
-animation stay the same. `desk-contexts-silent.mp4` demonstrates all three contexts. Build
-with `node prototypes/french-conversation/desk-cast/build.mjs`; see
-[reuse and export instructions](prototypes/french-conversation/desk-cast/README.md).
-Mouth and caption timing are illustrative until recorded dialogue is connected.
-The desk Reels template adds the supplied channel logo as a top-right watermark.
-Its original PNG is versioned under `prototypes/french-conversation/branding/`
-and included in the Reels Docker image; size,
-position and opacity are configured in `prototypes/french-conversation/branding.json`.
-The transparent cast exports remain separate from this branding overlay.
-
-For the separate French TikTok/Instagram conversation animation test, open
-`assets/french-conversation/previews/html-css-cast-20261220-c/review.html`.
-Emma and Lucas use their original podcast portraits in an HTML/CSS rig, with
-redrawn bodies, continuous sleeves and attached cuffs/hands. The figures have
-clear space between them. They use
-waist-up framing, with no legs visible and the lower body covered by captions.
-Choose casual, classroom or police settings, change either outfit, play animation or scrub
-time. `html-css-cast-silent.mp4` beside it shows all three settings; scene stills
-are also saved there. Rebuild with Python 3 and Node, without installing packages:
-`node prototypes/french-conversation/html-cast/build.mjs`; see the
-[animation test instructions](prototypes/french-conversation/html-cast/README.md).
-The approved full-width bilingual caption panel and French word highlighting are
-preserved. This earlier silent preview uses illustrative mouth/word timing.
-Earlier PNG artwork and rejected rig experiments are preserved as references.
-The [separate project notes](prototypes/french-conversation/README.md) describe the
-approved construction used by the production service.
+The archived [transparent desk and cast proof](prototypes/french-conversation/desk-cast/README.md),
+[standing animation proof](prototypes/french-conversation/html-cast/README.md)
+and [voiced police-desk proof](prototypes/french-conversation/voiced-test/README.md)
+have their own assets and build instructions. Production uses the Reels studio.
 
 ## Folder video
 
