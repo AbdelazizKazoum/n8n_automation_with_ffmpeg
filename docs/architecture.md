@@ -103,8 +103,10 @@ Adult/child art modules supply portraits, palettes and proportions; wardrobe lay
 share joint transforms.
 Voice identity follows character: Zephyr for Emma/Léa, Puck for Lucas/Hugo, Kore
 for Sophie/Camille and Charon for Thomas/Karim; Adrien/Maxime reuse Puck.
-Fixed adult appearances live in `html-cast/preset-art.mjs` and share the original
-eye/mouth anchors and joint transforms. Child delivery is prompt-directed.
+`html-cast/portrait-styles.mjs` defines the eight additional portraits.
+`portrait-art.mjs` supplies their shared shading and renders around the existing
+eye and mouth anchors. Emma and Lucas still use the original podcast portraits.
+Child delivery is prompt-directed.
 Short-sleeve arms use a complete foreground skin contour, hidden rear copies and straight
 cloth hems; shared hand/wrist geometry maintains the connection during gestures.
 

@@ -18,8 +18,9 @@ light stubble; Karim is bald with a full beard; Camille has an auburn bob. Each
 has a fixed skin palette shared by the face, neck, arms and hands. Their selector
 labels describe the appearance, and they use the existing animated rig.
 Choose any same-gender or adult/child pairing, or the same character on both sides.
-Léa and Hugo have their own illustrated faces, hair and
-everyday outfits, with smaller proportions and the same connected animation.
+Sophie, Thomas, Adrien, Maxime, Karim, Camille, Léa and Hugo have refined
+portrait artwork with layered hair and facial shading. Léa and Hugo keep their
+smaller proportions. Refresh the studio to see the new portraits in Scene preview.
 Names remain editable. Character and background changes update the preview;
 the cast is frozen when you create a job. All ten characters can wear **T-shirt**,
 **Striped T-shirt**, **Polo shirt**, **Hoodie** or **Casual**. T-shirts and polos

@@ -23,8 +23,12 @@ Last consolidated: 2026-12-21.
 - Four additional fixed adult presets are available on either side: Adrien
   (clean-shaven, short hair), Maxime (light stubble), Karim (bald, full beard) and
   Camille (auburn bob), with distinct skin palettes and all adult outfits. They
-  reuse Puck/Puck/Charon/Kore and the connected rig. Existing character artwork,
-  saved-job defaults, mini-podcast cast and processing stages remain unchanged.
+  reuse Puck/Puck/Charon/Kore and the connected rig, with the existing settings
+  and voice processing.
+- Sophie, Thomas, Adrien, Maxime, Karim, Camille, Léa and Hugo received a portrait
+  art pass inspired by the podcast originals, with layered light and shadow,
+  individual hair silhouettes and finer facial details. The same portraits feed
+  the scene preview and video renderer through the existing animation rig.
 - Mini podcasts reuse the approved cast/motion and podcast portraits, with
   warm/night/daylight vertical sets, optional headphones/microphones/table and
   compact welcome/examples/recap writing. Targets range from one to five minutes;
@@ -57,6 +61,10 @@ Last consolidated: 2026-12-21.
 
 ## Session verification and limits
 
+- The portrait refresh passed all 36 offline Reels checks and Chromium checks
+  across ten pairings and 490 outfit and pose samples. The idle studio was
+  rebuilt, and live previews and playback worked for all eight updated
+  characters. No new recording or full Reel export was produced for this check.
 - Fixed adult presets: all 36 offline Reels checks pass, including all 100
   either-side character combinations and saved identity/voice mapping. Chromium
   checked eight pairings and 392 outfit/pose samples, caption preflight and
