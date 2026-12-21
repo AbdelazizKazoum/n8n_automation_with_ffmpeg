@@ -641,14 +641,16 @@ optional `minutes` (defaults A1 and 1). It leaves the sheet unchanged.
 Running it again with the same pending row creates another episode and can
 incur new charges. The original single-voice workflow remains separate.
 
-The [published worker](http://localhost:5678/workflow/FrenchTopicsAuto1) checks
-the account's model list for each new Gemini episode. It prefers the original
-Gemini 2.5 Pro and Flash Preview TTS model IDs when listed. Other supported
-models are listed in `tools/producer/gemini.py`. All three Google HTTP nodes
-use n8n's Gemini credential. The voice mapping is Emma / Zephyr and
+The published worker checks the account's model list. New long podcasts use
+**Gemini 3.8 Flash TTS**, the same model and two-speaker request format as
+Reels. If it is unavailable to the n8n credential, the job stops before
+writing or recording. Episodes with a saved model continue using it.
+The script writer still prefers Gemini 2.5 Pro when listed. The voice
+mapping is Emma / Zephyr and
 Lucas / Puck. Full chapter recordings live in the episode folder as
 `speech-01.wav`, `speech-02.wav`, and so on. The animation uses the actual
 audio length and keeps the spoken order, with added time for practice and quizzes.
+[n8n worker](http://localhost:5678/workflow/FrenchTopicsAuto1)
 
 If a remote call times out, verify quota usage before retrying. A missing
 response stops the job after six minutes to prevent automatic repeat charges.

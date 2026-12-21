@@ -9,6 +9,8 @@ import wave
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from typing import Literal
 
+from gemini_speech import TTS_MODEL, multispeaker_body
+
 BACKGROUNDS = {"neutral": "Neutral desk", "reception": "Company reception",
                "police": "Police reception", "shop": "Shop counter"}
 OUTFITS = {"casual": "Casual", "tshirt": "T-shirt", "striped": "Striped T-shirt",
@@ -23,7 +25,6 @@ DURATIONS = {"conversation": [90, 105, 120], "podcast": [60, 90, 120, 180, 240, 
 ROLES = {"neutral": ["Emma", "Lucas"], "reception": ["Réceptionniste", "Lucas"],
          "police": ["Police", "Lucas"], "shop": ["Commerçante", "Lucas"]}
 SPEAKERS = [("emma", "Emma", "Zephyr"), ("lucas", "Lucas", "Puck")]
-TTS_MODEL = "gemini-3.8-flash-tts"
 LEARNER_VOICE_DIRECTION = (
     "Speak very slowly and deliberately for a beginner French listening lesson, around 95–110 spoken words "
     "per minute. Keep this measured pace through the final line. Use clear standard French pronunciation "
@@ -301,7 +302,7 @@ def voice_body(script, model=TTS_MODEL, feedback=None):
     if model in (TTS_MODEL, "gemini-3.8-flash-lite-tts"):
         speakers = {s["id"]: s for s in script["speakers"]}
         delivery = "Warm, friendly French learning podcast co-host. " if script.get("format") == "podcast" else "Warm, natural conversational delivery. "
-        parts = []
+        utterances = []
         for index, turn in enumerate(script["turns"]):
             speaker = speakers[turn["speaker"]]
             style = LEARNER_VOICE_DIRECTION + delivery
@@ -313,12 +314,8 @@ def voice_body(script, model=TTS_MODEL, feedback=None):
             spoken = turn["fr"]
             if index < len(script["turns"]) - 1:
                 spoken += " <short pause>"
-            parts.append({"text": spoken, "speechMetadata": {"speaker": speaker["host"], "style": style.strip()}})
-        return {"contents": [{"role": "user", "parts": parts}], "generationConfig": {
-            "responseModalities": ["AUDIO"],
-            "speechConfig": {"multiSpeakerVoiceConfig": {"speakerVoiceConfigs": [
-                {"speaker": s["host"], "voiceConfig": {"voice": s["voice"]}}
-                for s in script["speakers"]]}}}}
+            utterances.append((speaker["host"], spoken, style.strip()))
+        return multispeaker_body(utterances, [(s["host"], s["voice"]) for s in script["speakers"]])
     # Saved jobs retain their selected legacy model and its original request schema.
     labels = "; ".join(f"{s['host']} plays {s['label']}" for s in script["speakers"])
     style = ("Perform as two warm, friendly co-hosts in a short French learning podcast. "

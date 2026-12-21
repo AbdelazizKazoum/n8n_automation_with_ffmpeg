@@ -10,6 +10,7 @@ import numpy as np
 import podcast
 import full_script
 import script_repair
+from gemini_speech import TTS_MODEL, multispeaker_body
 from pacing import direction
 from scipy.signal import resample_poly
 from narration import RATE, recording_plan
@@ -17,18 +18,25 @@ from planning import CHAPTER, SYSTEM, REVIEW, compile_script, norm, save, valida
 
 VOICES={"Emma":"Zephyr","Lucas":"Puck"}
 TEXT=("gemini-2.5-pro","gemini-3.8-flash","gemini-3.6-flash","gemini-3.5-flash","gemini-2.5-flash")
-SPEECH=("gemini-2.5-flash-preview-tts","gemini-3.8-flash-tts","gemini-3.1-flash-tts-preview",
+SPEECH=("gemini-2.5-flash-preview-tts",TTS_MODEL,"gemini-3.1-flash-tts-preview",
         "gemini-3.8-flash-lite-tts")
 
 
 def select_models(job, result):
-    names={m["name"].removeprefix("models/") for m in result.get("models",[])}
-    for field,choices in (("writer",TEXT),("tts",SPEECH)):
-        model=next((name for name in choices if name in names),None)
-        if not model:
-            raise ValueError(f"No supported Gemini {field} model listed for this credential")
-        job[field]=model
-    job["voices"]=VOICES
+    models={m["name"].removeprefix("models/"):m for m in result.get("models",[])}
+    writer=next((name for name in TEXT if name in models),None)
+    if not writer:
+        raise ValueError("No supported Gemini writer model listed for this credential")
+    if job.get("format")=="podcast" and job.get("script_mode")=="full":
+        if "generateContent" not in models.get(TTS_MODEL,{}).get("supportedGenerationMethods",[]):
+            raise ValueError("Gemini 3.8 Flash TTS is unavailable for this n8n credential. Check model access and billing before retrying.")
+        job.update(tts=TTS_MODEL,tts_api="generateContent")
+    else:
+        tts=next((name for name in SPEECH if name in models),None)
+        if not tts:
+            raise ValueError("No supported Gemini tts model listed for this credential")
+        job["tts"]=tts
+    job.update(writer=writer,voices=VOICES)
 
 
 def chapter_path(folder,stage,num):
@@ -52,7 +60,7 @@ def lines(folder,num):
     return recording_plan({"scenes":groups[num-1]})
 
 
-def speech_body(model,turns,pace="natural",performance=""):
+def speech_body(model,turns,pace="natural",performance="",*,tts_api=None):
     delivery=direction(pace)
     if performance:
         delivery+=" "+performance
@@ -66,13 +74,16 @@ def speech_body(model,turns,pace="natural",performance=""):
                 grouped.append(turn.copy())
         turns=grouped
     if model.startswith("gemini-3.8-"):
-        content=[]
+        utterances=[]
         for t in turns:
             style=delivery+" Speak as two close friends in a warm, polished studio podcast. Respond to the other voice."
             if t["slow"]:
                 style+=" Isolate this phrase and say it slowly once for the learner."
-            annotation=dict(type="speech_metadata",speaker=t["host"],style=style)
-            content.append(dict(type="text",text=t["french"],annotations=[annotation]))
+            utterances.append((t["host"],t["french"],style))
+        if tts_api=="generateContent":
+            return multispeaker_body(utterances,VOICES.items())
+        content=[dict(type="text",text=text,annotations=[dict(type="speech_metadata",speaker=host,style=style)])
+                 for host,text,style in utterances]
         speakers=[dict(speaker=name,voice=voice) for name,voice in VOICES.items()]
         return dict(model=model,store=False,input=[dict(type="user_input",content=content)],
                     response_format=dict(type="audio"),
@@ -127,8 +138,9 @@ def request_for(job,folder):
                 performance+="Leave the final line open, with no sign-off."
             else:
                 performance+="Let the resolution land, then thank the listeners warmly."
-        body=speech_body(job["tts"],lines(folder,num),job.get("pace","natural"),performance)
-        if full and "generationConfig" in body:
+        tts_api=job.get("tts_api")
+        body=speech_body(job["tts"],lines(folder,num),job.get("pace","natural"),performance,tts_api=tts_api)
+        if full and not tts_api and "generationConfig" in body:
             body["generationConfig"]["temperature"]=1
         action="interactions" if "input" in body else "speech"
         return dict(action=action,model=job["tts"],chapter=num,body=body)

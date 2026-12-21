@@ -61,6 +61,8 @@ Mouth movement is approximate.
 
 ## Other pipelines
 
+New long podcasts use Gemini 3.8 Flash TTS, shared with Reels. Episodes with
+a saved model continue with their selected model and existing recordings.
 The long podcast uses the approved motion and teaching graphics.
 See the [motion review](host-motion-prototype.md).
 

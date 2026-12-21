@@ -24,8 +24,9 @@
 - **Explicit model selection with saved-job compatibility.** New Reels use
   `gemini-3.8-flash-tts`; stop clearly if unavailable, without a silent fallback.
   Keep speaker/delivery metadata separate from spoken French and preserve native
-  WAV output. Saved model choices and legacy raw PCM remain supported. The long
-  podcast pipeline retains its own configuration.
+  WAV output. Saved model choices and legacy raw PCM remain supported. New
+  long podcasts share the Reels model and request format, using their own
+  section-based recording and delivery directions.
 - **Matched captions and a simple provider schema.** Each new phrase pairs
   French with English and Modern Standard Arabic in the same writing request.
   Keep translations out of the French voice request and share subtitle cue

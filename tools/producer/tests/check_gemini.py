@@ -5,16 +5,73 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 import wave
 
 import numpy as np
+from fastapi.testclient import TestClient
 
+import main
 from alignment import split
 from gemini import accept, audio_bytes, request_for, select_models, speech_body
+from gemini_speech import TTS_MODEL
 from narration import RATE
 
 
 class GeminiTests(unittest.TestCase):
+    def test_new_podcast_selects_reels_tts_and_resumes_saved_sections(self):
+        with TemporaryDirectory() as temp, patch.object(main,"ROOT",Path(temp)):
+            client=TestClient(main.app,base_url="http://localhost")
+            response=client.post("/jobs",json={"topic":"Au marché","provider":"gemini","format":"podcast"})
+            self.assertEqual(response.status_code,202)
+            id_=response.json()["id"]
+            folder=Path(temp)/id_
+            catalog=client.post("/dispatch?cloud=true").json()
+            self.assertEqual(catalog["action"],"catalog")
+            models={"models":[{"name":"models/gemini-2.5-pro"},
+                              {"name":"models/gemini-2.5-flash-preview-tts"},
+                              {"name":f"models/{TTS_MODEL}","supportedGenerationMethods":["generateContent"]}]}
+            result=client.post("/gemini/result",json={"episode":id_,"ticket":catalog["ticket"],"status":200,"result":models})
+            self.assertFalse(result.json()["stopped"])
+            job=main.read(folder)
+            self.assertEqual(job["tts"],TTS_MODEL)
+            job.update(stage="voice",recordings=2)
+            main.save(folder/"job.json",job)
+            main.save(folder/"script.json",{"format":"podcast","scenes":[
+                {"type":"listen","part":2,"speaker":0,"fr":"Bonjour.","en":"Hello."},
+                {"type":"listen","part":2,"speaker":1,"fr":"Salut.","en":"Hi."},
+            ]})
+            saved=folder/"speech-01.wav"
+            saved.write_bytes(b"saved section")
+            request=client.post("/dispatch?cloud=true").json()
+            self.assertEqual((request["action"],request["model"],request["chapter"]),("speech",TTS_MODEL,2))
+            parts=request["body"]["contents"][0]["parts"]
+            self.assertEqual([(p["speechMetadata"]["speaker"],p["text"]) for p in parts],
+                             [("Emma","Bonjour."),("Lucas","Salut.")])
+            voices=request["body"]["generationConfig"]["speechConfig"]["multiSpeakerVoiceConfig"]["speakerVoiceConfigs"]
+            self.assertEqual([(v["speaker"],v["voiceConfig"]["voice"]) for v in voices],
+                             [("Emma","Zephyr"),("Lucas","Puck")])
+            pcm=np.full(5*RATE,800,dtype="<i2").tobytes()
+            stream=BytesIO()
+            with wave.open(stream,"wb") as src:
+                src.setparams((1,2,RATE,0,"NONE",""))
+                src.writeframes(pcm)
+            block=dict(inlineData=dict(mimeType="audio/wav",data=base64.b64encode(stream.getvalue()).decode()))
+            result=client.post("/gemini/result",json={"episode":id_,"ticket":request["ticket"],"status":200,
+                                                    "result":{"candidates":[{"content":{"parts":[block]}}]}})
+            self.assertEqual(result.json()["stage"],"align")
+            self.assertEqual(saved.read_bytes(),b"saved section")
+            with wave.open(str(folder/"speech-02.wav")) as src:
+                self.assertEqual(src.readframes(src.getnframes()),pcm)
+
+    def test_new_podcast_stops_if_reels_tts_is_unavailable(self):
+        job=dict(format="podcast",script_mode="full")
+        with self.assertRaisesRegex(ValueError,"Gemini 3.8 Flash TTS is unavailable"):
+            select_models(job,{"models":[{"name":"models/gemini-2.5-pro"},
+                                          {"name":"models/gemini-2.5-flash-preview-tts"},
+                                          {"name":f"models/{TTS_MODEL}","supportedGenerationMethods":["countTokens"]}]})
+        self.assertNotIn("tts",job)
+
     def test_two_hosts_through_review(self):
         with TemporaryDirectory() as temp:
             folder=Path(temp)
