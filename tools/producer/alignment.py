@@ -24,19 +24,20 @@ def letters(s):
     return "".join(c for c in unicodedata.normalize("NFKD",s.casefold()) if c.isalnum())
 
 
-def split(turns,pcm,words):
+def split(turns,pcm,words,*,normalizer=None):
+    normalize=normalizer or letters
     wanted=""
     indices=[]
     for turn in turns:
         group=[]
         for token in turn["french"].replace(" !","!").replace(" ?","?").split():
             group.append(len(wanted))
-            wanted+=letters(token)
+            wanted+=normalize(token)
         indices.append(group)
     heard=""
     times=[]
     for w in words:
-        token=letters(w["word"])
+        token=normalize(w["word"])
         heard+=token
         times.extend(np.linspace(w["start"],w["end"],len(token),endpoint=False))
     match=SequenceMatcher(None,wanted,heard,autojunk=False)

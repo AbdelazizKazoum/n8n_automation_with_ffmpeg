@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 temporary = tempfile.TemporaryDirectory()
 os.environ["SHORTS_DATA"] = temporary.name
 import shorts_main as main
-from shorts_script import ShortTopic, normalize_script, writing_body, voice_body, save_audio, script_targets
+from shorts_script import ShortTopic, TTS_MODEL, normalize_script, writing_body, voice_body, save_audio, script_targets
 from shorts_store import Store, load, save
 from shorts_alignment import spoken_letters
 from shorts_backgrounds import MAX_UPLOAD
@@ -170,7 +170,7 @@ class Reels(unittest.TestCase):
         self.assertIn('school-age girl', writing)
         self.assertIn('school-age boy', writing)
         self.assertNotIn('between two adults at a service desk', writing)
-        voice = voice_body(script)['contents'][0]['parts'][0]['text']
+        voice = voice_body(script)['contents'][0]['parts'][0]['speechMetadata']['style']
         self.assertIn('gently youthful', voice)
         self.assertNotIn('two distinct adult voices', voice)
         self.assertEqual([s['voice'] for s in script['speakers']], ['Zephyr', 'Puck'])
@@ -203,7 +203,7 @@ class Reels(unittest.TestCase):
                 self.assertEqual([s['id'] for s in script['speakers']], ['emma', 'lucas'])
                 self.assertEqual([s['voice'] for s in script['speakers']], [expected[left][1], expected[right][1]])
                 voices = voice_body(script)['generationConfig']['speechConfig']['multiSpeakerVoiceConfig']['speakerVoiceConfigs']
-                self.assertEqual([s['voiceConfig']['prebuiltVoiceConfig']['voiceName'] for s in voices], [expected[left][1], expected[right][1]])
+                self.assertEqual([s['voiceConfig']['voice'] for s in voices], [expected[left][1], expected[right][1]])
                 response = self.client.post('/jobs', json=settings)
                 self.assertEqual(response.status_code, 201)
                 job = Store(self.temp.name).get(response.json()['id'])
@@ -248,7 +248,7 @@ class Reels(unittest.TestCase):
         self.assertIn('never exceed five minutes', instructions)
         self.assertNotIn('This is a real everyday role-play', instructions)
         self.assertEqual(body['generationConfig']['responseSchema']['properties']['turns']['maxItems'], turns)
-        self.assertIn('co-hosts', voice_body(script)['contents'][0]['parts'][0]['text'])
+        self.assertIn('co-host', voice_body(script)['contents'][0]['parts'][0]['speechMetadata']['style'])
 
     def test_podcast_recording_cap_preserves_original_audio_and_stops_longer_audio(self):
         settings = dict(self.settings, format='podcast', target_seconds=300)
@@ -325,12 +325,18 @@ class Reels(unittest.TestCase):
         self.assertEqual(body['generationConfig']['responseSchema']['properties']['turns']['maxItems'], 28)
         script = normalize_script(raw_script(), settings)
         voice = voice_body(script)
-        prompt = voice["contents"][0]["parts"][0]["text"]
-        self.assertIn("Emma plays Police", prompt)
-        self.assertEqual(prompt.count("Emma: "), 12)
-        self.assertEqual(prompt.count("Lucas: "), 12)
-        self.assertNotIn("Hello, I would like", prompt)
-        self.assertEqual([s["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"] for s in voice["generationConfig"]["speechConfig"]["multiSpeakerVoiceConfig"]["speakerVoiceConfigs"]], ["Zephyr", "Puck"])
+        parts = voice["contents"][0]["parts"]
+        self.assertEqual([p['text'] for p in parts], [t['fr'] for t in script['turns']])
+        self.assertEqual([p['speechMetadata']['speaker'] for p in parts], ['Emma', 'Lucas']*12)
+        self.assertTrue(all('115–125' in p['speechMetadata']['style'] for p in parts))
+        self.assertNotIn('temperature', voice['generationConfig'])
+        self.assertEqual([s["voiceConfig"]["voice"] for s in voice["generationConfig"]["speechConfig"]["multiSpeakerVoiceConfig"]["speakerVoiceConfigs"]], ["Zephyr", "Puck"])
+        legacy = voice_body(script, 'gemini-2.5-flash-preview-tts')
+        prompt = legacy['contents'][0]['parts'][0]['text']
+        self.assertIn('Emma plays Police', prompt)
+        self.assertEqual(prompt.count('Emma: '), 12)
+        self.assertEqual(prompt.count('Lucas: '), 12)
+        self.assertEqual(legacy['generationConfig']['temperature'], 1)
 
     def test_short_script_gets_one_text_revision_before_recording(self):
         job = self.job()
@@ -361,8 +367,9 @@ class Reels(unittest.TestCase):
         self.assertEqual(self.client.post("/gemini/result", json=dict(id=job["id"], ticket="wrong", status=200, result={})).status_code, 409)
         data = dict(id=job["id"], ticket=request["ticket"], status=200, result={"models": [
             {"name": "models/"+m, "supportedGenerationMethods": ["generateContent"]}
-            for m in ("gemini-2.5-flash", "gemini-2.5-flash-preview-tts")]})
+            for m in ("gemini-2.5-flash", "gemini-2.5-flash-preview-tts", "gemini-3.1-flash-tts-preview", TTS_MODEL)]})
         self.assertEqual(self.client.post("/gemini/result", json=data).json()["stage"], "script")
+        self.assertEqual(main.store.get(job['id'])['tts'], TTS_MODEL)
         self.assertEqual(self.client.post("/gemini/result", json=data).status_code, 409)
         request = self.client.post("/dispatch").json()
         self.assertEqual(request["action"], "script")
@@ -370,6 +377,39 @@ class Reels(unittest.TestCase):
         data.update(ticket=request["ticket"], result={"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": json.dumps(raw_script())}]}}]})
         self.assertEqual(self.client.post("/gemini/result", json=data).json()["stage"], "preflight")
         self.assertEqual(main.store.get(job["id"])["word_count"], 192)
+
+    def test_unavailable_preferred_voice_model_stops_before_paid_generation(self):
+        job = self.job()
+        request = self.client.post('/dispatch').json()
+        models = [{'name': 'models/'+m, 'supportedGenerationMethods': ['generateContent']}
+                  for m in ('gemini-2.5-flash', 'gemini-2.5-flash-preview-tts')]
+        models.append({'name': 'models/'+TTS_MODEL, 'supportedGenerationMethods': ['countTokens']})
+        result = self.client.post('/gemini/result', json=dict(id=job['id'], ticket=request['ticket'], status=200,
+                                                             result={'models': models})).json()
+        self.assertTrue(result['stopped'])
+        state = main.store.get(job['id'])
+        self.assertIn('3.8 Flash TTS is unavailable', state['error'])
+        self.assertNotIn('tts', state)
+        self.assertEqual(state['requests'], {'catalog': 1})
+        self.assertEqual(self.client.post('/dispatch').json()['status'], 'idle')
+
+    def test_voice_dispatch_uses_the_saved_model_schema(self):
+        job = self.job()
+        folder = main.store.folder(job['id'])
+        script = normalize_script(raw_script(), self.settings)
+        save(folder/'script.json', script)
+        for model in ('gemini-2.5-flash-preview-tts', TTS_MODEL):
+            job.update(stage='voice', tts=model)
+            main.store.write(job)
+            request = self.client.post('/dispatch').json()
+            self.assertIn(model+':generateContent', request['url'])
+            parts = request['body']['contents'][0]['parts']
+            if model == TTS_MODEL:
+                self.assertEqual([p['text'] for p in parts], [t['fr'] for t in script['turns']])
+                self.assertTrue(all('speechMetadata' in p for p in parts))
+            else:
+                self.assertEqual(len(parts), 1)
+                self.assertIn('Emma: ', parts[0]['text'])
 
     def test_timeout_is_stopped_not_automatically_paid_again(self):
         job = self.job()
@@ -444,12 +484,44 @@ class Reels(unittest.TestCase):
         result["candidates"][0]["content"]["parts"][0]["inlineData"]["mimeType"] = "audio/L16;rate=24000;codec=pcm;channels=2"
         with self.assertRaises(ValueError): save_audio(result, path)
 
+    def test_wav_audio_retains_the_original_container_and_validates_before_replacing(self):
+        pcm = b'\x01\x00' * (24000*30)
+        def encoded(rate=24000, channels=1):
+            data = BytesIO()
+            with wave.open(data, 'wb') as recording:
+                recording.setparams((channels, 2, rate, 0, 'NONE', ''))
+                recording.writeframes(pcm)
+            return data.getvalue()
+        def response(data):
+            return {'candidates': [{'content': {'parts': [{'inlineData': {
+                'mimeType': 'audio/wav', 'data': base64.b64encode(data).decode()}}]}}]}
+        original = encoded()
+        path = Path(self.temp.name)/'dialogue.wav'
+        self.assertEqual(save_audio(response(original), path), 30)
+        self.assertEqual(path.read_bytes(), original)
+        for invalid in (encoded(16000), encoded(channels=2), original[:-2], b'RIFF-broken'):
+            with self.assertRaises(ValueError):
+                save_audio(response(invalid), path)
+            self.assertEqual(path.read_bytes(), original)
+
     def test_french_asr_number_and_homophone_spelling(self):
         for heard, authored in (("10h.", "dix heures"), ("20", "vingt"), ("10h30", "dix heures trente"),
                                 ("1h", "une heure"), ("se", "ce"), ("sait-elle", "c'est elle")):
             self.assertEqual(spoken_letters(heard), spoken_letters(authored))
         self.assertEqual(spoken_letters("Réceptionniste"), "receptionniste")
         self.assertNotEqual(spoken_letters("retour"), spoken_letters("bonjour"))
+
+    def test_alignment_diagnostics_do_not_publish_raw_subprocess_details(self):
+        private='PRIVATE PROCESS OUTPUT AND DIALOGUE'
+        issue=main.media.alignment_issue(private+'\nValueError: Unverified word in turn 12 at 34.02s\n')
+        self.assertEqual(issue['code'],'word_mismatch')
+        self.assertEqual(issue['turn'],12)
+        self.assertEqual(issue['seconds'],34.02)
+        self.assertNotIn(private,json.dumps(issue))
+        unknown=main.media.alignment_issue(private)
+        self.assertNotIn(private,json.dumps(unknown))
+        self.assertEqual(main.media.alignment_issue('HTTPError: HTTP Error 503: unavailable')['code'],'whisper_loading')
+        self.assertEqual(main.media.alignment_issue('URLError: Connection refused')['code'],'whisper_unavailable')
 
 
 if __name__ == "__main__":

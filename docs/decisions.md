@@ -1,5 +1,19 @@
 # Technical decisions
 
+- **Higher-fidelity speech for new Reels.** Select Gemini 3.8 Flash TTS for both
+  conversation and mini podcast formats. Use structured speaker turns and style
+  metadata, preserve the original WAV and tempo, and fail clearly if model access
+  is missing. Keep saved jobs' model choices and legacy request/audio support.
+  No automatic paid regeneration; delivery quality still needs a fresh listening
+  review. The separate long podcast pipeline retains its existing configuration.
+
+- **Verify saved Reels audio before regeneration.** Use the same French number
+  and homophone normalization for turn cuts and word checks. Report recognized
+  alignment failures without publishing raw subprocess output. A word confirmed
+  by the user listening to the recording may use a hash-bound per-word review;
+  retain all other word, turn, whole-transcript and media checks. Never silently
+  accept an unrecognized word or regenerate paid audio on a local retry.
+
 - **Selectable cast for daily Reels.** Offer Emma, Lucas, Sophie, Thomas, Léa
   (girl) and Hugo (boy) independently on either side, including swapped and repeated pairings.
   Keep portrait, clothing details and voice choice tied to character identity,

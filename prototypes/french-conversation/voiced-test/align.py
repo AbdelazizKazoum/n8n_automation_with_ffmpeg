@@ -6,6 +6,7 @@ NumPy are available. Only this proof directory is writable.
 import argparse
 from difflib import SequenceMatcher
 import hashlib
+from inspect import signature
 import json
 import os
 from pathlib import Path
@@ -24,10 +25,14 @@ except ModuleNotFoundError:
     pass
 
 
-def align(script, pcm, heard_words):
+def align(script, pcm, heard_words, verified_words=()):
+    verified_words = frozenset(tuple(word) for word in verified_words)
     hosts = {speaker["id"]: speaker["host"] for speaker in script["speakers"]}
+    # Keep the old proof runnable in older podcast images; new Reels use the
+    # same French equivalences for both turn cuts and final word verification.
+    split_options = {"normalizer": letters} if "normalizer" in signature(split).parameters else {}
     takes = list(split([{"host": hosts[t["speaker"]], "french": t["fr"], "slow": False}
-                        for t in script["turns"]], pcm, heard_words))
+                        for t in script["turns"]], pcm, heard_words, **split_options))
     wanted, tokens = "", []
     for i, turn in enumerate(script["turns"]):
         for token_index, text in enumerate(turn["fr"].split()):
@@ -57,8 +62,9 @@ def align(script, pcm, heard_words):
             if owner != i:
                 continue
             coverage = sum(k in anchors for k in range(first, first+length))/length
-            if coverage < .65:
-                raise ValueError(f"Unverified word in turn {turn['id']}")
+            if coverage < .65 and (turn["id"], token_index) not in verified_words:
+                at = max(start, min(end-.025, float(np.interp(first, keys, onsets))))
+                raise ValueError(f"Unverified word in turn {turn['id']} at {at:.2f}s")
             left = float(np.interp(first, keys, onsets))
             right = float(np.interp(first+length-1, keys, offsets))
             left = max(start, min(end-.025, left))
@@ -89,7 +95,34 @@ def align(script, pcm, heard_words):
             "openings":opening, "alignmentMatch":round(matcher.ratio(), 5),
             "alignmentSource":"local Whisper word timestamps plus reviewed script",
             "mouthMode":"measured audio envelope with basic rounded-mouth cues",
-            "phonemeAccurate":False, "audioSpeedChanged":False}
+            "phonemeAccurate":False, "audioSpeedChanged":False,
+            "listeningReviewedWords":[{"turn":turn,"tokenIndex":index} for turn,index in sorted(verified_words)]}
+
+
+def listening_review(folder):
+    path = folder / "alignment-review.json"
+    if not path.is_file():
+        return []
+    review = json.loads(path.read_text())
+    if review.get("verification") != "user_listening_confirmation":
+        raise ValueError("Saved alignment review is not a listening confirmation")
+    for name in ("dialogue.wav", "script.json", "whisper.json"):
+        if review.get("inputs", {}).get(name) != hashlib.sha256((folder / name).read_bytes()).hexdigest():
+            raise ValueError("Saved alignment review inputs changed; listen again before confirming")
+    script = json.loads((folder / "script.json").read_text())
+    turns = {turn["id"]: turn for turn in script["turns"]}
+    words = review.get("verifiedWords", [])
+    if not isinstance(words, list):
+        raise ValueError("Invalid saved alignment review")
+    verified = []
+    for word in words:
+        if not isinstance(word, dict):
+            raise ValueError("Invalid saved alignment review word")
+        turn, index = word.get("turn"), word.get("tokenIndex")
+        if turn not in turns or not isinstance(index, int) or not 0 <= index < len(turns[turn]["fr"].split()):
+            raise ValueError("Invalid saved alignment review word")
+        verified.append((turn, index))
+    return verified
 
 
 def stamp(value):
@@ -121,7 +154,7 @@ def main():
             transcript = json.load(response)
         cache.write_text(json.dumps(transcript, ensure_ascii=False, indent=2)+"\n")
     heard_words = [word for segment in transcript for word in segment["words"]]
-    timeline = align(script, pcm, heard_words)
+    timeline = align(script, pcm, heard_words, listening_review(folder))
     timeline["audioSha256"] = hashlib.sha256(audio.read_bytes()).hexdigest()
     (folder/"timeline.json").write_text(json.dumps(timeline, ensure_ascii=False, indent=2)+"\n")
     labels = {speaker["id"]:speaker["label"] for speaker in script["speakers"]}

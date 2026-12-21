@@ -80,5 +80,18 @@ class GeminiTests(unittest.TestCase):
         self.assertEqual([len(t.beats) for t in takes],[2,2])
         np.testing.assert_array_equal(np.concatenate([t.pcm for t in takes]),pcm)
 
+    def test_split_uses_the_supplied_normalizer_on_both_sides(self):
+        from shorts_alignment import spoken_letters
+        turns=[dict(french='Un rendez-vous à dix heures trente.'),
+               dict(french='Oui ce rendez-vous à dix heures trente.')]
+        tokens=('Un','rendez-vous','à','10h30','Oui','se','rendez-vous','à','10h30')
+        times=(.1,.3,.6,.8,2.1,2.3,2.5,2.8,3.0)
+        words=[dict(word=w,start=t,end=t+.15) for w,t in zip(tokens,times)]
+        pcm=np.ones(4*RATE,dtype=np.float32)*.1
+        takes=list(split(turns,pcm,words,normalizer=spoken_letters))
+        self.assertEqual(len(takes),2)
+        self.assertEqual([len(t.beats) for t in takes],[6,7])
+        np.testing.assert_array_equal(np.concatenate([t.pcm for t in takes]),pcm)
+
 
 unittest.main()

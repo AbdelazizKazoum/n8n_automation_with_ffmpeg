@@ -2,6 +2,46 @@
 
 ## Implemented
 
+- Reels writing prompts now explicitly ask for basic everyday vocabulary, simple
+  grammar and short, easy-to-follow sentences at the selected learner level.
+  Writing and both modern/legacy voice directions share a slow 115–125 wpm aim;
+  voices request clear word endings, natural liaisons, brief pauses and a warm
+  conversational tone without rushing, mumbling or robotic delivery. Applies to
+  conversations and mini podcasts. Rebuilt and activated while idle; startup
+  health and deployed directions are correct, and saved job-state hashes are
+  unchanged. Source syntax/diff checks pass; no tests, samples or Gemini calls
+  run. Actual speech quality still needs listening review on a fresh recording.
+
+- New Reels, including mini podcasts, select Gemini 3.8 Flash TTS explicitly.
+  Requests use one verbatim French part per turn, speaker/delivery metadata and
+  the selected character voices, without unsupported sampling parameters.
+  Original 24 kHz mono PCM WAV responses are validated and retained byte-for-byte;
+  legacy raw PCM and frozen model requests remain supported for saved jobs.
+  Missing model access stops discovery before paid generation instead of silently
+  selecting the previous model. The saved account catalog lists the new model.
+  Rebuilt and activated while idle; startup health and deployed model setting
+  are correct, and all existing job-state hashes are unchanged. Source syntax
+  and diff checks pass. No test suite, sample recording or Gemini call run;
+  delivered voice quality remains unreviewed until the next real recording.
+
+- Reels turn cuts now use the same French number/homophone normalization as
+  final word verification; the shared podcast splitter keeps its default.
+  Alignment failures expose safe categories, turn/time when available, and
+  Saved audio/Script links instead of only a generic service error. An optional
+  listening review records individual user-confirmed words and binds them to
+  the exact WAV, script and cached transcript hashes; other checks remain active.
+  Rebuilt and activated while idle. Recovered the current stopped Reel through
+  alignment, rendering and export using the saved inputs and one word confirmed
+  by the user. Full media decode passes, audio lag is zero, decoded correlation
+  is 0.99839 and all export hashes match. WAV/script/transcript hashes and Gemini
+  request counts are unchanged. No automated test suite or new recording used;
+  older stopped jobs remain paused.
+
+- Fresh Reels setup instructions now explicitly start Whisper alongside the
+  Reels service, with the correct `/` readiness URL and saved-audio retry steps.
+  The previous `--no-deps shorts-service` command could omit the aligner on a
+  second machine. The other machine's failure still needs its own error evidence.
+
 - Reproduced the short-sleeve upper-arm defect visually in the live preview:
   torso occlusion and the forearm-only clip left a rectangular cut above the
   elbow. The complete moving bare arm now paints once above the torso, with its

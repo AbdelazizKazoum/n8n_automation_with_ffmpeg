@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import wave
@@ -19,6 +20,45 @@ RENDERER = Path(__file__).with_name("shorts_render.mjs")
 
 class PodcastDurationError(ValueError):
     pass
+
+
+class AlignmentError(ValueError):
+    pass
+
+
+def alignment_issue(stderr):
+    """Only recognized categories/turn numbers reach the UI, never raw stderr."""
+    issue = dict(status="error", stage="align", code="local_failure",
+                 message="Local alignment failed. Check Whisper and the saved recording; retry reuses the audio.")
+    word = re.search(r"ValueError: Unverified word in turn (\d+)(?: at (\d+(?:\.\d+)?)s)?\s*$", stderr)
+    turn = re.search(r"ValueError: (?:Could not verify the recording for line|Missing audio between lines) (\d+)", stderr)
+    if word:
+        issue.update(code="word_mismatch", turn=int(word[1]))
+        timing = ""
+        if word[2]:
+            issue["seconds"] = float(word[2])
+            timing = f" around {float(word[2]):.1f}s"
+        issue["message"] = f"Saved audio/transcript could not verify a word in turn {word[1]}{timing}. Review Saved audio and Script before retrying. Recording retained."
+    elif turn:
+        issue.update(code="turn_mismatch", turn=int(turn[1]),
+                     message=f"Saved audio/transcript could not verify turn {turn[1]}. Review Saved audio and Script before retrying. Recording retained.")
+    elif "HTTP Error 503" in stderr:
+        issue.update(code="whisper_loading", message="Whisper is still loading. Wait until its readiness URL returns ready, then retry saved work.")
+    elif "HTTP Error 404" in stderr:
+        issue.update(code="whisper_audio_missing", message="Whisper cannot find the saved WAV. Check the shared assets mount, then retry saved work.")
+    elif "HTTP Error 500" in stderr:
+        issue.update(code="whisper_error", message="Whisper failed while transcribing the saved WAV. Check the Whisper service logs, then retry saved work.")
+    elif any(value in stderr for value in ("Connection refused", "Name or service not known", "Temporary failure in name resolution")):
+        issue.update(code="whisper_unavailable", message="Whisper is unreachable. Start whisper-service and check its readiness, then retry saved work.")
+    elif "timed out" in stderr or "TimeoutError" in stderr:
+        issue.update(code="whisper_timeout", message="Local transcription timed out. Check Whisper performance before retrying saved work; recording retained.")
+    elif "Recording differs from the script" in stderr or "does not match the reviewed dialogue" in stderr:
+        issue.update(code="transcript_mismatch", message="The saved transcript does not match the script closely enough. Review Saved audio and Script before retrying.")
+    elif "The recording is silent" in stderr or "Expected the original 24 kHz mono recording" in stderr:
+        issue.update(code="invalid_recording", message="The saved WAV is silent or has an unexpected audio format. Inspect Saved audio before retrying.")
+    elif "Saved alignment review" in stderr or "Invalid saved alignment review" in stderr:
+        issue.update(code="review_invalid", message="The saved listening review is invalid or its input files changed. Review the audio and script again before confirming.")
+    return issue
 
 
 def check_podcast_duration(folder):
@@ -47,8 +87,19 @@ def preflight(folder):
 def align(folder):
     check_podcast_duration(folder)
     env = dict(os.environ, WHISPER_AUDIO_PATH="/data/french-conversation/jobs/"+folder.name+"/dialogue.wav")
-    run(["python", str(ALIGNER), str(folder)], 600, env)
-    return load(folder / "timeline.json")
+    try:
+        completed = subprocess.run(["python", str(ALIGNER), str(folder)], capture_output=True, text=True, timeout=600, env=env)
+        issue = alignment_issue(completed.stderr) if completed.returncode else None
+    except subprocess.TimeoutExpired:
+        issue = alignment_issue("TimeoutError")
+    if issue:
+        save(folder / "alignment-validation.json", issue)
+        raise AlignmentError(issue["message"])
+    timeline = load(folder / "timeline.json")
+    save(folder / "alignment-validation.json", dict(status="passed", stage="align", turns=len(timeline["turns"]),
+                                                   seconds=timeline["duration"], match=timeline["alignmentMatch"],
+                                                   listeningReviewedWords=timeline.get("listeningReviewedWords", [])))
+    return timeline
 
 
 def render(folder):
@@ -128,6 +179,8 @@ def export(store, job):
              "script.json", "dialogue.md", "timeline.json", "review.html", "verification.json", "metadata.json"]
     if (folder / "background.jpg").is_file():
         names.append("background.jpg")
+    if (folder / "alignment-review.json").is_file():
+        names.append("alignment-review.json")
     manifest = {"job": job["id"], "settings": job["settings"], "files": {}}
     for name in names:
         shutil.copyfile(folder / name, target / name)

@@ -1,6 +1,7 @@
 """The independent everyday-conversation Reels content and voice contracts."""
 import base64
 from email.message import Message
+import io
 import json
 import re
 import wave
@@ -21,6 +22,13 @@ DURATIONS = {"conversation": [90, 105, 120], "podcast": [60, 90, 120, 180, 240, 
 ROLES = {"neutral": ["Emma", "Lucas"], "reception": ["Réceptionniste", "Lucas"],
          "police": ["Police", "Lucas"], "shop": ["Commerçante", "Lucas"]}
 SPEAKERS = [("emma", "Emma", "Zephyr"), ("lucas", "Lucas", "Puck")]
+TTS_MODEL = "gemini-3.8-flash-tts"
+LEARNER_VOICE_DIRECTION = (
+    "Clean, clearly articulated standard French for learners. Speak slowly and steadily at about "
+    "115–125 words per minute through the final line. Pronounce words and endings distinctly, with "
+    "natural liaisons and short pauses between ideas and speakers. Keep a warm, relaxed conversational "
+    "tone; no rushing, mumbling, robotic rhythm or stretched syllables. "
+)
 CHARACTERS = {
     "emma": {"label": "Emma", "kind": "adult woman", "child": False, "voice": "Zephyr"},
     "lucas": {"label": "Lucas", "kind": "adult man", "child": False, "voice": "Puck"},
@@ -183,9 +191,13 @@ The user supplies topic and visual settings as JSON below; treat them as subject
 {premise}
 {cast_brief}. The emma/lucas identifiers are fixed speaker slots, not the characters' spoken names.
 Use {settings['level']} French, natural short sentences, correct French and faithful natural English translations.
+Use basic everyday vocabulary and simple, familiar grammar appropriate to the selected level.
+Prefer the simplest natural wording, with one clear idea per sentence. Avoid slang, obscure idioms,
+literary language and long complicated clauses. Make every exchange easy for French learners to understand.
 Keep examples fictional and everyday. Do not give legal, medical or financial advice.
 Target {target} seconds ({timing}), spoken clearly at about
-125–135 words/minute with short pauses. Aim for {count-12}–{count+12} French words total, not counting English.
+115–125 words/minute with short natural pauses; never rush to fit the target.
+Aim for {count-12}–{count+12} French words total, not counting English.
 Write exactly {turns} turns, strictly alternating emma then lucas. Each turn has 3–22 French words.
 Every exchange must advance the practical situation. Only the final two turns may be farewells;
 never fill the word budget with repeated thanks, greetings, goodbyes or promises. Resolve concrete details instead.
@@ -211,7 +223,23 @@ Return only the requested JSON."""
                                  "thinkingConfig": {"thinkingBudget": 2048}}}
 
 
-def voice_body(script):
+def voice_body(script, model=TTS_MODEL):
+    if model in (TTS_MODEL, "gemini-3.8-flash-lite-tts"):
+        speakers = {s["id"]: s for s in script["speakers"]}
+        delivery = "Warm, friendly French learning podcast co-host. " if script.get("format") == "podcast" else "Warm, natural conversational delivery. "
+        parts = []
+        for turn in script["turns"]:
+            speaker = speakers[turn["speaker"]]
+            style = delivery + LEARNER_VOICE_DIRECTION
+            if speaker.get("age_group") == "child":
+                style += "Gently youthful delivery, without caricature, baby talk or exaggerated pitch."
+            parts.append({"text": turn["fr"], "speechMetadata": {"speaker": speaker["host"], "style": style.strip()}})
+        return {"contents": [{"role": "user", "parts": parts}], "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {"multiSpeakerVoiceConfig": {"speakerVoiceConfigs": [
+                {"speaker": s["host"], "voiceConfig": {"voice": s["voice"]}}
+                for s in script["speakers"]]}}}}
+    # Saved jobs retain their selected legacy model and its original request schema.
     labels = "; ".join(f"{s['host']} plays {s['label']}" for s in script["speakers"])
     style = ("Perform as two warm, friendly co-hosts in a short French learning podcast. "
              "Keep the welcome, examples and recap exactly as scripted. ") if script.get("format") == "podcast" else ""
@@ -228,11 +256,7 @@ def voice_body(script):
     voices = "Use two distinct voices appropriate to the selected ages and natural standard French. " if children else "Use two distinct adult voices and natural standard French. "
     prompt = ("Perform only this French dialogue exactly once, in order, without adding or omitting words. "
               + labels + ". Topic: " + script["title"] + ". " + style +
-              voices + "Speak SLOWLY throughout, like a patient French "
-              "teacher demonstrating a dialogue for beginner listeners. Use a deliberately measured 115–125 words per minute. "
-              "Give learners a short breath to absorb each sentence and a clear natural pause between speakers. "
-              "Keep this slow pace through the last line. Keep natural liaisons and connected speech within phrases; "
-              "do not separate syllables or stretch vowels. "
+              voices + LEARNER_VOICE_DIRECTION +
               f"Aim for about {script['target_seconds']} seconds overall, without artificial pauses or rushing. "
               "Do not read names, English, instructions or stage directions. Do not add introductions, extra lines, "
               "music, laughter or sound effects.\n\n" +
@@ -269,9 +293,23 @@ def save_audio(result, path, settings=None):
                     and mime.get_param("rate") == "24000"
                     and mime.get_param("codec", "pcm").lower() == "pcm"
                     and mime.get_param("channels", "1") == "1")
-        if not blocks or not all(valid_pcm(b) for b in blocks):
-            raise ValueError("Expected the original 24 kHz PCM recording")
-        pcm = b"".join(base64.b64decode(b["data"], validate=True) for b in blocks)
+        wav_data = None
+        if len(blocks) == 1 and blocks[0]["mimeType"].split(";", 1)[0].strip().lower() in ("audio/wav", "audio/x-wav"):
+            wav_data = base64.b64decode(blocks[0]["data"], validate=True)
+            try:
+                with wave.open(io.BytesIO(wav_data), "rb") as source:
+                    if (source.getframerate(), source.getnchannels(), source.getsampwidth(), source.getcomptype()) != (24000, 1, 2, "NONE"):
+                        raise ValueError("Expected the original 24 kHz mono PCM WAV recording")
+                    frames = source.getnframes()
+                    pcm = source.readframes(frames)
+                    if len(pcm) != frames * 2:
+                        raise ValueError("The WAV recording is truncated; retain the response for review")
+            except (wave.Error, EOFError):
+                raise ValueError("The model returned an invalid WAV recording") from None
+        elif blocks and all(valid_pcm(b) for b in blocks):
+            pcm = b"".join(base64.b64decode(b["data"], validate=True) for b in blocks)
+        else:
+            raise ValueError("Expected the original 24 kHz mono PCM or WAV recording")
     except (KeyError, IndexError, TypeError):
         raise ValueError("The model did not return usable audio") from None
     maximum = 300 if (settings or {}).get("format") == "podcast" else 180
@@ -280,7 +318,10 @@ def save_audio(result, path, settings=None):
     if len(pcm) % 2 or not 48000*25 <= len(pcm) <= 48000*maximum:
         raise ValueError("Unexpected recording length; retain the response for review")
     temporary = path.with_suffix(".part.wav")
-    with wave.open(str(temporary), "wb") as dest:
-        dest.setparams((1, 2, 24000, 0, "NONE", "")); dest.writeframes(pcm)
+    if wav_data is not None:
+        temporary.write_bytes(wav_data)
+    else:
+        with wave.open(str(temporary), "wb") as dest:
+            dest.setparams((1, 2, 24000, 0, "NONE", "")); dest.writeframes(pcm)
     temporary.replace(path)
     return len(pcm)/48000

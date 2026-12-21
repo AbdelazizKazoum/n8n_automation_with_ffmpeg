@@ -69,10 +69,21 @@ or uncheck both to keep just the background, title, logo and captions.
 French voices and word timing stay active. All choices update the preview.
 
 `FrenchConversationShorts1` in n8n handles Gemini model discovery, JSON dialogue
-writing and Zephyr/Puck recording using the existing n8n credential. The separate
+writing and recording using the existing n8n credential. New jobs require
+`gemini-3.8-flash-tts` for both formats, with the chosen character voices.
+Speaker/delivery metadata is separate from verbatim French turns; original
+24 kHz mono PCM WAV output is validated and retained without adding a second
+WAV header or changing tempo. If the model is unavailable, discovery stops
+before paid generation with an access/billing message. Saved jobs keep their
+selected model, with legacy request and raw PCM support. The separate
 FastAPI queue runs caption preflight before recording, local Whisper alignment,
 deterministic HTML/CSS/SVG animation, H.264/AAC rendering and verified exports.
 No podcast or folder-video contracts are changed.
+
+After syncing this update, rebuild `shorts-service` while idle with
+`docker compose up -d --build --no-deps shorts-service`. No n8n workflow reimport
+or regeneration of existing recordings is needed. New model delivery still
+needs listening review on a fresh recording.
 
 In conversation mode the script prompt aims for 1½–2 minutes with roughly 200–240 French words and
 24/26/28 alternating turns, depending on the target. Clear word-count outliers get
@@ -98,10 +109,11 @@ options retain their original cast and background.
 ## Install and run
 
 ```sh
-docker compose up -d --no-deps --build shorts-service
+docker compose up -d --build whisper-service shorts-service
 python3 tools/shorts-service/install-workflow.py
 docker compose exec -T n8n n8n publish:workflow --id=FrenchConversationShorts1
 curl --fail http://localhost:8093/health
+curl --fail http://localhost:5000/
 ```
 
 The installer imports **only** the Reels workflow, initially inactive. It reads
@@ -114,6 +126,30 @@ Publishing enables the 15-second queue poll. Confirm `/dispatch` requests in
 it and production is idle. Reimporting the template is an update, so re-publish it.
 
 ## Recovery and offline checks
+
+On a fresh machine, start **whisper-service** too: `--no-deps shorts-service`
+alone does not start it. `docker compose up -d whisper-service` starts the
+missing local aligner without regenerating the recording. Its readiness URL is
+`http://localhost:5000/` (not `/health`); wait until it returns `{"status":"ready"}`.
+A 503/loading response means the model is still starting. Then choose **Retry
+saved work** on the Reel. If alignment still fails, use **Alignment details**,
+**Saved audio** and **Script** on the job. Diagnostics distinguish connection,
+startup, missing shared WAV, timeout and transcript mismatches; word failures
+include a turn/time when available. Raw subprocess output is not published.
+A ready Whisper service alone does not prove the recording matches the script.
+Rebuild `shorts-service` with the updated source before retrying old generic
+alignment errors.
+
+Turn splitting and word verification share French number/homophone normalization.
+If listening confirms a word that Whisper misrecognized, a maintainer can record
+that specific confirmation in `alignment-review.json`: verification must be
+`user_listening_confirmation`, `inputs` must hold SHA-256 hashes keyed by
+`dialogue.wav`, `script.json` and `whisper.json`, and `verifiedWords` contains
+`turn` IDs and zero-based `tokenIndex` values in the French whitespace tokens.
+Only explicitly listened-to words may be recorded. Changed inputs invalidate
+the review. All remaining word, turn and overall-match checks still apply;
+the review is retained in the exported audit. Do not use this for different
+spoken content or to accept a whole recording without listening.
 
 Stopped jobs show **Retry generation** for remote writing/voice failures, or
 **Retry saved work** for local stages. Failed remote requests are not retried automatically. A

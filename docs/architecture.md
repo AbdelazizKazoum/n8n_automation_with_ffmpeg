@@ -90,6 +90,19 @@ Its container includes Chromium, FFmpeg, the existing trusted cast sources and
 alignment adapter; podcast runtime and formats are unchanged. See
 [service setup and recovery](../tools/shorts-service/README.md).
 
+New Reels require `gemini-3.8-flash-tts` at catalog selection. Their voice requests
+use one French text part per turn with `speechMetadata` for speaker and delivery,
+and preserve the returned 24 kHz mono PCM WAV container without a second header.
+Saved jobs retain their chosen models and legacy raw-PCM request/response support.
+The n8n worker forwards the service's model URL/body without workflow changes.
+
+Reels pass their French normalization into the shared turn splitter as well as
+word verification. `alignment-validation.json` contains safe error categories
+and turn/time references, exposed alongside saved audio and script links.
+Optional `alignment-review.json` records user listening confirmation for exact
+turn/token pairs, bound to WAV/script/transcript SHA-256 hashes. It never changes
+the recording or global match thresholds and is included in the export audit.
+
 Reels `format=podcast` adds three vertical studio sets from
 `desk-cast/podcast-art.mjs`, a separate table/microphone foreground and optional
 original podcast headphones. It shares the approved cast, motion, caption and

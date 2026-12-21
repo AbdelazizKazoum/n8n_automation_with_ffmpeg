@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 
 import shorts_render as media
 from shorts_script import (ShortTopic, BACKGROUNDS, OUTFITS, CHILD_OUTFITS, ROLES, FORMATS, PODCAST_SETS, DURATIONS, CHARACTERS, script_targets, writing_body,
-                           voice_body, response_script, normalize_script, save_audio)
+                           TTS_MODEL, voice_body, response_script, normalize_script, save_audio)
 from shorts_store import Store, load, save
 from shorts_backgrounds import MAX_UPLOAD, store_image, save_appearance
 
@@ -46,7 +46,7 @@ def local_step(job):
                         "align": "Local audio alignment failed. Check the saved recording and Whisper service; retry reuses the audio.",
                         "render": "Browser rendering failed. Check service health and the local validation report; retry reuses the audio.",
                         "export": "Media verification or export failed. Retry reuses the existing recording and video."}[job["stage"]]
-        if isinstance(exc, media.PodcastDurationError):
+        if isinstance(exc, (media.PodcastDurationError, media.AlignmentError)):
             job["error"] = str(exc)
     finally:
         with lock:
@@ -298,7 +298,7 @@ def dispatch():
             else:
                 model = job["writer"] if stage == "script" else job["tts"]
                 draft = load(folder / "script-draft.json") if stage == "script" and job.get("revision_requested") else None
-                body = writing_body(job["settings"], draft) if stage == "script" else voice_body(load(folder / "script.json"))
+                body = writing_body(job["settings"], draft) if stage == "script" else voice_body(load(folder / "script.json"), model)
                 request = dict(method="POST", url=f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", body=body)
                 save(folder / (stage+"-request.json"), {"model": model, "body": body})
             ticket = secrets.token_hex(16)
@@ -333,9 +333,11 @@ def complete(data: GeminiResult):
             if stage == "catalog":
                 names = {m["name"].removeprefix("models/"): m.get("supportedGenerationMethods", []) for m in data.result.get("models", [])}
                 for field, choices in (("writer", ("gemini-2.5-pro", "gemini-2.5-flash", "gemini-3.8-flash", "gemini-3.6-flash")),
-                                       ("tts", ("gemini-2.5-flash-preview-tts", "gemini-3.1-flash-tts-preview", "gemini-3.8-flash-tts"))):
+                                       ("tts", (TTS_MODEL,))):
                     selected = next((m for m in choices if m in names and "generateContent" in names[m]), None)
                     if not selected:
+                        if field == "tts":
+                            raise ValueError("Gemini 3.8 Flash TTS is unavailable for this n8n credential. Check model access and billing before retrying.")
                         raise ValueError(f"No supported {field} model is available for this n8n credential")
                     job[field] = selected
             elif stage == "script":
@@ -361,7 +363,7 @@ def complete(data: GeminiResult):
 
 
 FILES = {"video.mp4", "review.html", "thumbnail.jpg", "script.json", "dialogue.md", "dialogue.wav",
-         "dialogue-fr.srt", "dialogue-en.srt", "verification.json", "metadata.json"}
+         "dialogue-fr.srt", "dialogue-en.srt", "verification.json", "metadata.json", "alignment-validation.json"}
 
 
 @app.get("/jobs/{id_}/files/{name}")
