@@ -1,0 +1,883 @@
+{
+  "id": "SFE-facebook-publish",
+  "name": "Speak French Easy · Publish Facebook Reels",
+  "active": false,
+  "nodes": [
+    {
+      "id": "7a5201e4-e449-562a-95bb-926328fc2d78",
+      "name": "Check publishing schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f4067c00-7b67-5a2a-9c8d-7fff5ed772f0",
+      "name": "Claim eligible publication",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        230,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://shorts-service:8093/publishing/claim/facebook",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "BIND_REELS_WORKER",
+          "name": "Reels publishing worker"
+        }
+      }
+    },
+    {
+      "id": "cd64cd01-f2cc-5883-bffc-f7062cd44e0e",
+      "name": "Upload due?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        460,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "711c4e92-3296-51f3-9d45-b40b05389020",
+              "leftValue": "={{ $json.action === 'upload' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "50606a3b-922a-5384-8de5-72d72f3cabe4",
+      "name": "Status check due?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        690,
+        360
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "68596ff6-a3e1-5a94-b3de-ba5c9cf92d77",
+              "leftValue": "={{ $json.action === 'check' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "2445a8f5-0735-531f-8aad-84418d65d067",
+      "name": "Read verified Reel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        690,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'http://shorts-service:8093/jobs/' + $json.job + '/files/video.mp4' }}",
+        "options": {
+          "timeout": 540000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "24e2f620-53d1-5aac-9c6b-e672458fecbb",
+      "name": "Video available?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        920,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1e849eb0-5c79-5122-b1ff-895832899ae0",
+              "leftValue": "={{ Boolean($binary && $binary.data) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "5dc07a7b-3d62-5a9d-afcb-c3b18bebf0ea",
+      "name": "Save publication outcome",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3680,
+        540
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://shorts-service:8093/publishing/result",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "BIND_REELS_WORKER",
+          "name": "Reels publishing worker"
+        }
+      }
+    },
+    {
+      "id": "ccf24d3e-e227-5367-8ac1-feb40e6c0d59",
+      "name": "Local export unavailable",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1150,
+        180
+      ],
+      "parameters": {
+        "jsCode": "const work = $('Claim eligible publication').first().json;\nconst response = $input.first().json;\nconst body = response.body || {};\nconst status = Number(response.statusCode || 0);\nconst id = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(value) ? value : null;\nfunction receipt(outcome, remote = work.remote_id, reason = null) {\n  return [{json: {job: work.job, platform: work.platform, ticket: work.ticket,\n    status: outcome, remote_id: id(remote), reason}}];\n}\nfunction failure() {\n  if ([401,403].includes(status)) return receipt('failed', null, 'credentials');\n  if ([400,404,413,415,422,429].includes(status)) return receipt('failed', null, 'rejected');\n  return receipt('needs_review', null, 'network');\n}\nreturn receipt(\"failed\", null, \"media\");"
+      }
+    },
+    {
+      "id": "e89d5e80-2c9f-5903-b6a9-cd779ec92300",
+      "name": "Select Meta destination",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        -180
+      ],
+      "parameters": {
+        "jsCode": "return [{json:{account:'SET_FACEBOOK_PAGE_ID'}}];"
+      }
+    },
+    {
+      "id": "aae38ec0-b26e-5fef-b6e3-68b042d64d87",
+      "name": "Numeric destination ID?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1150,
+        -180
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c2c49221-cc53-50d3-bcf6-9326800639a0",
+              "leftValue": "={{ /^\\d+$/.test($json.account) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "3a6e55d0-3a13-52ef-84a8-426bdae87a7e",
+      "name": "Destination not configured",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1380,
+        -360
+      ],
+      "parameters": {
+        "jsCode": "const work = $('Claim eligible publication').first().json;\nconst response = $input.first().json;\nconst body = response.body || {};\nconst status = Number(response.statusCode || 0);\nconst id = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(value) ? value : null;\nfunction receipt(outcome, remote = work.remote_id, reason = null) {\n  return [{json: {job: work.job, platform: work.platform, ticket: work.ticket,\n    status: outcome, remote_id: id(remote), reason}}];\n}\nfunction failure() {\n  if ([401,403].includes(status)) return receipt('failed', null, 'credentials');\n  if ([400,404,413,415,422,429].includes(status)) return receipt('failed', null, 'rejected');\n  return receipt('needs_review', null, 'network');\n}\nreturn receipt(\"failed\", null, \"credentials\");"
+      }
+    },
+    {
+      "id": "3eb987eb-a24d-5947-8378-f62fb0ac01e2",
+      "name": "Start Facebook Page Reel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1380,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://graph.facebook.com/v27.0/' + $json.account + '/video_reels' }}",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({upload_phase:'start'}) }}"
+      },
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "BIND_META_GRAPH",
+          "name": "Meta Graph bearer token"
+        }
+      }
+    },
+    {
+      "id": "403fad3a-b40c-540d-87a3-72145c1fd0b6",
+      "name": "Upload session ready?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1610,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "12d84509-37ed-5113-8b83-e906423d8695",
+              "leftValue": "={{ $json.statusCode === 200 && /^\\d+$/.test($json.body?.video_id || '') && /^https:\\/\\/rupload\\.facebook\\.com\\/video-upload\\//.test($json.body?.upload_url || '') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "796bbfdc-1425-57b5-8af2-b9032a2292b2",
+      "name": "Upload session ready? · stopped",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1610,
+        180
+      ],
+      "parameters": {
+        "jsCode": "const work = $('Claim eligible publication').first().json;\nconst response = $input.first().json;\nconst body = response.body || {};\nconst status = Number(response.statusCode || 0);\nconst id = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(value) ? value : null;\nfunction receipt(outcome, remote = work.remote_id, reason = null) {\n  return [{json: {job: work.job, platform: work.platform, ticket: work.ticket,\n    status: outcome, remote_id: id(remote), reason}}];\n}\nfunction failure() {\n  if ([401,403].includes(status)) return receipt('failed', null, 'credentials');\n  if ([400,404,413,415,422,429].includes(status)) return receipt('failed', null, 'rejected');\n  return receipt('needs_review', null, 'network');\n}\nreturn failure();"
+      }
+    },
+    {
+      "id": "e609be30-9928-5ce4-95d0-04e3356a2a4e",
+      "name": "Attach Reel bytes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return [{json:{url:$('Start Facebook Page Reel').first().json.body.upload_url}, binary:$('Read verified Reel').first().binary}];"
+      }
+    },
+    {
+      "id": "ec73e29d-389e-5455-806a-92e96e804341",
+      "name": "Send video bytes to Meta",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2070,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "options": {
+          "timeout": 540000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/octet-stream"
+            },
+            {
+              "name": "offset",
+              "value": "0"
+            },
+            {
+              "name": "file_size",
+              "value": "={{ String($('Claim eligible publication').first().json.size) }}"
+            }
+          ]
+        }
+      },
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "BIND_META_UPLOAD",
+          "name": "Meta upload OAuth token"
+        }
+      }
+    },
+    {
+      "id": "8b78c488-057f-5a39-af80-5a5011eadcee",
+      "name": "Meta received the file?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2300,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e36e865c-9a3a-58d4-b9cb-f55224da3d58",
+              "leftValue": "={{ $json.statusCode >= 200 && $json.statusCode < 300 && $json.body?.success === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e61d23b4-be11-53c8-8c73-c1a871577a69",
+      "name": "Meta received the file? · stopped",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2300,
+        180
+      ],
+      "parameters": {
+        "jsCode": "const work = $('Claim eligible publication').first().json;\nconst response = $input.first().json;\nconst body = response.body || {};\nconst status = Number(response.statusCode || 0);\nconst id = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(value) ? value : null;\nfunction receipt(outcome, remote = work.remote_id, reason = null) {\n  return [{json: {job: work.job, platform: work.platform, ticket: work.ticket,\n    status: outcome, remote_id: id(remote), reason}}];\n}\nfunction failure() {\n  if ([401,403].includes(status)) return receipt('failed', null, 'credentials');\n  if ([400,404,413,415,422,429].includes(status)) return receipt('failed', null, 'rejected');\n  return receipt('needs_review', null, 'network');\n}\nreturn failure();"
+      }
+    },
+    {
+      "id": "89dff782-48e2-5ebe-bc20-5a8f6e6530b7",
+      "name": "Finish Facebook upload",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2530,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://graph.facebook.com/v27.0/' + $('Select Meta destination').first().json.account + '/video_reels' }}",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({upload_phase:'finish',video_id:$('Start Facebook Page Reel').first().json.body.video_id,video_state:'PUBLISHED',title:$('Claim eligible publication').first().json.title,description:$('Claim eligible publication').first().json.caption}) }}"
+      },
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "BIND_META_GRAPH",
+          "name": "Meta Graph bearer token"
+        }
+      }
+    },
+    {
+      "id": "0293004c-9c55-5866-9ea2-7e01ebcc173e",
+      "name": "Track Facebook publishing",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2760,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const work = $('Claim eligible publication').first().json;\nconst response = $input.first().json;\nconst body = response.body || {};\nconst status = Number(response.statusCode || 0);\nconst id = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(value) ? value : null;\nfunction receipt(outcome, remote = work.remote_id, reason = null) {\n  return [{json: {job: work.job, platform: work.platform, ticket: work.ticket,\n    status: outcome, remote_id: id(remote), reason}}];\n}\nfunction failure() {\n  if ([401,403].includes(status)) return receipt('failed', null, 'credentials');\n  if ([400,404,413,415,422,429].includes(status)) return receipt('failed', null, 'rejected');\n  return receipt('needs_review', null, 'network');\n}\n\nconst video = $('Start Facebook Page Reel').first().json.body.video_id;\nif (status >= 200 && status < 300 && body.success === true) return receipt('processing', video);\nreturn receipt('needs_review', video, [401,403].includes(status) ? 'credentials' : 'unverified');"
+      }
+    },
+    {
+      "id": "cf1f6203-3744-551e-bfd8-ed016609577e",
+      "name": "Check Facebook Reel status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1150,
+        360
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://graph.facebook.com/v27.0/' + $json.remote_id }}",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "status"
+            }
+          ]
+        }
+      },
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "BIND_META_GRAPH",
+          "name": "Meta Graph bearer token"
+        }
+      }
+    },
+    {
+      "id": "08b2189b-5a50-5d57-96a0-03a8c3576d73",
+      "name": "Classify Facebook status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1380,
+        360
+      ],
+      "parameters": {
+        "jsCode": "const work = $('Claim eligible publication').first().json;\nconst response = $input.first().json;\nconst body = response.body || {};\nconst status = Number(response.statusCode || 0);\nconst id = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(value) ? value : null;\nfunction receipt(outcome, remote = work.remote_id, reason = null) {\n  return [{json: {job: work.job, platform: work.platform, ticket: work.ticket,\n    status: outcome, remote_id: id(remote), reason}}];\n}\nfunction failure() {\n  if ([401,403].includes(status)) return receipt('failed', null, 'credentials');\n  if ([400,404,413,415,422,429].includes(status)) return receipt('failed', null, 'rejected');\n  return receipt('needs_review', null, 'network');\n}\n\nconst state = body.status || {};\nif (state.publishing_phase?.publish_status === 'published') return receipt('published');\nif (['error','upload_failed','expired'].includes(state.video_status) ||\n    [state.processing_phase?.status, state.publishing_phase?.status].includes('error'))\n  return receipt('failed', work.remote_id, 'media');\nif ([401,403].includes(status)) return receipt('needs_review', work.remote_id, 'credentials');\nreturn receipt('processing');"
+      }
+    }
+  ],
+  "connections": {
+    "Local export unavailable": {
+      "main": [
+        [
+          {
+            "node": "Save publication outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check publishing schedule": {
+      "main": [
+        [
+          {
+            "node": "Claim eligible publication",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim eligible publication": {
+      "main": [
+        [
+          {
+            "node": "Upload due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload due?": {
+      "main": [
+        [
+          {
+            "node": "Read verified Reel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Status check due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read verified Reel": {
+      "main": [
+        [
+          {
+            "node": "Video available?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video available?": {
+      "main": [
+        [
+          {
+            "node": "Select Meta destination",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Local export unavailable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Meta destination": {
+      "main": [
+        [
+          {
+            "node": "Numeric destination ID?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Destination not configured": {
+      "main": [
+        [
+          {
+            "node": "Save publication outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Numeric destination ID?": {
+      "main": [
+        [
+          {
+            "node": "Start Facebook Page Reel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Destination not configured",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Facebook Page Reel": {
+      "main": [
+        [
+          {
+            "node": "Upload session ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload session ready? · stopped": {
+      "main": [
+        [
+          {
+            "node": "Save publication outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload session ready?": {
+      "main": [
+        [
+          {
+            "node": "Attach Reel bytes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upload session ready? · stopped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Reel bytes": {
+      "main": [
+        [
+          {
+            "node": "Send video bytes to Meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send video bytes to Meta": {
+      "main": [
+        [
+          {
+            "node": "Meta received the file?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meta received the file? · stopped": {
+      "main": [
+        [
+          {
+            "node": "Save publication outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meta received the file?": {
+      "main": [
+        [
+          {
+            "node": "Finish Facebook upload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Meta received the file? · stopped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Track Facebook publishing": {
+      "main": [
+        [
+          {
+            "node": "Save publication outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finish Facebook upload": {
+      "main": [
+        [
+          {
+            "node": "Track Facebook publishing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status check due?": {
+      "main": [
+        [
+          {
+            "node": "Check Facebook Reel status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Facebook status": {
+      "main": [
+        [
+          {
+            "node": "Save publication outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Facebook Reel status": {
+      "main": [
+        [
+          {
+            "node": "Classify Facebook status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  }
+}

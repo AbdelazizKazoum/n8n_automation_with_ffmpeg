@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from appearance import PRESETS
 from contracts import Topic
+from shorts_script import ReelStyle, ShortTopic
 
 UTC = timezone.utc
 GRACE_SECONDS = 60
@@ -62,6 +63,7 @@ class Plan(Topic):
     missed_policy: Literal["catch_up_once", "skip"] = "catch_up_once"
     style_mode: Literal["automatic", "preset", "custom"] = "automatic"
     preset: str | None = None
+    reel: ReelStyle | None = None
 
     _zone = field_validator("timezone")(zone)
 
@@ -81,6 +83,11 @@ class Plan(Topic):
         if self.creation_local and self.publishing_local:
             if local_instant(self.publishing_local, self.timezone) < local_instant(self.creation_local, self.timezone):
                 raise ValueError("Intended publication must follow creation")
+        if self.reel:
+            ShortTopic(topic=self.topic, level=self.level, **self.reel.model_dump())
+            if self.provider != "gemini":
+                raise ValueError("Reels use the Gemini production queue")
+            return self
         if self.style_mode == "preset" and self.preset not in PRESETS:
             raise ValueError("Choose an existing look preset")
         if self.style_mode == "custom" and self.visuals is None:
@@ -97,6 +104,7 @@ class Schedule(BaseModel):
     at: str = Field(default="09:00", pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$")
     enabled: bool = False
     missed_policy: Literal["catch_up_once", "skip"] = "catch_up_once"
+    production: Literal["episode", "reel"] = "episode"
 
     _zone = field_validator("timezone")(zone)
 
@@ -129,10 +137,11 @@ class Conflict(Exception):
 
 
 class Planner:
-    def __init__(self, path, resolve, enqueue):
+    def __init__(self, path, resolve, enqueue, enqueue_reel=None):
         self.path = Path(path)
         self.resolve = resolve
         self.enqueue = enqueue
+        self.enqueue_reel = enqueue_reel
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.last_tick = None
         self.last_error = None
@@ -183,7 +192,8 @@ class Planner:
 
     def bulk(self, request_id, plans):
         request_id = str(UUID(request_id))
-        payload = json.dumps([p.model_dump(mode="json") for p in plans], sort_keys=True)
+        inputs = [p.model_dump(mode="json", exclude={"reel"} if p.reel is None else None) for p in plans]
+        payload = json.dumps(inputs, sort_keys=True)
         with self.connect() as db:
             prior = db.execute("SELECT payload,result FROM requests WHERE id=?", (request_id,)).fetchone()
             if prior:
@@ -191,8 +201,8 @@ class Planner:
                     raise Conflict("This request ID was already used with different topics")
                 return json.loads(prior[1])
             result = []
-            for plan in plans:
-                record = dict(plan.model_dump(mode="json"), id=secrets.token_hex(12), revision=1, created=stamp(utcnow()))
+            for plan in inputs:
+                record = dict(plan, id=secrets.token_hex(12), revision=1, created=stamp(utcnow()))
                 self._save(db, "plan", record)
                 result.append(record)
             db.execute("INSERT INTO requests VALUES (?,?,?)", (request_id, payload, json.dumps(result)))
@@ -224,7 +234,7 @@ class Planner:
             except KeyError:
                 old = None
             if old:
-                if any(old[k] != v for k, v in value.model_dump().items()):
+                if any(old.get(k, "episode" if k == "production" else None) != v for k, v in value.model_dump().items()):
                     raise Conflict("Schedule ID already exists with different settings")
                 return old
             record = dict(value.model_dump(), id=id, revision=1, created=stamp(now or utcnow()))
@@ -233,21 +243,28 @@ class Planner:
             return record
 
     def _reserve(self, db, plan, due, schedule_id=None):
-        data = Plan.model_validate({k: plan[k] for k in Plan.model_fields})
-        topic = Topic.model_validate(data.model_dump())
-        if data.style_mode == "preset":
-            topic.visuals = PRESETS[data.preset]
-        elif data.style_mode == "automatic":
-            topic.visuals = None
-        topic = self.resolve(topic)
-        plan.update(state="submitting", episode_id="ep-" + secrets.token_hex(6),
+        data = Plan.model_validate({k: plan[k] for k in Plan.model_fields if k in plan})
+        prefix = "reel-" if data.reel else "ep-"
+        if data.reel:
+            topic = ShortTopic(topic=data.topic, level=data.level, **data.reel.model_dump())
+        else:
+            topic = Topic.model_validate(data.model_dump())
+            if data.style_mode == "preset":
+                topic.visuals = PRESETS[data.preset]
+            elif data.style_mode == "automatic":
+                topic.visuals = None
+            topic = self.resolve(topic)
+        plan.update(state="submitting", episode_id=prefix + secrets.token_hex(6),
                     submission=topic.model_dump(mode="json"), due=due, schedule_id=schedule_id,
                     revision=plan["revision"] + 1)
         self._save(db, "plan", plan)
 
     def _deliver(self, plan):
         try:
-            self.enqueue(Topic.model_validate(plan["submission"]), plan["episode_id"])
+            if plan["episode_id"].startswith("reel-"):
+                self.enqueue_reel(ShortTopic.model_validate(plan["submission"]), plan["episode_id"])
+            else:
+                self.enqueue(Topic.model_validate(plan["submission"]), plan["episode_id"])
         except Exception as exc:
             # Persist a safe summary, never an HTTP response, credential or private payload.
             with self.connect() as db:
@@ -296,6 +313,7 @@ class Planner:
                     schedule = due_schedules[0]
                     late = (now - datetime.fromisoformat(schedule["next_due"])).total_seconds() > GRACE_SECONDS
                     eligible = [p for p in plans if p["state"] == "active" and not p["creation_local"]
+                                and bool(p.get("reel")) == (schedule.get("production") == "reel")
                                 and (not schedule["group"] or p["group"] == schedule["group"])]
                     outcome = "skipped" if late and schedule["missed_policy"] == "skip" else "empty"
                     if outcome != "skipped" and eligible:

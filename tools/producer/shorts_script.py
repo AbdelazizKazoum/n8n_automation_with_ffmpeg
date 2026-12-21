@@ -44,10 +44,8 @@ CHARACTERS = {
 }
 
 
-class ShortTopic(BaseModel):
+class ReelStyle(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    topic: str = Field(min_length=4, max_length=600)
-    level: Literal["A1", "A2", "B1"] = "A2"
     format: Literal["conversation", "podcast"] = "conversation"
     recording_mode: Literal["continuous", "custom"] = "continuous"
     target_seconds: Literal[60, 90, 105, 120, 180, 240, 300] = 105
@@ -83,7 +81,7 @@ class ShortTopic(BaseModel):
                     values.setdefault(outfit, "casual")
         return values
 
-    @field_validator("topic", "left_name", "right_name", mode="before")
+    @field_validator("left_name", "right_name", mode="before")
     @classmethod
     def trim(cls, value):
         return " ".join(value.split()) if isinstance(value, str) else value
@@ -97,6 +95,16 @@ class ShortTopic(BaseModel):
         if (CHARACTERS[self.left_character]["child"] and self.emma_outfit not in CHILD_OUTFITS) or (CHARACTERS[self.right_character]["child"] and self.lucas_outfit not in CHILD_OUTFITS):
             raise ValueError("Choose an everyday outfit for child characters")
         return self
+
+
+class ShortTopic(ReelStyle):
+    topic: str = Field(min_length=4, max_length=600)
+    level: Literal["A1", "A2", "B1"] = "A2"
+
+    @field_validator("topic", mode="before")
+    @classmethod
+    def trim_topic(cls, value):
+        return cls.trim(value)
 
 
 def script_targets(settings):

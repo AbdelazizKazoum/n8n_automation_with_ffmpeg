@@ -41,6 +41,22 @@ Jobs and organized exports live under `assets/french-conversation/`, along
 with uploaded images and approved custom voices. See the
 [service runbook](tools/shorts-service/README.md) for setup, backups and recovery.
 
+### Planning and posting
+
+In [Studio Planner](http://localhost:8092/app/), choose **Everyday Reel** or
+**Mini podcast** when creating a plan. Set an individual creation time or use a
+weekly Reels schedule. Open the finished job from **Reels** or **Open Reel**.
+
+Use **Posting details** in either app to copy the title, caption and tags.
+Studio Planner also lets you edit and save them. New exports get Gemini copy
+based on the dialogue, with shared channel tags and episode-specific tags.
+The local template is available while generation runs or if it fails.
+
+For TikTok, download the MP4 and copy its posting details for manual upload.
+For YouTube Shorts, Instagram and Facebook, you can approve immediate or
+scheduled posting after configuring the
+[n8n upload workers](tools/shorts-service/README.md#reels-publishing).
+
 ### Recording and pacing
 
 **Continuous two-speaker conversation** is the default. One request writes the

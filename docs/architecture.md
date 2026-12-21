@@ -56,6 +56,13 @@ normalizes the writer's `chunks[{fr,en,ar}]` to per-language arrays and turn
 text. Older jobs can still load French/English scripts. Chromium preflight
 checks caption fit before recording.
 
+The planner reserves a stable Reels ID and submits the frozen settings to
+`shorts_main.py`. The Reels store treats replays as idempotent handoffs.
+`shorts_posting.py` stores editable `posting.json` and per-platform
+`publications.json` beside each job. The existing Gemini worker drafts from the
+finished script using a separate ticket. The three opt-in upload workers lease
+approved exports and return remote receipts or a review status.
+
 New jobs select `gemini-3.8-flash-tts` explicitly. Continuous mode sends the whole
 two-speaker conversation in one voice request, with speaker/style metadata separate
 from the spoken French. Native 24 kHz mono PCM WAV bytes are preserved. Saved jobs

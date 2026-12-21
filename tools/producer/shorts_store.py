@@ -1,15 +1,27 @@
 """Atomic, separate persisted Reels jobs. No podcast state is opened here."""
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import re
 import secrets
+import shutil
 
 
-def save(path, data):
+def save(path, data, *, durable=False):
     temp = path.with_name(path.name + ".tmp")
-    temp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+    with temp.open("w", encoding="utf-8") as handle:
+        handle.write(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+        if durable:
+            handle.flush()
+            os.fsync(handle.fileno())
     temp.replace(path)
+    if durable:
+        descriptor = os.open(path.parent, os.O_RDONLY)
+        try:
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
 
 
 def load(path):
@@ -34,13 +46,38 @@ class Store:
         return sorted((load(p) for p in (self.root / "jobs").glob("reel-*/job.json")),
                       key=lambda j: j["created"])
 
-    def create(self, settings):
-        id_ = "reel-" + secrets.token_hex(6)
+    def create(self, settings, id_=None, background=None, **fields):
+        id_ = id_ or "reel-" + secrets.token_hex(6)
+        if not re.fullmatch(r"reel-[0-9a-f]{12}", id_):
+            raise ValueError("Invalid Reel ID")
         folder = self.root / "jobs" / id_
-        folder.mkdir()
+        if (folder / "job.json").is_file():
+            job = self.get(id_)
+            if job["settings"] != settings:
+                raise ValueError("Reel ID already belongs to a different plan")
+            return job
+        folder.mkdir(exist_ok=True)
+        durable_files = [folder / "job.json"]
+        if background:
+            temporary = folder / "background.tmp"
+            shutil.copyfile(background, temporary)
+            image = folder / "background.jpg"
+            temporary.replace(image)
+            durable_files.append(image)
         job = dict(id=id_, created=datetime.now(timezone.utc).isoformat(),
-                   settings=settings, stage="catalog", version=1)
+                   settings=settings, stage="catalog", version=1, **fields)
+        for path in durable_files[1:]:
+            with path.open("rb") as handle:
+                os.fsync(handle.fileno())
         self.write(job)
+        with durable_files[0].open("rb") as handle:
+            os.fsync(handle.fileno())
+        for directory in (folder, folder.parent):
+            descriptor = os.open(directory, os.O_RDONLY)
+            try:
+                os.fsync(descriptor)
+            finally:
+                os.close(descriptor)
         return job
 
     def write(self, job):

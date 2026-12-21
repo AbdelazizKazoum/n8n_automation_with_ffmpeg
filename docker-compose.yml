@@ -85,6 +85,8 @@ services:
       - XDG_CONFIG_HOME=/tmp/sfe-reels-config
       - XDG_CACHE_HOME=/tmp/sfe-reels-cache
       - SHORTS_DATA=/repo/assets/french-conversation
+      - REELS_PUBLISH_WORKER_KEY=${REELS_PUBLISH_WORKER_KEY:-}
+      - REELS_FACEBOOK_MAX_SECONDS=${REELS_FACEBOOK_MAX_SECONDS:-90}
     volumes:
       - ./assets/french-conversation:/repo/assets/french-conversation
     shm_size: '256mb'

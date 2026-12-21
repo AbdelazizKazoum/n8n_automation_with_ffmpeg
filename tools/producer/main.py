@@ -24,6 +24,7 @@ from pydantic import BaseModel
 from contracts import Topic
 from scheduler import Planner
 from planner_api import router as planner_router
+from planner_reels import enqueue_reel, router as reels_router
 import imageio_ffmpeg
 
 from planning import save, write
@@ -39,7 +40,7 @@ planner=None
 @asynccontextmanager
 async def lifespan(app):
     global planner
-    planner=Planner(os.environ.get("PLANNER_DB","/planner/plans.sqlite3"),resolve_planned,enqueue)
+    planner=Planner(os.environ.get("PLANNER_DB","/planner/plans.sqlite3"),resolve_planned,enqueue,enqueue_reel)
     stop=threading.Event()
     def run():
         while not stop.is_set():
@@ -63,6 +64,7 @@ async def lifespan(app):
 app=FastAPI(docs_url=None,redoc_url=None,lifespan=lifespan)
 app.add_middleware(TrustedHostMiddleware,allowed_hosts=["localhost","127.0.0.1","lesson-producer"])
 app.include_router(planner_router(lambda:planner,SCHEDULER_ENABLED))
+app.include_router(reels_router())
 UI_ROOT=Path(os.environ.get("PLANNER_UI","/app/planner-ui"))
 if UI_ROOT.is_dir():
     app.mount("/app",StaticFiles(directory=UI_ROOT,html=True),name="planner-ui")

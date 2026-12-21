@@ -35,6 +35,55 @@ Arabic captions, artwork or caption styling, update the source and run
 `docker compose up -d --build shorts-service` while Reels is idle. Reimport
 and publish the worker when its workflow template changes.
 
+## Reels publishing
+
+The Studio Planner hands verified Reels to the inactive templates in
+`workflows/reels-publish-*.json`. Manual posting materials and Gemini drafts
+work independently of the upload workers.
+
+1. Generate a unique shared token and set `REELS_PUBLISH_WORKER_KEY` in the
+   local Compose environment. Recreate `shorts-service`. Create an n8n Header
+   Auth credential with header name `X-Reels-Worker` and the same value.
+2. In the installed Meta workflows, replace the ID placeholder in **Select
+   Meta destination**. Instagram also needs the same ID in the **Publish
+   Instagram Reel** URL. On a fresh installation, generate copies with the IDs
+   prefilled and import the destinations you intend to enable:
+
+   ```sh
+   python3 tools/shorts-service/build-publish-workflows.py /tmp/reels-publishing \
+     --instagram-id YOUR_INSTAGRAM_ACCOUNT_ID --facebook-id YOUR_FACEBOOK_PAGE_ID
+   ```
+
+3. Bind the worker credential to the **Claim eligible publication** and
+   **Save publication outcome** nodes. For YouTube, bind the YouTube OAuth2
+   credential for your channel to all three Google nodes. For Facebook, use
+   the target Page's access token. For Instagram, use the token authorized
+   for the linked professional account via Facebook Login. In each Meta
+   workflow, bind Header Auth credentials to the platform nodes with
+   `Authorization: Bearer <access token>` on Graph requests and
+   `Authorization: OAuth <access token>` on the binary transfer. Confirm app
+   permissions and approval for the accounts you will use.
+4. Publish the configured workflows in n8n to enable the minute poll. Start
+   YouTube tests with **Private** selected. Instagram and Facebook API
+   completion publishes to the configured account. Keep workflows inactive
+   until their destination and credentials are confirmed.
+
+The queue checks the actual exported duration. YouTube Shorts are capped at
+180 seconds. The Facebook upload route uses a conservative 90-second
+configured ceiling. Change `REELS_FACEBOOK_MAX_SECONDS` only after confirming
+the connected Page accepts the intended range. For longer videos use a shorter
+cut or a platform's manual upload path. The app preserves your MP4 and cover.
+[YouTube Shorts eligibility](https://support.google.com/youtube/answer/15424877),
+[YouTube upload API](https://developers.google.com/youtube/data/reference/rest/v3/videos/insert),
+[Instagram publishing](https://developers.facebook.com/docs/instagram-platform/instagram-api-with-facebook-login/content-publishing/),
+[Facebook Reels publishing](https://developers.facebook.com/docs/graph-api/reference/page/video_reels/)
+
+A queued publication can be cancelled. A failed publication can be approved
+again after fixing the cause. If the app reports **Needs review**, check the
+destination account and the saved remote ID before posting manually. The
+worker stops automatic retries when an upload might already have succeeded.
+Backups of the Reels jobs retain both posting details and publication state.
+
 ## Recovery
 
 **Generation details** distinguishes request rejection (HTTP 400), quota/rate

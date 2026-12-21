@@ -10,7 +10,7 @@
 [hidden]{display:none!important}#podcast-options{padding:14px;background:#f4f7f1;border-radius:10px}#podcast-options .checkbox{margin-top:12px}
 </style>
 <main>
-<header><div><h1>Reels studio</h1><p>Speak French Easy · Instagram & TikTok</p></div><a href="http://localhost:8092">Podcast planner ↗</a></header>
+<header><div><h1>Reels studio</h1><p>Speak French Easy · Instagram & TikTok</p></div><a href="http://localhost:8092">Studio Planner ↗</a></header>
 <div class="layout"><section><h2>Create a Reel</h2>
 <form id="create-form">
 <label>Topic<textarea name="topic" rows="3" required minlength="4" maxlength="600" placeholder="A visitor arrives at a company for an appointment and asks the receptionist for help."></textarea></label>
@@ -31,7 +31,7 @@
 <label><span id="right-outfit-label">Lucas’s outfit</span><select name="lucas_outfit" id="lucas-outfit"></select></label>
 </div>
 <div class="actions"><button id="create" type="submit">Create Reel</button><button id="preview" class="secondary" type="button">Preview styling</button></div>
-<p class="note">French voices · English translations · word highlighting · channel watermark</p>
+<p class="note">French voices · English and Arabic translations · word highlighting</p>
 <p class="note">Creation uses your n8n Gemini connection. Final length depends on the recording. Exports are ready for your review and posting.</p>
 <p id="form-status" role="status"></p>
 </form></section>
@@ -56,7 +56,7 @@ async function api(url,settings={}){const response=await fetch(url,{headers:{'Co
 function el(tag,text,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;}
 function fileURL(job,name){return '/jobs/'+job.id+'/files/'+name;}
 function renderJobs(jobs){
-  const active=document.activeElement;if(active?.closest('#jobs details'))return;
+  const active=document.activeElement;if(active?.closest('#jobs details')||document.querySelector('#jobs details.posting-details[open]'))return;
   const key=JSON.stringify(jobs);if(key===lastJobs)return;lastJobs=key;
   $('jobs').replaceChildren();if(!jobs.length){$('jobs').append(el('p','Your first conversation will appear here.','empty'));return;}
   for(const job of jobs){
@@ -68,9 +68,40 @@ function renderJobs(jobs){
     if(job.voice_progress&&job.stage==='voice')card.append(el('p',`${job.voice_progress.completed} of ${job.voice_progress.total} dialogue turns recorded`,'note'));
     if(job.duration_note)card.append(el('p',job.duration_note,'note'));
     const files=el('div',undefined,'downloads');for(const [name,label] of [['video.mp4','Download video'],['review.html','Interactive review'],['dialogue.md','Dialogue'],['dialogue.wav','Saved audio'],['script.json','Script'],['remote-validation.json','Generation details'],['voice-validation.json','Voice pace details'],['alignment-validation.json','Alignment details'],['dialogue-fr.srt','French SRT'],['dialogue-en.srt','English SRT'],['dialogue-ar.srt','Arabic SRT']])if(job.files.includes(name)){const a=el('a',label);a.href=fileURL(job,name)+(name==='video.mp4'?'?download=true':'');if(name!=='video.mp4'){a.target='_blank';a.rel='noopener';}files.append(a);}card.append(files);
-    if(job.stage==='ready'){const video=el('video');video.controls=true;video.preload='none';video.src=fileURL(job,'video.mp4');video.poster=fileURL(job,'thumbnail.jpg');card.append(video);}
+    if(job.stage==='ready'){
+      const video=el('video');video.controls=true;video.preload='none';video.src=fileURL(job,'video.mp4');video.poster=fileURL(job,'thumbnail.jpg');card.append(video);
+      const details=el('details',undefined,'posting-details'),summary=el('summary','Posting details'),content=el('div'),status=el('p','','note');
+      details.append(summary,content,status);card.append(details);
+      details.ontoggle=async()=>{
+        if(!details.open)return;
+        content.replaceChildren();
+        status.textContent='Loading posting details…';
+        try{
+          const state=await (await api('/jobs/'+job.id+'/posting')).json();
+          const select=el('select');select.setAttribute('aria-label','Posting platform');
+          for(const [id,label] of [['youtube','YouTube Shorts'],['instagram','Instagram'],['facebook','Facebook'],['tiktok','TikTok']])select.add(new Option(label,id));
+          const values=el('div'),planner=el('a','Edit or schedule in Studio Planner ↗');
+          const plannerUrl=new URL('/app/',location.origin);plannerUrl.port='8092';plannerUrl.searchParams.set('tab','reels');plannerUrl.searchParams.set('reel',job.id);planner.href=plannerUrl.href;
+          function show(){
+            values.replaceChildren();
+            const copy=state.draft.platforms[select.value];
+            const tags=select.value==='instagram'?copy.tags.slice(0,5):copy.tags;
+            const hashtags=tags.map(tag=>tag.replace(/[^\p{L}\p{N}_]/gu,'')).filter(Boolean).map(tag=>'#'+tag);
+            const caption=[copy.description,hashtags.join(' ')].filter(Boolean).join('\n\n');
+            for(const [label,text] of [['Title',copy.title],['Caption',caption],['Tags',copy.tags.join(', ')] ]){
+              const field=el('label',label),value=el('textarea'),button=el('button','Copy '+label.toLowerCase(),'secondary');
+              value.readOnly=true;value.rows=label==='Caption'?4:1;value.style.minHeight='0';value.value=text;field.append(value);
+              button.type='button';button.onclick=async()=>{try{await navigator.clipboard.writeText(text);status.textContent=label+' copied.';}catch{value.select();status.textContent='Copy the selected text.';}};
+              values.append(field,button);
+            }
+          }
+          select.onchange=show;show();content.append(select,values,planner);
+          status.textContent=state.generation==='queued'?'Gemini is preparing posting details.':state.generation_error||'';
+        }catch(error){status.textContent=error.message;}
+      };
+    }
     if(job.error&&['script','preflight'].includes(job.stage)){
-      const detail=el('details'),summary=el('summary','Edit dialogue before recording'),area=el('textarea');area.setAttribute('aria-label','Dialogue JSON');const note=el('p','Keep matched French/English chunks and alternating speakers.','note'),save=el('button','Save & continue','secondary');
+      const detail=el('details'),summary=el('summary','Edit dialogue before recording'),area=el('textarea');area.setAttribute('aria-label','Dialogue JSON');const note=el('p','Keep matched caption chunks in all saved languages and alternate speakers.','note'),save=el('button','Save & continue','secondary');
       detail.append(summary,note,area,save);detail.ontoggle=async()=>{if(detail.open&&!area.value&&job.files.includes('script.json'))area.value=JSON.stringify(await (await api(fileURL(job,'script.json'))).json(),null,2);};
       save.onclick=async()=>{try{await api('/jobs/'+job.id+'/script',{method:'PUT',body:JSON.stringify({script:JSON.parse(area.value)})});detail.open=false;await refresh();}catch(error){note.textContent=error.message;note.className='error';}};card.append(detail);
     }

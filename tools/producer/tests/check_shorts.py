@@ -1,5 +1,6 @@
 """Offline Reels contracts, ticket ownership, persistence and recovery. No paid calls."""
 import base64
+from datetime import datetime, timedelta, timezone
 import json
 from io import BytesIO
 import os
@@ -54,6 +55,101 @@ class Reels(unittest.TestCase):
         response = self.client.post("/jobs", json=self.settings)
         self.assertEqual(response.status_code, 201)
         return response.json()
+
+    def posting_fixture(self):
+        id_ = self.job()["id"]
+        job = main.store.get(id_)
+        folder = main.store.folder(id_)
+        script = normalize_script(raw_script(arabic=True), job["settings"])
+        save(folder / "script.json", script)
+        save(folder / "verification.json", dict(mediaDecode="passed", width=1080, height=1920, videoSeconds=105))
+        (folder / "video.mp4").write_bytes(b"offline fixture")
+        job.update(stage="ready", writer="test-writer")
+        main.store.write(job)
+        return f"/jobs/{id_}", folder
+
+    def test_posting_template_and_gemini_callback_keep_verified_export(self):
+        path, folder = self.posting_fixture()
+        draft = self.client.get(path + "/posting").json()["draft"]
+        self.assertEqual(set(draft["platforms"]), {"facebook", "instagram", "tiktok", "youtube"})
+        self.assertIn("English and Arabic", draft["platforms"]["tiktok"]["description"])
+        self.assertEqual(self.client.post(path + "/posting/generate", json={}).status_code, 202)
+        work = self.client.post("/dispatch").json()
+        self.assertEqual(work["action"], "posting")
+        self.assertIn("Un rendez-vous", work["body"]["contents"][0]["parts"][0]["text"])
+        result = dict(title="Prendre rendez-vous en français · A1", tags=["rendez-vous", "A1"],
+                      **{platform: f"Un rendez-vous sur {platform}." for platform in draft["platforms"]})
+        candidate = {"content": {"parts": [{"text": json.dumps(result)}]}, "finishReason": "STOP"}
+        callback = dict(id=work["id"], ticket=work["ticket"], status=200, result={"candidates": [candidate]})
+        self.assertEqual(self.client.post("/gemini/result", json=callback).json()["stage"], "ready")
+        self.assertEqual(self.client.post("/gemini/result", json=callback).status_code, 409)
+        fresh = self.client.get(path + "/posting").json()["draft"]
+        self.assertEqual(fresh["source"], "gemini")
+        self.assertIn("rendez-vous", fresh["platforms"]["tiktok"]["tags"])
+        self.assertEqual(self.client.put(path + "/posting", json={"revision": 0, "platforms": draft["platforms"]}).status_code, 409)
+        self.assertEqual((folder / "video.mp4").read_bytes(), b"offline fixture")
+
+    def test_publication_approval_and_ambiguous_upload_survive_restart(self):
+        path, folder = self.posting_fixture()
+        approved = dict(platform="youtube", revision=0, visibility="private", made_for_kids=False)
+        headers = {"X-Reels-Worker": "offline-worker"}
+        with patch.dict(os.environ, {"REELS_PUBLISH_WORKER_KEY": "offline-worker", "REELS_FACEBOOK_MAX_SECONDS": "90"}):
+            self.assertEqual(self.client.post(path + "/publications", json=dict(approved, platform="tiktok")).status_code, 422)
+            self.assertEqual(self.client.post(path + "/publications", json=dict(approved, platform="facebook")).status_code, 422)
+            self.assertEqual(self.client.post(path + "/publications", json=dict(approved, made_for_kids=None)).status_code, 422)
+            due = (datetime.now(timezone.utc) + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M")
+            request = dict(approved, publish_local=due, timezone="UTC")
+            self.assertEqual(self.client.post(path + "/publications", json=request).status_code, 202)
+            self.assertEqual(self.client.post("/publishing/claim/youtube", headers=headers).json()["action"], "idle")
+            self.assertEqual(self.client.post(path + "/publications/youtube/cancel", json={}).status_code, 200)
+            self.assertEqual(self.client.post(path + "/publications", json=approved).status_code, 202)
+            draft = self.client.get(path + "/posting").json()["draft"]
+            draft["platforms"]["youtube"]["title"] = "Title edited after scheduling"
+            self.assertEqual(self.client.put(path + "/posting", json={"revision": 0, "platforms": draft["platforms"]}).status_code, 200)
+            main.store = Store(self.temp.name)
+            self.assertEqual(self.client.post("/publishing/claim/youtube").status_code, 403)
+            claim = self.client.post("/publishing/claim/youtube", headers=headers).json()
+            self.assertEqual(claim["action"], "upload")
+            self.assertIn("Un rendez-vous", claim["title"])
+            self.assertIs(claim["made_for_kids"], False)
+            self.assertEqual(self.client.post("/publishing/claim/youtube", headers=headers).json()["action"], "idle")
+            records = load(folder / "publications.json")
+            records["youtube"]["lease"] = "2000-01-01T00:00:00+00:00"
+            save(folder / "publications.json", records)
+            self.assertEqual(self.client.post("/publishing/claim/youtube", headers=headers).json()["action"], "idle")
+            self.assertEqual(self.client.get(path + "/posting").json()["deliveries"]["youtube"]["status"], "needs_review")
+            self.assertEqual(self.client.post(path + "/publications", json=dict(approved, revision=1)).status_code, 409)
+
+    def test_planner_job_submission_is_idempotent(self):
+        url = "/jobs?plan_id=reel-0123456789ab"
+        first = self.client.post(url, json=self.settings)
+        self.assertEqual(first.status_code, 201)
+        self.assertEqual(self.client.post(url, json=self.settings).json()["id"], first.json()["id"])
+        self.assertEqual(self.client.post(url, json=dict(self.settings, topic="A different appointment")).status_code, 409)
+        self.assertEqual(len(self.client.get("/jobs").json()), 1)
+
+    def test_worker_processing_receipt_links_to_private_short(self):
+        path, folder = self.posting_fixture()
+        headers = {"X-Reels-Worker": "offline-worker"}
+        with patch.dict(os.environ, {"REELS_PUBLISH_WORKER_KEY": "offline-worker"}):
+            approved = dict(platform="youtube", revision=0, visibility="private", made_for_kids=False)
+            self.assertEqual(self.client.post(path + "/publications", json=approved).status_code, 202)
+            claim = self.client.post("/publishing/claim/youtube", headers=headers).json()
+            receipt = {key: claim[key] for key in ("job", "platform", "ticket")}
+            receipt.update(status="processing", remote_id="fixture123")
+            self.assertEqual(self.client.post("/publishing/result", json=receipt, headers=headers).status_code, 200)
+            self.assertEqual(self.client.post("/publishing/result", json=receipt, headers=headers).status_code, 409)
+            records = load(folder / "publications.json")
+            records["youtube"]["due"] = "2000-01-01T00:00:00+00:00"
+            save(folder / "publications.json", records)
+            main.store = Store(self.temp.name)
+            poll = self.client.post("/publishing/claim/youtube", headers=headers).json()
+            self.assertEqual((poll["action"], poll["remote_id"]), ("check", "fixture123"))
+            receipt.update(ticket=poll["ticket"], status="uploaded")
+            self.assertEqual(self.client.post("/publishing/result", json=receipt, headers=headers).status_code, 200)
+            delivery = self.client.get(path + "/posting").json()["deliveries"]["youtube"]
+            self.assertEqual(delivery["url"], "https://www.youtube.com/shorts/fixture123")
+            self.assertEqual(delivery["status"], "uploaded")
 
     def test_input_contract_and_isolation(self):
         for field, value in (("topic", "   "), ("background", "../podcast"), ("left_name", " "),

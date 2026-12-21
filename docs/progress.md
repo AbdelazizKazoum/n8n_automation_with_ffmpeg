@@ -20,6 +20,11 @@ controls and the [service runbook](../tools/shorts-service/README.md) for recove
   and English. Audio stays French. Exports include an Arabic SRT with matching
   cue times. Earlier French/English jobs remain supported with their saved text
   and recordings.
+- Studio Planner supports one-off and weekly Reels creation. Both apps expose
+  posting copy for finished exports, with a template and a Gemini draft.
+  Per-platform approvals queue verified MP4s for opt-in YouTube, Instagram and
+  Facebook workflows. TikTok has manual posting materials. See the
+  [planner guide](planner.md#reels-posting) for the workflow.
 
 Verification included 37 offline Reels checks after Arabic support, 490
 outfit/pose samples for the updated cast, desktop and mobile caption handoffs,
@@ -27,6 +32,9 @@ long-caption preflight and a legacy French/English preview. A synthetic
 recording passed alignment, rendering and export with matching SRT times and
 preserved audio. The final caption design was verified in live adult, child and
 mini-podcast previews. This work made no Gemini requests.
+
+Posting verification passed 41 Reels, 19 scheduler and 7 planner UI tests.
+Chromium displayed manual posting details for a saved export in both apps.
 
 Earlier recovery work confirmed that a timing-stopped Reel could reach
 **Ready** using its original audio after a listening-confirmed Whisper
@@ -44,15 +52,17 @@ correction. The finished Reel was shorter than requested.
 - For paused jobs on another installation, check Whisper readiness, shared
   mounts and job diagnostics there before retrying with saved audio.
   [Recovery steps](../tools/shorts-service/README.md#recovery)
+- Bind destination credentials and verify one upload per configured platform.
+  All three upload workflows are installed inactive in local n8n. Live social
+  publishing and Gemini posting copy still need a connected-account check.
+  [Publishing setup](../tools/shorts-service/README.md#reels-publishing)
 
-Mouth movement is approximate. Posting is manual.
+Mouth movement is approximate.
 
 ## Other pipelines
 
-The folder renderer, planner and long-podcast pipeline were outside this
-session's scope. The planner's durable scheduling and the long podcast's
-approved motion and teaching graphics remain the current production paths.
-See the [planner guide](planner.md) and [motion review](host-motion-prototype.md).
+The long podcast uses the approved motion and teaching graphics.
+See the [motion review](host-motion-prototype.md).
 
 - Review a fresh long-podcast recording for learner pace and clarity. Collect a
   timestamp or screenshot for any remaining scene alignment issue.

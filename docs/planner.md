@@ -17,7 +17,9 @@ The FastAPI lifespan starts a scheduler thread immediately, then checks every
 15 seconds. It only submits due plans into the existing producer queue. The
 published `FrenchTopicsAuto1` workflow continues to call `/dispatch?cloud=true`
 and perform the existing Gemini/local/render stages. Closing the browser has no
-effect. Leaving Docker off postpones work; leaving n8n unpublished queues jobs
+effect. **Everyday Reel** and **Mini podcast** plans freeze their Reels settings
+and hand off the reserved `reel-…` ID to port 8093. Leaving Docker off
+postpones work; leaving n8n unpublished queues jobs
 but prevents stage execution. The UI shows real job stages and errors; it does
 not claim to monitor n8n availability.
 
@@ -39,7 +41,8 @@ semantics; use the planner API for idempotent planning.
   a fixed offset or the browser's timezone. Intended publishing dates are stored
   with the plan and must not precede an explicit creation date.
 - Individual dates select active plans only. Draft/cancelled plans never run.
-  Active topics without dates are eligible for a reusable weekly schedule.
+  Active topics without dates are eligible for a weekly schedule of the same
+  production type. Earlier schedules default to long episodes.
 - A recurring occurrence selects one eligible topic by ascending queue position,
   then creation time and ID, optionally restricted to a collection. Simultaneous
   schedules reserve independently under the database transaction. An empty queue
@@ -55,7 +58,22 @@ semantics; use the planner API for idempotent planning.
   recurring schedule preserves its cursor, so its missed-date policy applies
   when resumed. Changing weekdays/time/timezone resets its next date after now.
 - Each tick reserves up to 25 new items, in addition to replaying its outbox.
-  Publication dates are informational and do not trigger any production action.
+  Intended publication dates prefill the Reels approval form. A finished
+  export and explicit per-platform approval are required before an upload is due.
+
+## Reels posting
+
+Open **Reels** or follow **Open Reel** from a submitted plan. A ready Reel has
+downloads and editable titles, descriptions and tags for YouTube Shorts,
+Instagram, Facebook and TikTok. New exports get a Gemini draft from the saved
+dialogue and shared channel tags. A local template is available immediately
+and for earlier exports. Use **Copy caption** for a description with hashtags.
+
+YouTube Shorts, Instagram and Facebook can use the opt-in n8n workers.
+Choose the platform, review the video and save its posting details, optionally
+set a date, then approve. Each queue entry freezes the reviewed text. YouTube
+also asks for visibility and audience. TikTok posting materials are available
+for manual upload. [Worker setup and recovery](../tools/shorts-service/README.md#reels-publishing)
 
 ## API
 
@@ -86,8 +104,6 @@ start the producer; do not delete reservations to resolve a stopped episode.
 Use `PLANNER_SCHEDULER_ENABLED=0` to inspect/edit plans without new scheduled
 handoffs. This does not stop n8n processing already queued jobs.
 
-YouTube OAuth/token storage, channel selection, metadata review, resumable upload,
-remote video IDs, publication scheduling and remote status reconciliation are
-future work. Every finished episode is currently labelled **not published**.
+Publishing long episodes is outside the Reels workflow.
 The approved Python animation and graphics remain in use; the polished Remotion
 experiment is paused and its files are retained.

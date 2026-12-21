@@ -1,0 +1,683 @@
+{
+  "id": "SFE-youtube-publish",
+  "name": "Speak French Easy · Publish YouTube Shorts",
+  "active": false,
+  "nodes": [
+    {
+      "id": "4975ff70-1bf1-5bf0-863f-9de792a8839b",
+      "name": "Check publishing schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "be138d7a-3843-5be6-81f4-0d002a76b3b1",
+      "name": "Claim eligible publication",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        230,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://shorts-service:8093/publishing/claim/youtube",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "BIND_REELS_WORKER",
+          "name": "Reels publishing worker"
+        }
+      }
+    },
+    {
+      "id": "12558fe6-29e1-5a6f-83fc-b11ccf784c60",
+      "name": "Upload due?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        460,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a9d0e186-03ec-54dc-9d1d-d4385cde2b9d",
+              "leftValue": "={{ $json.action === 'upload' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ed8e7a87-4ede-5cbb-930b-6fe27d21f7b8",
+      "name": "Status check due?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        690,
+        360
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a10427b6-c555-571e-b89a-c7ea6a4c7979",
+              "leftValue": "={{ $json.action === 'check' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "87ca4ee5-01b6-5b2f-9408-9d1fad4063b9",
+      "name": "Read verified Reel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        690,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'http://shorts-service:8093/jobs/' + $json.job + '/files/video.mp4' }}",
+        "options": {
+          "timeout": 540000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "b85f27f6-fcca-548c-9982-633e069f96ee",
+      "name": "Video available?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        920,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7c391acb-8455-5a3f-a651-abbf5f9b0ee9",
+              "leftValue": "={{ Boolean($binary && $binary.data) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7fb12fd2-3291-50ff-b63a-f72f4c3de4ed",
+      "name": "Save publication outcome",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3680,
+        540
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://shorts-service:8093/publishing/result",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "BIND_REELS_WORKER",
+          "name": "Reels publishing worker"
+        }
+      }
+    },
+    {
+      "id": "c8a91ea3-a6df-524f-8dfb-c3a9cc49119c",
+      "name": "Local export unavailable",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1150,
+        180
+      ],
+      "parameters": {
+        "jsCode": "const work = $('Claim eligible publication').first().json;\nconst response = $input.first().json;\nconst body = response.body || {};\nconst status = Number(response.statusCode || 0);\nconst id = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(value) ? value : null;\nfunction receipt(outcome, remote = work.remote_id, reason = null) {\n  return [{json: {job: work.job, platform: work.platform, ticket: work.ticket,\n    status: outcome, remote_id: id(remote), reason}}];\n}\nfunction failure() {\n  if ([401,403].includes(status)) return receipt('failed', null, 'credentials');\n  if ([400,404,413,415,422,429].includes(status)) return receipt('failed', null, 'rejected');\n  return receipt('needs_review', null, 'network');\n}\nreturn receipt(\"failed\", null, \"media\");"
+      }
+    },
+    {
+      "id": "4b9ad632-c0d5-5da7-b769-9de351fbb5d3",
+      "name": "Start resumable upload",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1150,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.googleapis.com/upload/youtube/v3/videos",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "youTubeOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({snippet:{title:$('Claim eligible publication').first().json.title, description:$('Claim eligible publication').first().json.description, tags:$('Claim eligible publication').first().json.tags,categoryId:'27', defaultAudioLanguage:'fr'}, status:{privacyStatus:$('Claim eligible publication').first().json.visibility,selfDeclaredMadeForKids:$('Claim eligible publication').first().json.made_for_kids}}) }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "uploadType",
+              "value": "resumable"
+            },
+            {
+              "name": "part",
+              "value": "snippet,status"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Upload-Content-Type",
+              "value": "video/mp4"
+            },
+            {
+              "name": "X-Upload-Content-Length",
+              "value": "={{ String($('Claim eligible publication').first().json.size) }}"
+            }
+          ]
+        }
+      },
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "BIND_YOUTUBE_OAUTH",
+          "name": "YouTube Shorts OAuth"
+        }
+      }
+    },
+    {
+      "id": "404db9df-2b1f-5b1f-a67e-a4dc5b9228dc",
+      "name": "Google upload URL?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1380,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "668e886b-f128-5ddc-8c21-18522dbe2e7d",
+              "leftValue": "={{ $json.statusCode === 200 && /^https:\\/\\/(www|youtube)\\.googleapis\\.com\\/upload\\/youtube\\/v3\\/videos(?:\\?|$)/.test(($json.headers?.location || $json.headers?.Location || '')) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6c608214-60e5-526a-bd6a-299d9e2b3ac2",
+      "name": "Google upload URL? · stopped",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1380,
+        180
+      ],
+      "parameters": {
+        "jsCode": "const work = $('Claim eligible publication').first().json;\nconst response = $input.first().json;\nconst body = response.body || {};\nconst status = Number(response.statusCode || 0);\nconst id = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(value) ? value : null;\nfunction receipt(outcome, remote = work.remote_id, reason = null) {\n  return [{json: {job: work.job, platform: work.platform, ticket: work.ticket,\n    status: outcome, remote_id: id(remote), reason}}];\n}\nfunction failure() {\n  if ([401,403].includes(status)) return receipt('failed', null, 'credentials');\n  if ([400,404,413,415,422,429].includes(status)) return receipt('failed', null, 'rejected');\n  return receipt('needs_review', null, 'network');\n}\nreturn failure();"
+      }
+    },
+    {
+      "id": "f0b26506-c156-5b2b-bf39-f7773ed6ca2e",
+      "name": "Attach Reel to session",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1610,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const response = $input.first().json; return [{json:{url:response.headers.location || response.headers.Location}, binary:$('Read verified Reel').first().binary}];"
+      }
+    },
+    {
+      "id": "7cd8a06d-29d8-555e-95ed-25c36fefd47a",
+      "name": "Transfer Reel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1840,
+        0
+      ],
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $json.url }}",
+        "options": {
+          "timeout": 540000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "youTubeOAuth2Api",
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "video/mp4"
+            },
+            {
+              "name": "Content-Length",
+              "value": "={{ String($('Claim eligible publication').first().json.size) }}"
+            }
+          ]
+        }
+      },
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "BIND_YOUTUBE_OAUTH",
+          "name": "YouTube Shorts OAuth"
+        }
+      }
+    },
+    {
+      "id": "215e8e80-5ee0-5626-b1e6-95160e1aa0f2",
+      "name": "Record YouTube video ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2070,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const work = $('Claim eligible publication').first().json;\nconst response = $input.first().json;\nconst body = response.body || {};\nconst status = Number(response.statusCode || 0);\nconst id = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(value) ? value : null;\nfunction receipt(outcome, remote = work.remote_id, reason = null) {\n  return [{json: {job: work.job, platform: work.platform, ticket: work.ticket,\n    status: outcome, remote_id: id(remote), reason}}];\n}\nfunction failure() {\n  if ([401,403].includes(status)) return receipt('failed', null, 'credentials');\n  if ([400,404,413,415,422,429].includes(status)) return receipt('failed', null, 'rejected');\n  return receipt('needs_review', null, 'network');\n}\nreturn status >= 200 && status < 300 && id(body.id) ? receipt(\"processing\", body.id) : failure();"
+      }
+    },
+    {
+      "id": "4ac7bff7-5730-5db5-b686-ecef1c40462c",
+      "name": "Check YouTube processing",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1150,
+        360
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/youtube/v3/videos",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "youTubeOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "part",
+              "value": "status,processingDetails"
+            },
+            {
+              "name": "id",
+              "value": "={{ $json.remote_id }}"
+            }
+          ]
+        }
+      },
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "BIND_YOUTUBE_OAUTH",
+          "name": "YouTube Shorts OAuth"
+        }
+      }
+    },
+    {
+      "id": "6dfe8fbe-d708-5e6b-8d5c-233bf4250dd7",
+      "name": "Classify YouTube status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1380,
+        360
+      ],
+      "parameters": {
+        "jsCode": "const work = $('Claim eligible publication').first().json;\nconst response = $input.first().json;\nconst body = response.body || {};\nconst status = Number(response.statusCode || 0);\nconst id = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(value) ? value : null;\nfunction receipt(outcome, remote = work.remote_id, reason = null) {\n  return [{json: {job: work.job, platform: work.platform, ticket: work.ticket,\n    status: outcome, remote_id: id(remote), reason}}];\n}\nfunction failure() {\n  if ([401,403].includes(status)) return receipt('failed', null, 'credentials');\n  if ([400,404,413,415,422,429].includes(status)) return receipt('failed', null, 'rejected');\n  return receipt('needs_review', null, 'network');\n}\n\nconst video = body.items?.[0];\nif (!video) return [401,403].includes(status) ? receipt(\"needs_review\", work.remote_id, \"credentials\") : receipt(\"processing\");\nif ([\"failed\",\"rejected\",\"deleted\"].includes(video.status?.uploadStatus) ||\n    [\"failed\",\"terminated\"].includes(video.processingDetails?.processingStatus)) return receipt(\"failed\", work.remote_id, \"media\");\nif (video.status?.uploadStatus === \"processed\" || video.processingDetails?.processingStatus === \"succeeded\") {\n  return receipt(video.status?.privacyStatus === \"public\" ? \"published\" : \"uploaded\");\n}\nreturn receipt(\"processing\");"
+      }
+    }
+  ],
+  "connections": {
+    "Local export unavailable": {
+      "main": [
+        [
+          {
+            "node": "Save publication outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check publishing schedule": {
+      "main": [
+        [
+          {
+            "node": "Claim eligible publication",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim eligible publication": {
+      "main": [
+        [
+          {
+            "node": "Upload due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload due?": {
+      "main": [
+        [
+          {
+            "node": "Read verified Reel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Status check due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read verified Reel": {
+      "main": [
+        [
+          {
+            "node": "Video available?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video available?": {
+      "main": [
+        [
+          {
+            "node": "Start resumable upload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Local export unavailable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start resumable upload": {
+      "main": [
+        [
+          {
+            "node": "Google upload URL?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google upload URL? · stopped": {
+      "main": [
+        [
+          {
+            "node": "Save publication outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google upload URL?": {
+      "main": [
+        [
+          {
+            "node": "Attach Reel to session",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Google upload URL? · stopped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Reel to session": {
+      "main": [
+        [
+          {
+            "node": "Transfer Reel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record YouTube video ID": {
+      "main": [
+        [
+          {
+            "node": "Save publication outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transfer Reel": {
+      "main": [
+        [
+          {
+            "node": "Record YouTube video ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status check due?": {
+      "main": [
+        [
+          {
+            "node": "Check YouTube processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify YouTube status": {
+      "main": [
+        [
+          {
+            "node": "Save publication outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check YouTube processing": {
+      "main": [
+        [
+          {
+            "node": "Classify YouTube status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  }
+}

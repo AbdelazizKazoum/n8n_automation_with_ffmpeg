@@ -56,6 +56,27 @@ class Tests(unittest.TestCase):
         self.assertEqual(len(main.jobs()), 1)
         self.assertEqual([p["state"] for p in self.store.snapshot()["plans"]], ["draft", "cancelled", "submitted"])
 
+    def test_reel_handoff_and_matching_recurring_schedule(self):
+        calls = []
+        self.store = Planner(self.root / "planner" / "plans.sqlite3", main.resolve_planned, main.enqueue,
+                             lambda data, id_: calls.append((data.model_dump(), id_)))
+        ordinary = self.add(state="active", position=0)
+        reel = self.add(state="active", position=1, level="A1", reel={"target_seconds": 105})
+        self.schedule()
+        self.store.tick(NOW)
+        plans = {plan["id"]: plan for plan in self.store.snapshot()["plans"]}
+        self.assertTrue(plans[ordinary["id"]]["episode_id"].startswith("ep-"))
+        self.assertFalse(calls)
+        self.schedule(production="reel")
+        self.store.tick(NOW)
+        self.store.tick(NOW)
+        self.assertEqual(len(calls), 1)
+        data, id_ = calls[0]
+        self.assertTrue(id_.startswith("reel-"))
+        self.assertEqual(data["target_seconds"], 105)
+        plans = {plan["id"]: plan for plan in self.store.snapshot()["plans"]}
+        self.assertEqual(plans[reel["id"]]["episode_id"], id_)
+
     def test_restart_repeated_ticks_and_frozen_styling(self):
         original = self.individual()
         self.store.tick(NOW)

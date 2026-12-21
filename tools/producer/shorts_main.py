@@ -10,13 +10,14 @@ import threading
 import time
 import wave
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 import shorts_render as media
 import shorts_voices as slow_voices
+import shorts_posting as posting
 from shorts_script import (ShortTopic, BACKGROUNDS, OUTFITS, CHILD_OUTFITS, ROLES, FORMATS, RECORDING_MODES, PODCAST_SETS, DURATIONS, CHARACTERS, writing_body,
                            TTS_MODEL, voice_body, response_script, normalize_script, save_audio)
 from shorts_store import Store, load, save
@@ -58,6 +59,8 @@ def local_step(job):
             media.render(folder)
         elif job["stage"] == "export":
             media.export(store, job)
+            if job.get("writer") and not (folder / "posting.json").is_file():
+                job["posting_requested"] = True
         job["stage"] = STAGES[STAGES.index(job["stage"])+1]
     except Exception as exc:
         job["error"] = {"preflight": "Caption validation failed. Split oversized matched chunks in the script and retry.",
@@ -120,6 +123,9 @@ def find(id_):
         return store.get(id_)
     except KeyError:
         raise HTTPException(404, "Unknown Reel") from None
+
+
+app.include_router(posting.router(lambda: store, lock, find))
 
 
 @app.get("/")
@@ -245,14 +251,20 @@ def jobs():
 
 
 @app.post("/jobs", status_code=201)
-def create(data: ShortTopic):
+def create(data: ShortTopic, plan_id: str | None = Query(default=None, pattern=r"^reel-[0-9a-f]{12}$")):
     with lock:
+        if plan_id:
+            try:
+                existing = store.get(plan_id)
+            except KeyError:
+                existing = None
+            if existing:
+                if existing["settings"] != dict(data.model_dump(), arabic_captions=True):
+                    raise HTTPException(409, "Reel ID already belongs to a different plan")
+                return store.public(existing)
         image = background_path(data)
-        job = store.create(dict(data.model_dump(), arabic_captions=True))
-        job["voice_mode"] = slow_voices.MODE if data.recording_mode == "custom" else "continuous"
-        store.write(job)
-        if image:
-            shutil.copyfile(image, store.folder(job["id"]) / "background.jpg")
+        mode = slow_voices.MODE if data.recording_mode == "custom" else "continuous"
+        job = store.create(dict(data.model_dump(), arabic_captions=True), plan_id, image, voice_mode=mode)
         return store.public(job)
 
 
@@ -377,7 +389,38 @@ def dispatch():
             job["requests"][stage] = job["requests"].get(stage, 0)+1
             store.write(job)
             return dict(status="gemini", id=job["id"], ticket=ticket, action=stage, **request)
-        return {"status": "idle"}
+        return dispatch_posting()
+
+
+def dispatch_posting():
+    ready = [job for job in store.jobs() if job["stage"] == "ready"]
+    for job in ready:
+        if job.get("pending", {}).get("stage") != "posting":
+            continue
+        if job["pending"]["expires"] > time.time():
+            return {"status": "busy"}
+        job.pop("pending")
+        job.pop("posting_requested", None)
+        job["posting_error"] = "Gemini did not return a posting draft in time. The template is available."
+        store.write(job)
+    for job in ready:
+        if not job.get("posting_requested") or not job.get("writer"):
+            continue
+        try:
+            body = posting.metadata_body(load(store.folder(job["id"]) / "script.json"))
+        except (OSError, ValueError, KeyError, TypeError):
+            job.pop("posting_requested", None)
+            job["posting_error"] = "The saved script could not be read for drafting."
+            store.write(job)
+            continue
+        ticket = secrets.token_hex(16)
+        job["pending"] = dict(ticket=ticket, stage="posting", expires=time.time()+600)
+        job["requests"] = dict(job.get("requests", {}))
+        job["requests"]["posting"] = job["requests"].get("posting", 0)+1
+        store.write(job)
+        return dict(status="gemini", id=job["id"], ticket=ticket, action="posting", method="POST",
+                    url=f"https://generativelanguage.googleapis.com/v1beta/models/{job['writer']}:generateContent", body=body)
+    return {"status": "idle"}
 
 
 class GeminiResult(BaseModel):
@@ -420,6 +463,20 @@ def complete(data: GeminiResult):
             raise HTTPException(409, "Expired or duplicate result")
         job.pop("pending")
         stage, folder = pending["stage"], store.folder(job["id"])
+        if stage == "posting":
+            job.pop("posting_requested", None)
+            try:
+                if data.status != 200 or not data.result:
+                    raise ValueError("Posting request failed")
+                posting.accept_metadata(folder, job, data.result)
+                job.pop("posting_error", None)
+            except (ValueError, KeyError, TypeError, IndexError, AttributeError, OSError):
+                job["posting_error"] = (
+                    "Gemini quota prevented drafting. The saved copy or template is available." if data.status == 429
+                    else "Gemini could not prepare posting details. Edit the available copy or try again."
+                )
+            store.write(job)
+            return {"id": job["id"], "stage": job["stage"], "stopped": False}
         try:
             if data.status != 200 or not data.result:
                 report = remote_failure(stage, data.status, data.error_kind, data.error_hint)

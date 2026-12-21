@@ -2,6 +2,12 @@
 
 ## Reels
 
+- **Approve publication per platform.** A planning date can prefill an upload
+  date. A ready export and an explicit approval freeze the reviewed copy.
+  Keep the channel defaults and Gemini drafts available for manual posting.
+  Use separate upload receipts to avoid retrying uncertain public posts.
+  TikTok uses the same posting editor for manual upload.
+
 - **Timing is prompt guidance.** Plan content from observed delivery for each
   recording mode while requesting slow, clear, natural learner French. Total
   words, actual duration and measured rate do not reject production, trigger

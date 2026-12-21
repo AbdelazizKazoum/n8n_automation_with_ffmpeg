@@ -7,3 +7,9 @@
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
 .field-label{display:flex;flex-direction:column;gap:7px;min-width:0}
+
+.reel-fields{border:0;margin:0;padding:0;min-width:0}
+.reel-preview{display:block;border:0;border-radius:14px;width:100%;min-height:420px;background:#eff4f1}
+.reel-posting{margin-top:20px}
+.reel-platforms{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.reel-delivery{border-top:1px solid var(--line,#dce5df);padding-top:14px;margin-top:14px}
