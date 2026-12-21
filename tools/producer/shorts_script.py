@@ -134,8 +134,9 @@ def sentence_groups(chunks):
 def normalize_script(raw, settings):
     title = text(raw.get("title"), 44)
     turns = raw.get("turns")
-    if not isinstance(turns, list) or len(turns) < 2 or len(turns) % 2:
-        raise ValueError("Provide at least two alternating turns, with an even number of turns")
+    low_turns, high_turns = 2, 72
+    if not isinstance(turns, list) or not low_turns <= len(turns) <= high_turns or len(turns) % 2:
+        raise ValueError(f"Write {low_turns}–{high_turns} alternating turns, with an even number of turns")
     normalized, repairs = [], []
     for i, turn in enumerate(turns):
         speaker = SPEAKERS[i % 2][0]
@@ -161,6 +162,8 @@ def normalize_script(raw, settings):
             repairs.append(dict(turn=i+1, method="sentence_regrouping", frenchChunks=len(fr), englishChunks=len(en)))
             fr, en = grouped_fr, grouped_en
         full_fr, full_en = " ".join(fr), " ".join(en)
+        if not 3 <= len(full_fr.split()) <= 22:
+            raise ValueError(f"Turn {i+1}: use 3–22 French words")
         normalized.append(dict(id=i+1, speaker=speaker, fr_chunks=fr, en_chunks=en,
                                fr=full_fr, en=full_en))
     count = sum(len(t["fr"].split()) for t in normalized)
