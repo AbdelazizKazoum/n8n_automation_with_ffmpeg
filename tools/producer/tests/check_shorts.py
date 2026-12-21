@@ -15,9 +15,11 @@ from fastapi.testclient import TestClient
 temporary = tempfile.TemporaryDirectory()
 os.environ["SHORTS_DATA"] = temporary.name
 import shorts_main as main
+import shorts_voices as slow_voices
 from shorts_script import ShortTopic, TTS_MODEL, normalize_script, writing_body, voice_body, save_audio, script_targets
 from shorts_store import Store, load, save
 from shorts_alignment import spoken_letters
+from shorts_pacing import assess_voice
 from shorts_backgrounds import MAX_UPLOAD
 try:
     from PIL import Image
@@ -39,7 +41,7 @@ class Reels(unittest.TestCase):
         main.store = Store(self.temp.name)
         main.running = None
         self.client = TestClient(main.app)
-        self.settings = ShortTopic(topic="A visitor asks for an appointment").model_dump()
+        self.settings = ShortTopic(topic="A visitor asks for an appointment", target_seconds=120).model_dump()
 
     def tearDown(self):
         self.temp.cleanup()
@@ -65,7 +67,7 @@ class Reels(unittest.TestCase):
         with patch.object(main.media, 'preflight', side_effect=build) as render:
             first = self.client.post('/preview', json=self.settings)
             self.assertEqual(first.status_code, 200)
-            changed_topic = dict(self.settings, topic='Another topic with the same styling', target_seconds=120)
+            changed_topic = dict(self.settings, topic='Another topic with the same styling', target_seconds=90)
             self.assertEqual(self.client.post('/preview', json=changed_topic).json()['url'], first.json()['url'])
             self.assertEqual(render.call_count, 1)
             changed_background = self.client.post('/preview', json=dict(self.settings, background='shop'))
@@ -321,14 +323,16 @@ class Reels(unittest.TestCase):
         body = writing_body(settings)
         self.assertEqual(json.loads(body["contents"][0]["parts"][0]["text"]), settings)
         self.assertIn("120 seconds", body["systemInstruction"]["parts"][0]["text"])
-        self.assertEqual(body['generationConfig']['responseSchema']['properties']['turns']['minItems'], 28)
-        self.assertEqual(body['generationConfig']['responseSchema']['properties']['turns']['maxItems'], 28)
+        self.assertEqual(body['generationConfig']['responseSchema']['properties']['turns']['minItems'], 24)
+        self.assertEqual(body['generationConfig']['responseSchema']['properties']['turns']['maxItems'], 24)
         script = normalize_script(raw_script(), settings)
         voice = voice_body(script)
         parts = voice["contents"][0]["parts"]
-        self.assertEqual([p['text'] for p in parts], [t['fr'] for t in script['turns']])
+        self.assertEqual([p['text'].replace(' <short pause>', '') for p in parts], [t['fr'] for t in script['turns']])
+        self.assertTrue(all(p['text'].endswith('<short pause>') for p in parts[:-1]))
         self.assertEqual([p['speechMetadata']['speaker'] for p in parts], ['Emma', 'Lucas']*12)
-        self.assertTrue(all('115–125' in p['speechMetadata']['style'] for p in parts))
+        self.assertTrue(all('95–110' in p['speechMetadata']['style'] for p in parts))
+        self.assertTrue(all('seconds for this turn' in p['speechMetadata']['style'] for p in parts))
         self.assertNotIn('temperature', voice['generationConfig'])
         self.assertEqual([s["voiceConfig"]["voice"] for s in voice["generationConfig"]["speechConfig"]["multiSpeakerVoiceConfig"]["speakerVoiceConfigs"]], ["Zephyr", "Puck"])
         legacy = voice_body(script, 'gemini-2.5-flash-preview-tts')
@@ -344,6 +348,8 @@ class Reels(unittest.TestCase):
         main.store.write(job)
         raw = raw_script(); raw["turns"] = raw["turns"][:20]  # 160 words, valid structure but short for a Reel.
         for attempt in range(2):
+            if attempt:
+                raw = raw_script()  # The single revision must actually fix the word budget.
             request = self.client.post('/dispatch').json()
             response = self.client.post('/gemini/result', json=dict(id=job['id'], ticket=request['ticket'], status=200,
                 result={"candidates": [{"content": {"parts": [{"text": json.dumps(raw)}]}}]})).json()
@@ -395,6 +401,7 @@ class Reels(unittest.TestCase):
 
     def test_voice_dispatch_uses_the_saved_model_schema(self):
         job = self.job()
+        job.pop('voice_mode', None)  # Existing jobs retain the original one-take path.
         folder = main.store.folder(job['id'])
         script = normalize_script(raw_script(), self.settings)
         save(folder/'script.json', script)
@@ -405,11 +412,105 @@ class Reels(unittest.TestCase):
             self.assertIn(model+':generateContent', request['url'])
             parts = request['body']['contents'][0]['parts']
             if model == TTS_MODEL:
-                self.assertEqual([p['text'] for p in parts], [t['fr'] for t in script['turns']])
+                self.assertEqual([p['text'].replace(' <short pause>', '') for p in parts], [t['fr'] for t in script['turns']])
                 self.assertTrue(all('speechMetadata' in p for p in parts))
             else:
                 self.assertEqual(len(parts), 1)
                 self.assertIn('Emma: ', parts[0]['text'])
+
+    def test_revised_script_still_outside_budget_stops_before_recording(self):
+        job = self.job()
+        job.update(stage='script', writer='gemini-2.5-flash', tts=TTS_MODEL)
+        main.store.write(job)
+        raw = raw_script(); raw['turns'] = raw['turns'][:20]
+        for _ in range(2):
+            request = self.client.post('/dispatch').json()
+            self.client.post('/gemini/result', json=dict(id=job['id'], ticket=request['ticket'], status=200,
+                result={'candidates': [{'content': {'parts': [{'text': json.dumps(raw)}]}}]}))
+        state = main.store.get(job['id'])
+        self.assertIn('for slow delivery', state['error'])
+        self.assertEqual(state['stage'], 'script')
+        self.assertEqual(state['requests'], {'script': 2})
+        self.assertEqual(self.client.post('/dispatch').json()['status'], 'idle')
+
+    def test_voice_pace_checks_duration_and_rushed_turns_without_editing_audio(self):
+        script = normalize_script(raw_script(), self.settings)
+        self.assertEqual(assess_voice(script, 70)['status'], 'needs_rerecording')
+        self.assertEqual(assess_voice(script, 120)['status'], 'passed')
+        self.assertEqual(assess_voice(script, 140)['status'], 'needs_rerecording')
+        timeline = {'turns': [{'words': [{'start': i*5, 'end': i*5+2}]} for i in range(24)]}
+        report = assess_voice(script, 120, timeline)
+        self.assertEqual(report['overallWordsPerMinute'], 96)
+        self.assertEqual(report['withinTurnWordsPerMinute'], 240)
+        self.assertEqual(report['status'], 'needs_rerecording')
+        self.assertFalse(report['audioSpeedChanged'])
+
+    def test_failed_pace_requires_manual_rerecord_and_archives_audio_and_timing(self):
+        job = self.job(); folder = main.store.folder(job['id'])
+        job.pop('voice_mode', None)
+        script = normalize_script(raw_script(), self.settings)
+        save(folder/'script.json', script)
+        job.update(stage='voice', tts=TTS_MODEL); main.store.write(job)
+        request = self.client.post('/dispatch').json()
+        original = b'original rejected audio'
+        def recording(*_):
+            (folder/'dialogue.wav').write_bytes(original)
+            return 70.17
+        with patch.object(main, 'save_audio', side_effect=recording):
+            result = self.client.post('/gemini/result', json=dict(id=job['id'], ticket=request['ticket'], status=200,
+                                                                 result={'candidates': []})).json()
+        self.assertTrue(result['stopped'])
+        self.assertEqual(self.client.post('/dispatch').json()['status'], 'idle')
+        self.assertEqual(main.store.get(job['id'])['requests'], {'voice': 1})
+        save(folder/'whisper.json', [])
+        self.assertEqual(self.client.post('/jobs/'+job['id']+'/retry').json()['stage'], 'voice')
+        archive = next((folder/'voice-attempts').iterdir())
+        self.assertEqual((archive/'dialogue.wav').read_bytes(), original)
+        self.assertTrue((archive/'whisper.json').exists())
+        self.assertFalse((folder/'dialogue.wav').exists())
+        self.assertFalse((folder/'whisper.json').exists())
+        request = self.client.post('/dispatch').json()
+        self.assertEqual(request['action'], 'voice')
+        self.assertIn('70.2s instead of 120s', request['body']['contents'][0]['parts'][0]['speechMetadata']['style'])
+
+    def test_custom_profiles_require_preview_review_then_resume_saved_turns(self):
+        job = self.job(); folder = main.store.folder(job['id'])
+        save(folder/'script.json', normalize_script(raw_script(), self.settings))
+        job.update(stage='voice', tts=TTS_MODEL); main.store.write(job)
+        data = BytesIO()
+        with wave.open(data, 'wb') as audio:
+            audio.setparams((1, 2, 24000, 0, 'NONE', ''))
+            audio.writeframes(b'\x01\x00' * 24000)
+        encoded = base64.b64encode(data.getvalue()).decode()
+        for number in range(2):
+            request = self.client.post('/dispatch').json()
+            self.assertTrue(request['url'].endswith('/v1beta/voices'))
+            self.assertEqual(request['body']['voice']['type'], 'prompted')
+            result = dict(id='voice_test-'+str(number), sample_audio=dict(mime_type='audio/wav', data=encoded))
+            self.client.post('/gemini/result', json=dict(id=job['id'], ticket=request['ticket'], status=200, result=result))
+        self.assertEqual(self.client.post('/dispatch').json()['status'], 'busy')
+        state = main.store.get(job['id'])
+        self.assertTrue(state['voice_review'])
+        self.assertEqual(state['requests'], {'voice': 2})
+        self.assertFalse((folder/'dialogue.wav').exists())
+        self.assertTrue((folder/'voice-emma.wav').exists())
+        self.client.post('/jobs/'+job['id']+'/retry')
+        request = self.client.post('/dispatch').json()
+        config = request['body']['generationConfig']['speechConfig']
+        self.assertEqual(config['voiceConfig']['voice'], 'voice_test-0')
+        self.assertNotIn('multiSpeakerVoiceConfig', config)
+        response = {'candidates': [{'content': {'parts': [{'inlineData': {
+            'mimeType': 'audio/wav', 'data': encoded}}]}}]}
+        self.client.post('/gemini/result', json=dict(id=job['id'],ticket=request['ticket'],status=200,result=response))
+        first = (folder/'voice-turns'/'turn-000.wav').read_bytes()
+        request = self.client.post('/dispatch').json()
+        self.client.post('/gemini/result',json=dict(id=job['id'],ticket=request['ticket'],status=429,result=None))
+        self.client.post('/jobs/'+job['id']+'/retry')
+        self.client.post('/dispatch')
+        pending = main.store.get(job['id'])['pending']['voice_part']
+        self.assertEqual(pending['index'],1)
+        self.assertEqual((folder/'voice-turns'/'turn-000.wav').read_bytes(),first)
+        self.assertEqual(main.store.get(job['id'])['voice_progress']['completed'],1)
 
     def test_timeout_is_stopped_not_automatically_paid_again(self):
         job = self.job()

@@ -2,6 +2,48 @@
 
 ## Implemented
 
+- User chose to stay with Gemini and prepare slower custom voices. New Reels
+  use cached French tutor personas remixed from each character's base voice.
+  First use creates previews and stops for listening review before recording;
+  approval is reused with the profile. Dialogue is synthesized one turn per call,
+  checkpointed by script/model/voice hash, then joined as original PCM frames
+  with no speed edits or added silence. Network recovery retains completed turns;
+  explicit rerecording archives a rejected take and its turn checkpoints.
+  Existing one-take jobs remain readable; a stopped 3.8 voice retry adopts the new
+  flow. Provider resources and previews are retained under `voices/`.
+  Syntax/diff checks pass; regression checks updated but not executed.
+  Rebuilt/activated while idle and prepared the current Reel's two previews with
+  exactly two custom-voice creation calls. Local Whisper estimates 111.6/101.4
+  overall wpm and 116.5/104.2 within spoken spans. Both preview URLs play; the
+  job is paused for listening with no dialogue-turn calls yet. The original
+  rejected WAV is archived byte-identically, and other job-state hashes match.
+  Preview pace is measured; the complete dialogue still needs generation/review.
+
+- The next Reel produced two original takes of 85.1s and 82.66s for a 120s
+  target (182 words), despite timed metadata, pause tags and retry feedback.
+  Both were correctly stopped at voice; generation pacing remains unresolved.
+  Google documents approximate prompt-driven pacing with no numeric rate control.
+  Slower designed/remixed Gemini voices require per-turn synthesis for dialogue;
+  they do not guarantee exact duration. The user selected slower Gemini custom
+  voices. No additional Gemini call or audio edit was made during diagnosis.
+
+- Diagnosed the latest two-minute Reel: its original Gemini recording is 70.17s
+  for 218 words (186 overall wpm; 233 within spoken turns), despite the saved
+  slow-style metadata. New Reels use a duration-specific script budget, a single
+  bounded length revision that must succeed, 95–110 spoken-wpm directions,
+  per-turn time budgets and Gemini-generated short phrase/handoff pause tags.
+  Original duration must be within 10% of the selected target (108–132s for 2m),
+  overall pace at most 120 wpm, and aligned spoken turns at most 130 wpm.
+  A failed take stops before rendering; explicit Record again with Gemini keeps
+  the old take/timings in voice-attempts and sends measured feedback. Cached
+  timings are cleared only for that manual rerecord. Audio is never slowed,
+  padded or cut by editing. The saved failed take is correctly rejected in
+  read-only diagnosis. Rebuilt and activated while idle; deployed health, pacing
+  plan and manual rerecord/report controls are correct. Existing job-state hashes
+  are unchanged. Python/JavaScript syntax and diff checks pass; regression checks
+  were updated but not executed. No new recording or paid Gemini request run;
+  the revised delivery still needs a fresh recording/listening review.
+
 - Reels writing prompts now explicitly ask for basic everyday vocabulary, simple
   grammar and short, easy-to-follow sentences at the selected learner level.
   Writing and both modern/legacy voice directions share a slow 115–125 wpm aim;

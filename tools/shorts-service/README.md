@@ -52,7 +52,7 @@ Podcast room, table and microphones are separate SVG layers. Headphones,
 microphones, characters and desk have controls; custom images replace the room.
 All appearance and format settings are frozen per job.
 
-Podcast word/turn budgets scale with duration (about 490 French words at the
+Podcast word/turn budgets scale with duration (about 450 French words at the
 five-minute target), with one bounded revision. Original recorded tempo stays
 unchanged. Audio acceptance, local stages and export enforce a five-minute
 maximum. An overlong recording stops for manual action; choose a shorter target
@@ -85,11 +85,41 @@ After syncing this update, rebuild `shorts-service` while idle with
 or regeneration of existing recordings is needed. New model delivery still
 needs listening review on a fresh recording.
 
-In conversation mode the script prompt aims for 1½–2 minutes with roughly 200–240 French words and
-24/26/28 alternating turns, depending on the target. Clear word-count outliers get
-at most one automatic text revision; timing guidance does not block the revised
-script. Actual duration is measured from the recording;
-the studio flags recordings outside 90–120 seconds and preserves their speed.
+The default **custom slow voice** path remixes each selected base voice into a
+reusable French tutor persona. Gemini's custom voices support one speaker per
+call, so dialogue generation uses one request per turn. First use creates voice
+previews and stops at **Review slow voices**. Listen before choosing **Use these
+voices and record dialogue**. Approved profiles are cached in `voices/profiles.json`
+with their original preview WAVs; back up this folder with the jobs. Profiles
+are scoped to the Gemini project and provider retention; stale/missing access
+must be resolved rather than silently falling back to a different voice.
+
+Each original turn WAV is checkpointed under `voice-turns/`, bound to the exact
+script/model/custom voice inputs. A network retry retains completed turns and
+does not approve previews implicitly. A rejected complete take is archived only
+when the user explicitly requests another recording. Assembly joins original
+PCM frames without silence insertion, trimming, resampling or speed changes.
+`voice-generation.json` records voice and turn provenance in the export. Pace
+is still approximate: Gemini has no numeric speaking-rate control. The preview
+step prevents treating an unreviewed custom persona as a verified slow voice.
+Existing one-take jobs keep their saved response contract; stopped Gemini 3.8
+voice retries move to this custom path. No n8n workflow reimport is needed.
+
+Conversation scripts aim for 144/168/192 French words and 20/22/24 alternating
+turns for 90/105/120 seconds, with a 6% word-budget margin. A single automatic
+text revision must bring the script into budget before recording. Mini podcast
+budgets scale similarly, leaving headroom below five minutes. Gemini receives
+95–110 spoken-wpm style directions, proportional turn times and short pause
+tags between phrase groups/speakers; the saved script and captions keep their words.
+The original recording must be within 10% of the selected duration (108–132s
+for two minutes), no more than 120 overall wpm and 130 within spoken turns.
+The within-turn check excludes speaker gaps so silence cannot disguise rushed
+speech. Failures stop before rendering, with **Voice pace details** and a
+**Record again with Gemini** button that explicitly consumes quota. The failed
+take and cached timing files are retained under `voice-attempts/`; only this
+manual rerecord clears them and sends measured feedback. Local alignment/render
+retries continue to reuse valid audio. No tempo edit, silence padding or
+automatic paid rerecord occurs. Existing completed videos remain unchanged.
 Word highlights and handoffs use local word timing. Mouth opening follows audio
 volume with basic shape cues; it is not phoneme-accurate.
 

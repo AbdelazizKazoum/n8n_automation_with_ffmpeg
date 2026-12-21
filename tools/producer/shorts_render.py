@@ -181,6 +181,10 @@ def export(store, job):
         names.append("background.jpg")
     if (folder / "alignment-review.json").is_file():
         names.append("alignment-review.json")
+    if (folder / "voice-validation.json").is_file():
+        names.append("voice-validation.json")
+    if (folder / "voice-generation.json").is_file():
+        names.append("voice-generation.json")
     manifest = {"job": job["id"], "settings": job["settings"], "files": {}}
     for name in names:
         shutil.copyfile(folder / name, target / name)

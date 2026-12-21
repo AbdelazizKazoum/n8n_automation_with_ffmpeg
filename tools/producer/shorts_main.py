@@ -15,10 +15,12 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 import shorts_render as media
+import shorts_voices as slow_voices
 from shorts_script import (ShortTopic, BACKGROUNDS, OUTFITS, CHILD_OUTFITS, ROLES, FORMATS, PODCAST_SETS, DURATIONS, CHARACTERS, script_targets, writing_body,
                            TTS_MODEL, voice_body, response_script, normalize_script, save_audio)
 from shorts_store import Store, load, save
 from shorts_backgrounds import MAX_UPLOAD, store_image, save_appearance
+from shorts_pacing import assess_voice
 
 STAGES = ("catalog", "script", "preflight", "voice", "align", "render", "export", "ready")
 REMOTE = {"catalog", "script", "voice"}
@@ -28,6 +30,16 @@ running = None
 preview_lock = threading.Lock()
 
 
+def check_voice_recording(job, folder, seconds):
+    job["duration_seconds"] = seconds
+    report = assess_voice(load(folder / "script.json"), seconds)
+    save(folder / "voice-validation.json", report)
+    if report["status"] != "passed":
+        job["voice_feedback"] = report
+        raise ValueError(report["message"])
+    job.pop("voice_feedback", None)
+
+
 def local_step(job):
     global running
     folder = store.folder(job["id"])
@@ -35,7 +47,13 @@ def local_step(job):
         if job["stage"] == "preflight":
             media.preflight(folder)
         elif job["stage"] == "align":
-            media.align(folder)
+            timeline = media.align(folder)
+            if (folder / "voice-validation.json").is_file():
+                report = assess_voice(load(folder / "script.json"), timeline["duration"], timeline)
+                save(folder / "voice-validation.json", report)
+                if report["status"] != "passed":
+                    job.update(stage="voice", voice_feedback=report, error=report["message"])
+                    return
         elif job["stage"] == "render":
             media.render(folder)
         elif job["stage"] == "export":
@@ -222,6 +240,8 @@ def create(data: ShortTopic):
     with lock:
         image = background_path(data)
         job = store.create(data.model_dump())
+        job["voice_mode"] = slow_voices.MODE
+        store.write(job)
         if image:
             shutil.copyfile(image, store.folder(job["id"]) / "background.jpg")
         return store.public(job)
@@ -242,6 +262,11 @@ def retry(id_: str):
         job.pop("error")
         # Resume from validated files. Never ask for a new recording after a local failure.
         folder = store.folder(id_)
+        if job.pop("voice_review", False):
+            try:
+                slow_voices.approve(store, job)
+            except ValueError as exc:
+                raise HTTPException(409, str(exc)) from None
         if job["stage"] == "script" and (folder / "script.json").exists():
             script = load(folder / "script.json")
             _, _, guide = script_targets(job["settings"])
@@ -250,8 +275,29 @@ def retry(id_: str):
             else:
                 save(folder / "script-draft.json", script)
                 job["revision_requested"] = True
-        if job["stage"] == "voice" and (folder / "dialogue.wav").exists():
-            job["stage"] = "align"
+        if job["stage"] == "voice":
+            if job.get("tts") == TTS_MODEL:
+                job["voice_mode"] = slow_voices.MODE
+            if job.get("voice_feedback") and ((folder / "dialogue.wav").is_file() or (folder / "voice-validation.json").is_file()):
+                # Only this explicit manual retry starts another paid recording.
+                # Retain the rejected take, and clear cached timings with its WAV.
+                archive = folder / "voice-attempts" / secrets.token_hex(6)
+                archive.mkdir(parents=True)
+                for name in ("dialogue.wav", "whisper.json", "timeline.json", "dialogue-fr.srt", "dialogue-en.srt",
+                             "dialogue.md", "alignment-review.json", "alignment-validation.json", "voice-validation.json", "voice-request.json", "voice-generation.json"):
+                    source = folder / name
+                    if source.is_file():
+                        shutil.copyfile(source, archive / name)
+                if (folder / "voice-turns").is_dir():
+                    shutil.copytree(folder / "voice-turns", archive / "voice-turns")
+                for name in ("dialogue.wav", "whisper.json", "timeline.json", "dialogue-fr.srt", "dialogue-en.srt",
+                             "dialogue.md", "alignment-review.json", "alignment-validation.json", "voice-validation.json", "voice-generation.json"):
+                    (folder / name).unlink(missing_ok=True)
+                if (folder / "voice-turns").is_dir():
+                    shutil.rmtree(folder / "voice-turns")
+                job.pop("duration_seconds", None)
+            elif (folder / "dialogue.wav").exists():
+                job["stage"] = "align"
         store.write(job)
         return store.public(job)
 
@@ -270,6 +316,9 @@ def edit(id_: str, data: EditedScript):
             raise HTTPException(409, "Wait for the current stage to finish")
         try:
             script = normalize_script(data.script, job["settings"])
+            _, _, guide = script_targets(job["settings"])
+            if not guide[0] <= script["word_count"] <= guide[1]:
+                raise ValueError(f"Use {guide[0]}–{guide[1]} French words for this duration and slow delivery")
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from None
         folder = store.folder(id_)
@@ -293,16 +342,37 @@ def dispatch():
             if "pending" in job or job["stage"] not in REMOTE:
                 return {"status": "busy"}
             stage, folder = job["stage"], store.folder(job["id"])
+            voice_part = None
             if stage == "catalog":
                 request = dict(method="GET", url="https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000", body={})
+            elif stage == "voice" and slow_voices.enabled(job):
+                try:
+                    planned = slow_voices.next_request(store, job, folder)
+                    if planned.get("review"):
+                        job["error"] = "Slow custom voice previews are ready. Listen to both previews, then choose Use these voices and record dialogue."
+                        store.write(job)
+                        return {"status": "busy"}
+                    if "seconds" in planned:
+                        check_voice_recording(job, folder, planned["seconds"])
+                        job["stage"] = "align"
+                        store.write(job)
+                        return {"status": "busy"}
+                    request, voice_part = planned["request"], planned["part"]
+                    save(folder / "voice-request.json", dict(model=job["tts"], body=request["body"], voice_part=voice_part))
+                except Exception as exc:
+                    job["error"] = str(exc)[:400] if isinstance(exc, ValueError) else "Custom voice preparation failed. Check the saved voice requests and local storage."
+                    store.write(job)
+                    return {"status": "busy"}
             else:
                 model = job["writer"] if stage == "script" else job["tts"]
                 draft = load(folder / "script-draft.json") if stage == "script" and job.get("revision_requested") else None
-                body = writing_body(job["settings"], draft) if stage == "script" else voice_body(load(folder / "script.json"), model)
+                body = writing_body(job["settings"], draft) if stage == "script" else voice_body(load(folder / "script.json"), model, job.get("voice_feedback"))
                 request = dict(method="POST", url=f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", body=body)
                 save(folder / (stage+"-request.json"), {"model": model, "body": body})
             ticket = secrets.token_hex(16)
             job["pending"] = dict(ticket=ticket, stage=stage, expires=time.time()+600)
+            if voice_part:
+                job["pending"]["voice_part"] = voice_part
             job["requests"] = dict(job.get("requests", {}))
             job["requests"][stage] = job["requests"].get(stage, 0)+1
             store.write(job)
@@ -345,25 +415,33 @@ def complete(data: GeminiResult):
                 save(folder / "script.json", script)
                 job["title"], job["word_count"] = script["title"], script["word_count"]
                 _, _, guide = script_targets(job["settings"])
-                if not guide[0] <= script["word_count"] <= guide[1] and not job.get("revision_requested"):
+                if not guide[0] <= script["word_count"] <= guide[1]:
                     save(folder / "script-draft.json", script)
+                    if job.get("revision_requested"):
+                        raise ValueError(f"Script has {script['word_count']} French words; this duration needs {guide[0]}–{guide[1]} for slow delivery. Edit the dialogue or retry writing before recording.")
                     job["revision_requested"] = True
                     store.write(job)
                     return {"id": job["id"], "stage": "script", "stopped": False, "revision": True}
             elif stage == "voice":
-                job["duration_seconds"] = save_audio(data.result, folder / "dialogue.wav", job["settings"])
+                if "voice_part" in pending:
+                    slow_voices.accept(store, job, folder, pending, data.result)
+                    store.write(job)
+                    return {"id": job["id"], "stage": "voice", "stopped": False}
+                seconds = save_audio(data.result, folder / "dialogue.wav", job["settings"])
+                check_voice_recording(job, folder, seconds)
             job["stage"] = STAGES[STAGES.index(stage)+1]
         except (ValueError, KeyError, TypeError, IndexError):
             # Only our own contract messages are safe to surface, never Google's raw error body.
             import sys
             error = sys.exc_info()[1]
-            job["error"] = str(error)[:240] if isinstance(error, ValueError) else f"Unexpected Gemini {stage} response format"
+            job["error"] = str(error)[:400] if isinstance(error, ValueError) else f"Unexpected Gemini {stage} response format"
         store.write(job)
         return {"id": job["id"], "stage": job["stage"], "stopped": "error" in job}
 
 
 FILES = {"video.mp4", "review.html", "thumbnail.jpg", "script.json", "dialogue.md", "dialogue.wav",
-         "dialogue-fr.srt", "dialogue-en.srt", "verification.json", "metadata.json", "alignment-validation.json"}
+         "dialogue-fr.srt", "dialogue-en.srt", "verification.json", "metadata.json", "alignment-validation.json", "voice-validation.json",
+         "voice-emma.wav", "voice-lucas.wav", "voice-generation.json"}
 
 
 @app.get("/jobs/{id_}/files/{name}")

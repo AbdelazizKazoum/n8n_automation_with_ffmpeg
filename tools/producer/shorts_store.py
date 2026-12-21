@@ -54,7 +54,8 @@ class Store:
         result["waiting_for_response"] = "pending" in job
         folder = self.folder(job["id"])
         allowed = ("video.mp4", "review.html", "thumbnail.jpg", "script.json", "dialogue.md",
-                   "dialogue.wav", "dialogue-fr.srt", "dialogue-en.srt", "verification.json", "metadata.json", "alignment-validation.json")
+                   "dialogue.wav", "dialogue-fr.srt", "dialogue-en.srt", "verification.json", "metadata.json", "alignment-validation.json", "voice-validation.json",
+                   "voice-emma.wav", "voice-lucas.wav", "voice-generation.json")
         result["files"] = [name for name in allowed if (folder / name).is_file()
                            and (name != "review.html" or (folder / "video.mp4").is_file())]
         if (folder / "render-progress.json").is_file() and job["stage"] == "render":

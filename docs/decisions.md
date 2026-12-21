@@ -1,5 +1,24 @@
 # Technical decisions
 
+- **Slow custom Gemini voices after repeated pace failures.** The user chose
+  Gemini voice design/remixing over another TTS provider. Create reusable slow
+  French tutor personas from the selected character's base voice, with a preview
+  listening step before the first full dialogue. Custom voices require separate
+  synthesis per turn. Persist each original turn and input/hash checkpoint, join
+  only its original PCM frames, and retain existing pace/duration checks. Missing
+  numeric rate control means neither persona creation nor retries guarantee exact
+  pacing. Cache resources/approval and avoid replaying completed paid turns.
+
+- **Enforce learner pace and selected duration in Reels.** After the user reported
+  a fast one-minute result for a two-minute request, use target-specific writing
+  budgets and timed speech metadata/short pause tags in Gemini. Verify original
+  duration within 10%, overall rate <=120 wpm and within-turn rate <=130 wpm
+  before rendering. Reject off-budget scripts after their one automatic revision.
+  Failed audio needs an explicit paid rerecord with measured feedback; archive
+  each rejected take and clear its cached timings. No editing speed changes or
+  added silence. This supersedes advisory-only timing for new Reels recordings;
+  the separate long podcast pipeline retains its own policy.
+
 - **Higher-fidelity speech for new Reels.** Select Gemini 3.8 Flash TTS for both
   conversation and mini podcast formats. Use structured speaker turns and style
   metadata, preserve the original WAV and tempo, and fail clearly if model access
@@ -61,9 +80,9 @@
   use a separate service at 8093 and `FrenchConversationShorts1`; preserve podcast
   jobs and interfaces. Freeze topic/level/background/outfits/labels and a 90/105/120s
   target in each Reels job. Validate matched captions in Chromium before voices.
-  Aim for about 200–240 French words, with at most one automatic text length revision
-  for clear outliers; keep timing guidance advisory after that revision and
-  preserve recorded tempo and report actual duration rather than stretching it.
+  Use duration-specific learner word budgets with at most one automatic text
+  length revision; verify the resulting script, original duration and pace before
+  rendering. Preserve recorded tempo rather than stretching it.
   Remote errors/timeouts stop without paid retries; local stages reuse saved media.
   Export H.264/AAC plus bilingual SRT, script, audio, review, verification and hashes.
   Exact phoneme lip sync and social posting remain separate future work.
