@@ -98,11 +98,14 @@ deterministic browser frames directly into FFmpeg. Export checks cover full medi
 decode, format/clocks, source audio hashes and decoded waveform correlation/lag.
 
 Daily conversation settings freeze either-side selections from Emma/Lucas/Sophie/
-Thomas/Léa/Hugo onto the stable emma/lucas speaker slots. Adult/child art modules
-supply portraits, palettes and proportions; wardrobe layers share joint transforms.
+Thomas/Adrien/Maxime/Karim/Camille/Léa/Hugo onto the stable emma/lucas speaker slots.
+Adult/child art modules supply portraits, palettes and proportions; wardrobe layers
+share joint transforms.
 Voice identity follows character: Zephyr for Emma/Léa, Puck for Lucas/Hugo, Kore
-for Sophie and Charon for Thomas. Child delivery is prompt-directed. Short-sleeve
-arms use a complete foreground skin contour, hidden rear copies and straight
+for Sophie/Camille and Charon for Thomas/Karim; Adrien/Maxime reuse Puck.
+Fixed adult appearances live in `html-cast/preset-art.mjs` and share the original
+eye/mouth anchors and joint transforms. Child delivery is prompt-directed.
+Short-sleeve arms use a complete foreground skin contour, hidden rear copies and straight
 cloth hems; shared hand/wrist geometry maintains the connection during gestures.
 
 `format=podcast` uses `desk-cast/podcast-art.mjs` for warm/night/daylight sets,

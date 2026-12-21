@@ -173,7 +173,7 @@ class Reels(unittest.TestCase):
         self.assertIn('school-age boy', writing)
         self.assertNotIn('between two adults at a service desk', writing)
         voice = voice_body(script)['contents'][0]['parts'][0]['speechMetadata']['style']
-        self.assertIn('gently youthful', voice)
+        self.assertIn('gently youthful', voice.lower())
         self.assertNotIn('two distinct adult voices', voice)
         self.assertEqual([s['voice'] for s in script['speakers']], ['Zephyr', 'Puck'])
         for changes in ({'format': 'podcast', 'target_seconds': 180}, {'emma_outfit': 'police'}, {'left_character': 'missing'}):
@@ -192,6 +192,8 @@ class Reels(unittest.TestCase):
     def test_all_characters_can_use_either_slot_with_matching_names_and_voices(self):
         expected = {'emma': ('Emma', 'Zephyr'), 'lucas': ('Lucas', 'Puck'),
                     'sophie': ('Sophie', 'Kore'), 'thomas': ('Thomas', 'Charon'),
+                    'adrien': ('Adrien', 'Puck'), 'maxime': ('Maxime', 'Puck'),
+                    'karim': ('Karim', 'Charon'), 'camille': ('Camille', 'Kore'),
                     'girl': ('Léa', 'Zephyr'), 'boy': ('Hugo', 'Puck')}
         options = self.client.get('/options').json()
         self.assertEqual(set(options['left_characters']), set(expected))
@@ -219,7 +221,7 @@ class Reels(unittest.TestCase):
         everyday = {'casual', 'tshirt', 'striped', 'polo', 'hoodie'}
         self.assertEqual(set(options['character_outfits']['girl']), everyday)
         self.assertEqual(set(options['character_outfits']['boy']), everyday)
-        for character in ('emma', 'lucas', 'sophie', 'thomas'):
+        for character in ('emma', 'lucas', 'sophie', 'thomas', 'adrien', 'maxime', 'karim', 'camille'):
             self.assertTrue(everyday <= set(options['character_outfits'][character]))
         for kind in everyday:
             settings = ShortTopic(topic='Two friends plan their afternoon', left_character='girl', right_character='boy',

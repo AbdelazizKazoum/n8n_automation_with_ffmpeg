@@ -34,10 +34,14 @@
   reuse recordings. Paid failures require an explicit retry; timing differences
   alone do not request another call.
 - **Identity follows selection; slots remain stable.** Daily conversations offer
-  Emma, Lucas, Sophie, Thomas, Léa and Hugo on either side, including repeated
-  pairings. Artwork, age-aware writing and voice follow identity; mirroring and
+  Emma, Lucas, Sophie, Thomas, Adrien, Maxime, Karim, Camille, Léa and Hugo on
+  either side, including repeated pairings. Artwork, age-aware writing and voice follow identity; mirroring and
   the persisted emma/lucas timing slots follow position. Child delivery uses
   established voices, not dedicated child models. Mini podcasts retain Emma/Lucas.
+- **Additional appearances are fixed presets.** Add distinct hair, beard and skin
+  combinations as new adult characters using the shared rig and existing voices.
+  Keep the original portraits and processing stages; each job freezes its chosen
+  identities. Hair/beard/skin customization controls are not introduced.
 - **Shared connected artwork and independent layers.** Use the accepted waist-up
   HTML/CSS/SVG rig, original podcast portraits and deterministic motion. Keep
   joints/hands shared across outfits and ages. Short sleeves need straight hems

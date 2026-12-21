@@ -20,6 +20,11 @@ Last consolidated: 2026-12-21.
   Casual, T-shirt, striped T-shirt, polo and hoodie outfits cover adults/children;
   adults also retain blazer/police options. Moving short-sleeve arms now have
   connected wrists, rounded elbows, straight hems and an unobstructed upper arm.
+- Four additional fixed adult presets are available on either side: Adrien
+  (clean-shaven, short hair), Maxime (light stubble), Karim (bald, full beard) and
+  Camille (auburn bob), with distinct skin palettes and all adult outfits. They
+  reuse Puck/Puck/Charon/Kore and the connected rig. Existing character artwork,
+  saved-job defaults, mini-podcast cast and processing stages remain unchanged.
 - Mini podcasts reuse the approved cast/motion and podcast portraits, with
   warm/night/daylight vertical sets, optional headphones/microphones/table and
   compact welcome/examples/recap writing. Targets range from one to five minutes;
@@ -52,6 +57,12 @@ Last consolidated: 2026-12-21.
 
 ## Session verification and limits
 
+- Fixed adult presets: all 36 offline Reels checks pass, including all 100
+  either-side character combinations and saved identity/voice mapping. Chromium
+  checked eight pairings and 392 outfit/pose samples, caption preflight and
+  original adult portrait parity. Artwork was visually reviewed. The idle Reels
+  service was rebuilt/activated; live selectors, playback, mobile layout and an
+  intercepted creation request pass. No new recording or Gemini call was made.
 - Changes were rebuilt/activated while idle. Background-only rendering and initial
   preview work had offline/browser coverage; later changes followed the user's
   request to avoid test suites and example generation. Targeted syntax/diff checks,

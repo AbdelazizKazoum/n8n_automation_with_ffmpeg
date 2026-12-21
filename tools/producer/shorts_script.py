@@ -35,6 +35,10 @@ CHARACTERS = {
     "lucas": {"label": "Lucas", "kind": "adult man", "child": False, "voice": "Puck"},
     "sophie": {"label": "Sophie", "kind": "adult woman", "child": False, "voice": "Kore"},
     "thomas": {"label": "Thomas", "kind": "adult man", "child": False, "voice": "Charon"},
+    "adrien": {"label": "Adrien", "kind": "adult man", "child": False, "voice": "Puck", "appearance": "Clean-shaven, short hair"},
+    "maxime": {"label": "Maxime", "kind": "adult man", "child": False, "voice": "Puck", "appearance": "Light stubble"},
+    "karim": {"label": "Karim", "kind": "adult man", "child": False, "voice": "Charon", "appearance": "Bald with beard"},
+    "camille": {"label": "Camille", "kind": "adult woman", "child": False, "voice": "Kore", "appearance": "Auburn bob"},
     "girl": {"label": "Léa", "kind": "school-age girl", "child": True, "voice": "Zephyr"},
     "boy": {"label": "Hugo", "kind": "school-age boy", "child": True, "voice": "Puck"},
 }
@@ -54,8 +58,8 @@ class ShortTopic(BaseModel):
     background_image: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     show_characters: bool = True
     show_desk: bool = True
-    left_character: Literal["emma", "lucas", "sophie", "thomas", "girl", "boy"] = "emma"
-    right_character: Literal["emma", "lucas", "sophie", "thomas", "girl", "boy"] = "lucas"
+    left_character: Literal["emma", "lucas", "sophie", "thomas", "girl", "boy", "adrien", "maxime", "karim", "camille"] = "emma"
+    right_character: Literal["emma", "lucas", "sophie", "thomas", "girl", "boy", "adrien", "maxime", "karim", "camille"] = "lucas"
     emma_outfit: Literal["casual", "tshirt", "striped", "polo", "hoodie", "teacher", "police"] = "teacher"
     lucas_outfit: Literal["casual", "tshirt", "striped", "polo", "hoodie", "teacher", "police"] = "casual"
     left_name: str = Field(default="Réceptionniste", min_length=1, max_length=32)

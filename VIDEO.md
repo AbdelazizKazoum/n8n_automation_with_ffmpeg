@@ -10,13 +10,18 @@ refreshes or retries it. **Create Reel** queues the complete job. The browser ca
 close while it runs.
 
 For **Everyday conversation**, both **Left character** and **Right character**
-offer **Emma**, **Lucas**, **Sophie**, **Thomas**, **Léa · Girl** and **Hugo · Boy**. Choose any character
+offer **Emma**, **Lucas**, **Sophie**, **Thomas**, **Adrien**, **Maxime**, **Karim**,
+**Camille**, **Léa · Girl** and **Hugo · Boy**. Choose any character
 for either side; the selected artwork and voice assignment follow that choice.
-Use Emma/Sophie for two women, Lucas/Thomas for two men, or any adult/child pairing.
+Adrien has short chestnut hair and a clean-shaven face; Maxime has dark hair and
+light stubble; Karim is bald with a full beard; Camille has an auburn bob. Each
+has a fixed skin palette shared by the face, neck, arms and hands. Their selector
+labels describe the appearance, and they use the existing animated rig.
+Choose any same-gender or adult/child pairing, or the same character on both sides.
 Léa and Hugo have their own illustrated faces, hair and
 everyday outfits, with smaller proportions and the same connected animation.
 Names remain editable. Character and background changes update the preview;
-the cast is frozen when you create a job. All six characters can wear **T-shirt**,
+the cast is frozen when you create a job. All ten characters can wear **T-shirt**,
 **Striped T-shirt**, **Polo shirt**, **Hoodie** or **Casual**. T-shirts and polos
 use short sleeves with visible arms. Adults also retain **Blazer** and **Police
 uniform**. Outfit choices are separate for each side and are remembered per
@@ -26,7 +31,8 @@ Writing follows the selected ages and everyday situation. The existing
 Zephyr/Puck voices receive youthful delivery directions for child roles;
 they are not separate child voice models, and fresh recordings need listening
 review. Sophie uses Kore and Thomas uses Charon, giving the new adults separate
-voice selections from Emma and Lucas. Mini podcasts continue to use Emma and Lucas.
+voice selections from Emma and Lucas. Adrien and Maxime reuse Puck, Karim reuses
+Charon and Camille reuses Kore. Mini podcasts continue to use Emma and Lucas.
 
 New Reels in both formats use **Gemini 3.8 Flash TTS**, with delivery instructions
 kept separate from the spoken French. Original audio and speaking speed are

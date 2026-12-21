@@ -1,5 +1,7 @@
 // Additional adult portraits use the accepted rig's eye and mouth coordinates.
+import {PRESETS,presetPortrait} from './preset-art.mjs';
 export const ADULTS={
+  ...PRESETS,
   sophie:{identity:'sophie',label:'Sophie',skin:['#7e463f','#ba7c61','#e4b18b'],iris:'#4e4330',lip:'#8f4b58',lowerLip:'#b46b6c',glasses:false,capStyle:'emma',
     colors:{casual:'#7b83a5',tshirt:'#c48365',striped:'#648b99',polo:'#85966d',hoodie:'#aa7891',teacher:'#6e8295',police:'#35566e'}},
   thomas:{identity:'thomas',label:'Thomas',skin:['#754936','#ae7752','#d9a675'],iris:'#475b48',lip:'#86513f',lowerLip:'#ae7458',glasses:false,capStyle:'lucas',
@@ -7,6 +9,7 @@ export const ADULTS={
 };
 
 export function adultPortrait(identity){
+  if(Object.hasOwn(PRESETS,identity))return presetPortrait(identity);
   const p=ADULTS[identity];if(!p)throw Error('Unknown adult character');
   const woman=identity==='sophie';
   const back=woman?`<path d="M135 297Q85 334 91 395Q145 453 218 423L353 417Q420 392 411 321L399 176Q398 83 302 64Q178 33 124 119Q91 175 109 237Z" fill="#332c32"/>`:'';
