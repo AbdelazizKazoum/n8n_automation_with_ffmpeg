@@ -116,8 +116,9 @@ on top, with the upcoming reply beneath it. At each handoff, the reply slides
 up and the next one enters below. New videos sync the slide and French word
 highlighting to the recording.
 
-New Reels display the French episode title in large type at the top throughout
-the video. Longer titles wrap to two lines and resize to fit beside the logo.
+New Reels use the logo’s navy, sky blue and coral palette for the title and
+bilingual dialogue overlays. Longer titles wrap to two lines and resize to fit
+beside the logo.
 
 The separate [Reels workflow](http://localhost:5678/workflow/FrenchConversationShorts1)
 writes a bilingual conversation or mini podcast, validates caption fit, records

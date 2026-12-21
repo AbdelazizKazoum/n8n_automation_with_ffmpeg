@@ -7,9 +7,6 @@
 #service-desk{position:absolute;inset:0;width:1080px;height:1140px;z-index:20;pointer-events:none}
 /* The employee is behind the counter; the visitor stands on its near side. */
 #desk-foreground .css-character[data-character="lucas"]{z-index:30}
-.topic{top:96px;height:180px;display:block}
-#topic{width:fit-content;max-width:100%;margin:0;padding:14px 24px 16px;border-radius:20px;font-size:78px;line-height:1.045;font-weight:800;letter-spacing:-.025em;overflow-wrap:anywhere;text-wrap:balance}
-#level{position:absolute;transform:translateX(50%);padding:5px 14px;border-radius:14px;font-size:27px}
 body.artwork #frame{height:1140px;background:transparent}
 body.artwork #css-stage{background:transparent}
 body.artwork .css-room,body.artwork .topic,body.artwork #level,body.artwork #panel{display:none}

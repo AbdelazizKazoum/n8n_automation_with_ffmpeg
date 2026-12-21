@@ -14,6 +14,9 @@ Last consolidated: 2026-12-21.
   Scene previews follow styling changes before a topic is entered, support
   playback and fit mobile screens. Captions slide from upcoming to current reply;
   the title fits beside the versioned channel logo.
+- Reels title and dialogue overlays now echo the logo's navy, sky blue, coral
+  accents and rounded speech bubbles. The bilingual card layout and handoffs
+  use the same dimensions and timing in both formats.
 - Daily conversations offer Emma, Lucas, Sophie, Thomas, Léa and Hugo on either
   side, including same-gender and repeated pairings. Identity determines artwork,
   voice and age-aware writing; persisted speaker slots remain compatible.
@@ -61,6 +64,11 @@ Last consolidated: 2026-12-21.
 
 ## Session verification and limits
 
+- The logo theme passed caption preflight for conversation, mini podcast, long
+  title and uploaded background previews. Browser comparisons confirmed the same
+  scene pixels with overlays hidden, as well as identical caption wrapping and
+  timing. Desktop and mobile UI checks passed in isolation, and both live preview
+  formats were verified after activation. No Gemini requests were made.
 - The portrait refresh passed all 36 offline Reels checks and Chromium checks
   across ten pairings and 490 outfit and pose samples. The idle studio was
   rebuilt, and live previews and playback worked for all eight updated

@@ -27,6 +27,7 @@ const config=JSON.parse(await readFile(path.join(parent,'preview-config.json'),'
 const branding=await channelBranding(root);
 config.caption_design.preview_turn=1;config.caption_design.preview_word_index=0;
 config.caption_design.french_font_px=44;config.caption_design.english_font_px=28;
+Object.assign(config.caption_design.highlight,{background:'#b6e1f2',foreground:'#102e4c'});
 if(story){config.characters=story.speakers.map(s=>({id:s.id,label_fr:s.label}));config.topic_label=story.title;}
 const podcast=JSON.parse(execFileSync('python3',[path.join(rig,'export-podcast.py'),...(isPodcast&&appearance.showHeadphones!==false?['--headphones']:[])],{encoding:'utf8'}));
 const [left,,right]=config.caption_design.text_bounds_xyxy,bottom=config.caption_design.panel_bounds_xyxy[1],scale=1.32;
