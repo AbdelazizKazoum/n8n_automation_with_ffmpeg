@@ -51,8 +51,9 @@ for manual retry. The container includes Chromium, FFmpeg and the cast sources.
 See [service setup/recovery](../tools/shorts-service/README.md) and
 [studio controls](../VIDEO.md#instagram-and-tiktok-reels).
 
-`shorts_script.py` requests the whole dialogue with paired `chunks[{fr,en}]`,
-then normalizes to the existing saved arrays. Legacy chunks may regroup only at
+`shorts_script.py` requests the whole dialogue with matched `chunks[{fr,en,ar}]`
+for new jobs and saves Arabic in `ar_chunks` and `ar` beside the existing arrays.
+Legacy French/English chunks may regroup only at
 matching sentence boundaries with all text preserved. Array sizes are directed
 in prompts and checked locally rather than encoded as nested provider schema
 bounds. Chromium caption preflight precedes recording. Total word budgets are
@@ -91,7 +92,10 @@ hashes and leave other matching checks active.
 
 `prototypes/french-conversation/html-cast/` provides the connected waist-up
 HTML/CSS/SVG rig; `desk-cast/` combines scene, foreground, branding and measured
-bilingual captions. The current turn sits above the upcoming reply, which slides
+captions. New jobs stack French, English and right-to-left Arabic. The two
+translations use the same size. The separate Arabic SRT uses the same cue times.
+The current turn sits
+above the upcoming reply, which slides
 at recorded handoffs. French highlights follow word times; mouth movement uses
 volume/basic shape cues rather than phoneme alignment. The Node renderer captures
 deterministic browser frames directly into FFmpeg. Export checks cover full media

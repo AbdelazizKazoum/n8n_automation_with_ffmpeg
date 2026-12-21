@@ -48,6 +48,11 @@ Last consolidated: 2026-12-21.
   array cardinality bounds; local structural/caption checks remain. Sanitized
   generation diagnostics distinguish request, quota and access failures. The n8n
   worker was updated/published in place, retaining its credential reference.
+- New Reels request Modern Standard Arabic alongside English in the same
+  writing response. The studio and rendered cards stack French, English and
+  right-to-left Arabic, with both translations at the same size. Exports carry
+  a separate Arabic SRT on the same cue times. Saved
+  French/English jobs continue to use their existing captions.
 - Duration, total words and measured rate are now prompt guidance only: no timing
   rejection, automatic length rewrite or forced rerecording. Content budgets use
   observed delivery for each recording mode; speech directions request slow,
@@ -64,6 +69,14 @@ Last consolidated: 2026-12-21.
 
 ## Session verification and limits
 
+- Stacked translations passed desktop/mobile layout checks and an offline
+  video export. Arabic appears below English at the same font size in adult,
+  child and mini podcast previews.
+- Arabic captions passed 37 offline Reels checks and desktop/mobile preview
+  checks. A synthetic recording exercised alignment, video and full export,
+  with matching SRT cue times and a hashed Arabic subtitle file. A legacy
+  French/English script passed caption preflight. Adult, child and mini podcast
+  previews were verified after activation. No Gemini request was made.
 - The logo theme passed caption preflight for conversation, mini podcast, long
   title and uploaded background previews. Browser comparisons confirmed the same
   scene pixels with overlays hidden, as well as identical caption wrapping and

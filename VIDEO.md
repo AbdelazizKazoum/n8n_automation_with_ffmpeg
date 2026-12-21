@@ -46,7 +46,8 @@ the Reels worker. A fresh recording still needs listening review to judge delive
 **Voice recording → Continuous two-speaker conversation** is the default. The
 entire dialogue is written in one request and both speakers record it together
 in one Gemini request. Caption fragments do not split the voice recording.
-French/English captions are generated as pairs; compatible saved formatting
+New Reels generate matched French, English and Modern Standard Arabic captions
+in the same writing request. Compatible older French/English formatting
 errors can be regrouped at sentence boundaries without rewriting the dialogue.
 
 Choose **Custom slow voices (separate takes)** for custom French tutor voices based on the selected
@@ -117,16 +118,19 @@ up and the next one enters below. New videos sync the slide and French word
 highlighting to the recording.
 
 New Reels use the logo’s navy, sky blue and coral palette for the title and
-bilingual dialogue overlays. Longer titles wrap to two lines and resize to fit
+dialogue overlays. The French line sits above English, with right-to-left Arabic
+underneath at the same size as English. Longer titles wrap to two lines and resize to fit
 beside the logo.
 
 The separate [Reels workflow](http://localhost:5678/workflow/FrenchConversationShorts1)
-writes a bilingual conversation or mini podcast, validates caption fit, records
+writes a conversation or mini podcast with both translations, validates caption fit, records
 the selected French character voices, aligns words locally, animates and exports
 1080 × 1920 video. Podcast writing budgets scale with duration and recording
 mode. Actual length is shown; mouth shapes are approximate.
 
-Download the finished video, dialogue and bilingual SRT from the studio. Durable
+Download the finished video, dialogue and separate French, English and Arabic
+SRT files from the studio. Saved jobs with only French and English keep their
+original captions and downloads. Durable
 jobs live in `assets/french-conversation/jobs/`; organized exports under
 `assets/french-conversation/exports/` also contain audio, thumbnail, interactive
 review, timing, verification, a metadata draft and a hash manifest. Background,
@@ -154,7 +158,7 @@ offline checks](tools/shorts-service/README.md).
 
 For remote generation failures, **Generation details** distinguishes invalid
 requests (HTTP 400), quota/rate limits (429) and access failures (401/403).
-The Reels writing schema keeps caption pairs structured while checking array
+The Reels writing schema keeps matched captions structured while checking array
 lengths locally to avoid Gemini schema-complexity errors. Update the service
 and Reels worker before retrying an older request-format failure. Raw provider
 messages and credentials are not displayed.

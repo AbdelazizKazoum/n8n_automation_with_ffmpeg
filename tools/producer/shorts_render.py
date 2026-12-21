@@ -145,10 +145,12 @@ def export(store, job):
     job["duration_seconds"] = round(duration, 2)
     job["title"] = script["title"]
     job["duration_note"] = f"Recorded length {duration:.1f}s; requested about {target_seconds}s. Timing is advisory; original speaking speed preserved."
+    arabic = any("ar" in turn for turn in script["turns"])
+    translations = "English and Arabic" if arabic else "English"
     metadata = dict(title=script["title"], platform="Instagram Reels / TikTok", language="fr",
                     format="podcast" if podcast else "conversation",
                     level=script["level"], duration_seconds=round(duration, 2),
-                    description=f"{script['title']} · Learn French with a {'mini podcast' if podcast else 'real-life conversation'} and English translations.",
+                    description=f"{script['title']} · Learn French with a {'mini podcast' if podcast else 'real-life conversation'} and {translations} translations.",
                     hashtags=["#LearnFrench", "#SpeakFrenchEasy", "#FrenchPodcast" if podcast else "#FrenchConversation"],
                     publishing="Export only; review before posting")
     save(folder / "metadata.json", metadata)
@@ -156,6 +158,8 @@ def export(store, job):
     target.mkdir(exist_ok=True)
     names = ["video.mp4", "thumbnail.jpg", "dialogue.wav", "dialogue-fr.srt", "dialogue-en.srt",
              "script.json", "dialogue.md", "timeline.json", "review.html", "verification.json", "metadata.json"]
+    if arabic:
+        names.append("dialogue-ar.srt")
     if (folder / "background.jpg").is_file():
         names.append("background.jpg")
     if (folder / "alignment-review.json").is_file():

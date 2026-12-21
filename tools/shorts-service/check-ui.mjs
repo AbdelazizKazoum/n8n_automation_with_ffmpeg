@@ -16,6 +16,16 @@ try{
   await page.goto(base);await page.waitForFunction(()=>document.querySelectorAll('#background option').length===4);
   // The initial scene must appear with no topic and no button click.
   await scene('reception');assert.equal(await page.locator('[name=topic]').inputValue(),'');
+  const arabic=page.frameLocator('#scene-preview').locator('.dialogue-row[data-slot="current"] .dialogue-ar');
+  assert.match(await arabic.textContent(),/\p{Script=Arabic}/u);
+  assert.deepEqual(await arabic.evaluate(node=>{
+    const english=node.previousElementSibling;
+    return {
+      direction:getComputedStyle(node).direction,
+      belowEnglish:node.getBoundingClientRect().top>=english.getBoundingClientRect().bottom,
+      equalFontSize:getComputedStyle(node).fontSize===getComputedStyle(english).fontSize
+    };
+  }),{direction:'rtl',belowEnglish:true,equalFontSize:true});
   const title=page.frameLocator('#scene-preview').getByRole('heading',{name:'Une conversation'});
   assert.ok(await title.evaluate(element=>{
     const bounds=element.getBoundingClientRect();
@@ -71,7 +81,7 @@ try{
   await page.locator('#show-characters').uncheck();
   await page.locator('#show-desk').uncheck();
   await page.waitForFunction(()=>{const d=document.getElementById('scene-preview').contentDocument;return document.getElementById('preview-wrap').getAttribute('aria-busy')==='false'&&getComputedStyle(d.querySelector('.css-character')).display==='none'&&getComputedStyle(d.getElementById('service-desk')).display==='none';});
-  for(const selector of ['#custom-background','#topic','#channel-watermark','#panel','.dialogue-fr','.dialogue-en'])assert.ok(await customFrame.locator(selector).first().isVisible(),selector+' must remain visible');
+  for(const selector of ['#custom-background','#topic','#channel-watermark','#panel','.dialogue-fr','.dialogue-en','.dialogue-ar'])assert.ok(await customFrame.locator(selector).first().isVisible(),selector+' must remain visible');
   const layering=await page.evaluate(()=>{const d=document.getElementById('scene-preview').contentDocument;const title=d.getElementById('topic'),b=title.getBoundingClientRect();return d.elementFromPoint(b.left+b.width/2,b.top+b.height/2).closest('#topic')!==null;});
   assert.ok(layering,'Uploaded background must not cover the title');
   let submitted=null;

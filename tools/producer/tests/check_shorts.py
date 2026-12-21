@@ -27,12 +27,16 @@ except ImportError:
     Image = None  # Image-upload checks run in the separate Reels image.
 
 
-def raw_script():
-    return {"title": "Un rendez-vous", "turns": [
+def raw_script(arabic=False):
+    script = {"title": "Un rendez-vous", "turns": [
         dict(speaker=("emma", "lucas")[i % 2],
              fr_chunks=["Bonjour, je voudrais", "un rendez-vous pour demain matin."],
              en_chunks=["Hello, I would like", "an appointment for tomorrow morning."])
         for i in range(24)]}
+    if arabic:
+        for turn in script["turns"]:
+            turn["ar_chunks"] = ["مرحبًا، أود", "حجز موعد صباح الغد."]
+    return script
 
 
 class Reels(unittest.TestCase):
@@ -121,7 +125,7 @@ class Reels(unittest.TestCase):
         appearance = load(folder / 'appearance.json')
         self.assertFalse(appearance['showCharacters'])
         self.assertEqual(base64.b64decode(appearance['backgroundImage'].split(',')[1]), original)
-        self.assertEqual(Store(self.temp.name).get(job['id'])['settings'], self.settings)
+        self.assertEqual(Store(self.temp.name).get(job['id'])['settings'], dict(self.settings, arabic_captions=True))
         # An older job with neither new field retains its original visible cast.
         old = main.store.create({k: v for k, v in self.settings.items() if k not in ('background_image', 'show_characters', 'show_desk')})
         old_folder = main.store.folder(old['id'])
@@ -163,7 +167,7 @@ class Reels(unittest.TestCase):
         main.media.prepare_appearance(folder)
         appearance = load(folder / 'appearance.json')
         self.assertEqual((appearance['leftCharacter'], appearance['rightCharacter']), ('girl', 'boy'))
-        self.assertEqual(Store(self.temp.name).get(job['id'])['settings'], settings)
+        self.assertEqual(Store(self.temp.name).get(job['id'])['settings'], dict(settings, arabic_captions=True))
         script = normalize_script(raw_script(), settings)
         self.assertEqual([s['id'] for s in script['speakers']], ['emma', 'lucas'])
         self.assertEqual([s['character'] for s in script['speakers']], ['girl', 'boy'])
@@ -229,7 +233,7 @@ class Reels(unittest.TestCase):
             response = self.client.post('/jobs', json=settings)
             self.assertEqual(response.status_code, 201)
             job = Store(self.temp.name).get(response.json()['id'])
-            script = normalize_script(raw_script(), job['settings'])
+            script = normalize_script(raw_script(arabic=True), job['settings'])
             self.assertEqual(script['outfits'], [kind, kind])
         for side, field in [('left', 'emma_outfit'), ('right', 'lucas_outfit')]:
             for kind in ('police', 'teacher'):
@@ -337,6 +341,28 @@ class Reels(unittest.TestCase):
         raw['turns'][2]['en_chunks'].pop()
         with self.assertRaises(ValueError):normalize_script(raw,self.settings)
 
+    def test_arabic_captions_require_triplets_and_preserve_french_recording(self):
+        job = self.job()
+        settings = job["settings"]
+        self.assertTrue(settings["arabic_captions"])
+        response = writing_body(settings)["generationConfig"]["responseSchema"]
+        chunks = response["properties"]["turns"]["items"]["properties"]["chunks"]
+        self.assertEqual(chunks["items"]["required"], ["fr", "en", "ar"])
+        raw = raw_script(arabic=True)
+        for turn in raw["turns"]:
+            turn["chunks"] = [
+                dict(fr=fr, en=en, ar=ar)
+                for fr, en, ar in zip(turn.pop("fr_chunks"), turn.pop("en_chunks"), turn.pop("ar_chunks"))
+            ]
+        script = normalize_script(raw, settings)
+        self.assertEqual(script["turns"][0]["ar"], "مرحبًا، أود حجز موعد صباح الغد.")
+        self.assertEqual(normalize_script(script, settings), script)
+        self.assertEqual(voice_body(script), voice_body(normalize_script(raw_script(), self.settings)))
+        del raw["turns"][0]["chunks"][0]["ar"]
+        with self.assertRaisesRegex(ValueError, "matched French, English and Arabic"):
+            normalize_script(raw, settings)
+        self.assertNotIn("ar", normalize_script(raw_script(), self.settings)["turns"][0])
+
     def test_continuous_recording_is_the_default_and_custom_is_explicit(self):
         self.assertEqual(self.settings['recording_mode'],'continuous')
         job = self.job()
@@ -376,7 +402,7 @@ class Reels(unittest.TestCase):
         job = self.job()
         job.update(stage='script', writer='gemini-2.5-flash', tts=TTS_MODEL)
         main.store.write(job)
-        raw = raw_script(); raw['turns'] = raw['turns'][:20]
+        raw = raw_script(arabic=True); raw['turns'] = raw['turns'][:20]
         request = self.client.post('/dispatch').json()
         response = self.client.post('/gemini/result', json=dict(id=job['id'], ticket=request['ticket'], status=200,
             result={'candidates': [{'content': {'parts': [{'text': json.dumps(raw)}]}}]})).json()
@@ -401,7 +427,7 @@ class Reels(unittest.TestCase):
         request = self.client.post("/dispatch").json()
         self.assertEqual(request["action"], "script")
         self.assertIn("gemini-2.5-flash:generateContent", request["url"])
-        data.update(ticket=request["ticket"], result={"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": json.dumps(raw_script())}]}}]})
+        data.update(ticket=request["ticket"], result={"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": json.dumps(raw_script(arabic=True))}]}}]})
         self.assertEqual(self.client.post("/gemini/result", json=data).json()["stage"], "preflight")
         self.assertEqual(main.store.get(job["id"])["word_count"], 192)
 
@@ -441,6 +467,7 @@ class Reels(unittest.TestCase):
 
     def test_old_word_budget_stop_recovers_a_saved_draft_without_rewriting(self):
         job = self.job(); folder = main.store.folder(job['id'])
+        job["settings"].pop("arabic_captions")
         raw = raw_script(); raw['turns'] = raw['turns'][:4]
         save(folder/'script-draft.json',normalize_script(raw,self.settings))
         job.update(stage='script',error='Old word budget stop',revision_requested=True)
@@ -565,7 +592,7 @@ class Reels(unittest.TestCase):
         render.assert_called_once_with(folder)
         self.assertEqual(main.store.get(job["id"])["stage"], "export")
         self.assertEqual((folder / "dialogue.wav").read_bytes(), audio)
-        self.assertEqual(main.store.get(job["id"])["settings"], self.settings)
+        self.assertEqual(main.store.get(job["id"])["settings"], dict(self.settings, arabic_captions=True))
         self.assertNotIn("requests", main.store.get(job["id"]))
 
     def test_restart_reads_saved_jobs_and_preserves_pending_lease(self):
@@ -579,7 +606,7 @@ class Reels(unittest.TestCase):
         job = self.job()
         job.update(stage="preflight", error="bad caption")
         main.store.write(job)
-        response = self.client.put('/jobs/'+job['id']+'/script', json={"script": raw_script()})
+        response = self.client.put('/jobs/'+job['id']+'/script', json={"script": raw_script(arabic=True)})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["stage"], "preflight")
         job.update(stage="voice")

@@ -130,6 +130,23 @@ def stamp(value):
     return f"{value//3600000:02}:{value//60000%60:02}:{value//1000%60:02},{value%1000:03}"
 
 
+def write_dialogue(folder, script, timeline):
+    labels = {speaker["id"]: speaker["label"] for speaker in script["speakers"]}
+    languages = ("fr", "en", "ar") if any("ar" in turn for turn in script["turns"]) else ("fr", "en")
+    for language in languages:
+        entries = []
+        for turn, timed in zip(script["turns"], timeline["turns"]):
+            start, end = stamp(timed["words"][0]["start"]), stamp(timed["words"][-1]["end"])
+            entries.append(f"{turn['id']}\n{start} --> {end}\n{turn[language]}\n")
+        (folder / f"dialogue-{language}.srt").write_text("\n".join(entries), encoding="utf-8")
+    dialogue = [
+        f"**{labels[turn['speaker']]}:** {turn['fr']}\n\n" +
+        "\n\n".join(turn[language] for language in languages[1:])
+        for turn in script["turns"]
+    ]
+    (folder / "dialogue.md").write_text(f"# {script['title']}\n\n" + "\n\n".join(dialogue) + "\n", encoding="utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
@@ -157,14 +174,7 @@ def main():
     timeline = align(script, pcm, heard_words, listening_review(folder))
     timeline["audioSha256"] = hashlib.sha256(audio.read_bytes()).hexdigest()
     (folder/"timeline.json").write_text(json.dumps(timeline, ensure_ascii=False, indent=2)+"\n")
-    labels = {speaker["id"]:speaker["label"] for speaker in script["speakers"]}
-    for language in ("fr", "en"):
-        entries = []
-        for turn, timed in zip(script["turns"], timeline["turns"]):
-            entries.append(f"{turn['id']}\n{stamp(timed['words'][0]['start'])} --> {stamp(timed['words'][-1]['end'])}\n{turn[language]}\n")
-        (folder/f"dialogue-{language}.srt").write_text("\n".join(entries))
-    (folder/"dialogue.md").write_text("# "+script["title"]+"\n\n"+"\n\n".join(
-        f"**{labels[t['speaker']]}:** {t['fr']}\n\n{t['en']}" for t in script["turns"])+"\n")
+    write_dialogue(folder, script, timeline)
     print(json.dumps({"duration":timeline["duration"],"turns":len(timeline["turns"]),
                       "words":sum(len(t["words"]) for t in timeline["turns"]),
                       "match":timeline["alignmentMatch"],"audioSpeedChanged":False}))

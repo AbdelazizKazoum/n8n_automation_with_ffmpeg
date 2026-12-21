@@ -30,18 +30,22 @@ try{
   const page=await open();
   const captions=await page.evaluate(()=>{
     const api=window.captionPreview;
+    const arabic=document.getElementById('panel').classList.contains('has-arabic');
+    const bottomLimit=arabic?1716:1672;
     let pages=0;
     for(let i=0;i<api.pages.length;i++)for(let p=0;p<api.pages[i].length;p++){
       api.selectTurn(i,p);
       const rows=[...document.querySelectorAll('.dialogue-row:not([hidden])')];
       if(rows.length!==(i+1<api.pages.length?2:1)||Number(rows[0].dataset.turnIndex)!==i||(rows[1]&&Number(rows[1].dataset.turnIndex)!==i+1))throw Error('Dialogue cards are out of order');
       for(const row of rows){
-        const box=row.getBoundingClientRect(),fr=row.querySelector('.dialogue-fr'),en=row.querySelector('.dialogue-en');
+        const box=row.getBoundingClientRect(),fr=row.querySelector('.dialogue-fr'),en=row.querySelector('.dialogue-en'),ar=row.querySelector('.dialogue-ar');
         const lines=new Set([...fr.querySelectorAll('.word')].map(w=>Math.round(w.getBoundingClientRect().top))).size;
-        if(lines>2||en.getBoundingClientRect().bottom>box.bottom-10||box.bottom>1672)throw Error(`Turn ${i+1}: caption exceeds the reading area`);
+        if(lines>2||box.bottom>bottomLimit||[fr,en,ar].filter(Boolean).some(
+          element=>element.getBoundingClientRect().bottom>box.bottom-10||element.scrollWidth>element.clientWidth
+        ))throw Error(`Turn ${i+1}: caption exceeds the reading area`);
         const caption=api.pages[Number(row.dataset.turnIndex)][Number(row.dataset.pageIndex)];
         if(fr.textContent.trim().replace(/\s+/gu,' ')!==caption.fr.trim().replace(/\s+/gu,' '))throw Error('Caption text changed');
-        if(en.textContent!==caption.en)throw Error('Caption translation changed');
+        if(en.textContent!==caption.en||(arabic&&(ar.textContent!==caption.ar||getComputedStyle(ar).direction!=='rtl')))throw Error('Caption translation changed');
       }
       pages++;
     }
@@ -54,7 +58,8 @@ try{
     if(title.textContent!==window.previewData.config.topic_label||
       heading.bottom>area.bottom||heading.right>logo.left||title.scrollWidth>title.clientWidth||
       textHeight>Math.ceil(2*parseFloat(style.lineHeight)))throw Error('Episode title does not fit the header');
-    return {captionPages:pages,turns:api.pages.length,captionFit:'passed',titleFit:'passed',watermark:'passed'};
+    return {captionPages:pages,turns:api.pages.length,captionFit:'passed',titleFit:'passed',watermark:'passed',
+      captionLanguages:arabic?['fr','en','ar']:['fr','en']};
   });
   await writeJSON('caption-verification.json',captions);
   if(mode==='render'){

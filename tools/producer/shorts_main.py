@@ -170,7 +170,7 @@ def background_path(data):
 def preview(data: ShortTopic):
     image = background_path(data)
     settings = data.model_dump(include={"left_character", "right_character", "format", "podcast_set", "show_headphones", "show_microphones", "level", "background", "background_image", "show_characters", "show_desk", "emma_outfit", "lucas_outfit", "left_name", "right_name"})
-    key = hashlib.sha256(json.dumps({"preview_version": 16, **settings}, sort_keys=True).encode()).hexdigest()[:20]
+    key = hashlib.sha256(json.dumps({"preview_version": 18, **settings}, sort_keys=True).encode()).hexdigest()[:20]
     folder = store.root / "styling-previews" / key
     with preview_lock:
         folder.mkdir(parents=True, exist_ok=True)
@@ -182,32 +182,41 @@ def preview(data: ShortTopic):
                           outfits=[data.emma_outfit, data.lucas_outfit],
                           speakers=[dict(id=id_, label=label) for id_, label in (("emma", data.left_name), ("lucas", data.right_name))],
                           turns=[dict(id=1, speaker="emma", fr="Bonjour. Comment puis-je vous aider ?",
-                                      fr_chunks=["Bonjour.", "Comment puis-je vous aider ?"], en_chunks=["Hello.", "How can I help you?"]),
+                                      fr_chunks=["Bonjour.", "Comment puis-je vous aider ?"], en_chunks=["Hello.", "How can I help you?"],
+                                      ar_chunks=["مرحبًا.", "كيف يمكنني مساعدتك؟"]),
                                  dict(id=2, speaker="lucas", fr="Bonjour. Je voudrais un renseignement.",
-                                      fr_chunks=["Bonjour.", "Je voudrais un renseignement."], en_chunks=["Hello.", "I would like some information."]),
+                                      fr_chunks=["Bonjour.", "Je voudrais un renseignement."], en_chunks=["Hello.", "I would like some information."],
+                                      ar_chunks=["مرحبًا.", "أود الاستفسار عن شيء."]),
                                  dict(id=3, speaker="emma", fr="Bien sûr. Je vous écoute.",
-                                      fr_chunks=["Bien sûr.", "Je vous écoute."], en_chunks=["Of course.", "I'm listening."])])
+                                      fr_chunks=["Bien sûr.", "Je vous écoute."], en_chunks=["Of course.", "I'm listening."],
+                                      ar_chunks=["بالتأكيد.", "أنا أستمع إليك."])])
             if CHARACTERS[data.left_character]["child"] or CHARACTERS[data.right_character]["child"]:
                 script["turns"] = [
                     dict(id=1, speaker="emma", fr="Bonjour ! Tu aimes lire des histoires ?",
-                         fr_chunks=["Bonjour !", "Tu aimes lire des histoires ?"], en_chunks=["Hello!", "Do you like reading stories?"]),
+                         fr_chunks=["Bonjour !", "Tu aimes lire des histoires ?"], en_chunks=["Hello!", "Do you like reading stories?"],
+                         ar_chunks=["مرحبًا!", "هل تحب قراءة القصص؟"]),
                     dict(id=2, speaker="lucas", fr="Oui, j'aime beaucoup les histoires avec des animaux.",
-                         fr_chunks=["Oui, j'aime beaucoup les histoires", "avec des animaux."], en_chunks=["Yes, I really like stories", "with animals."]),
+                         fr_chunks=["Oui, j'aime beaucoup les histoires", "avec des animaux."], en_chunks=["Yes, I really like stories", "with animals."],
+                         ar_chunks=["نعم، أحب القصص كثيرًا", "التي تتحدث عن الحيوانات."]),
                     dict(id=3, speaker="emma", fr="Moi aussi ! On peut choisir un livre ensemble.",
-                         fr_chunks=["Moi aussi !", "On peut choisir un livre ensemble."], en_chunks=["Me too!", "We can choose a book together."]),
+                         fr_chunks=["Moi aussi !", "On peut choisir un livre ensemble."], en_chunks=["Me too!", "We can choose a book together."],
+                         ar_chunks=["وأنا أيضًا!", "يمكننا اختيار كتاب معًا."]),
                 ]
             if data.format == "podcast":
                 script["title"] = "Notre mini podcast"
                 script["turns"] = [
                     dict(id=1, speaker="emma", fr="Bienvenue ! Aujourd'hui, on parle de nos petites habitudes.",
                          fr_chunks=["Bienvenue !", "Aujourd'hui, on parle", "de nos petites habitudes."],
-                         en_chunks=["Welcome!", "Today, we're talking", "about our little habits."]),
+                         en_chunks=["Welcome!", "Today, we're talking", "about our little habits."],
+                         ar_chunks=["أهلًا وسهلًا!", "نتحدث اليوم", "عن عاداتنا الصغيرة."]),
                     dict(id=2, speaker="lucas", fr="Moi, je commence la journée avec un bon café.",
                          fr_chunks=["Moi, je commence la journée", "avec un bon café."],
-                         en_chunks=["I start the day", "with a good coffee."]),
+                         en_chunks=["I start the day", "with a good coffee."],
+                         ar_chunks=["أبدأ يومي", "بفنجان قهوة لذيذ."]),
                     dict(id=3, speaker="emma", fr="Et vous, quelle est votre habitude du matin ?",
                          fr_chunks=["Et vous,", "quelle est votre habitude du matin ?"],
-                         en_chunks=["And you,", "what is your morning habit?"]),
+                         en_chunks=["And you,", "what is your morning habit?"],
+                         ar_chunks=["وأنتم،", "ما عادتكم الصباحية؟"]),
                 ]
             save(folder / "script.json", script)
             try:
@@ -239,7 +248,7 @@ def jobs():
 def create(data: ShortTopic):
     with lock:
         image = background_path(data)
-        job = store.create(data.model_dump())
+        job = store.create(dict(data.model_dump(), arabic_captions=True))
         job["voice_mode"] = slow_voices.MODE if data.recording_mode == "custom" else "continuous"
         store.write(job)
         if image:
@@ -450,7 +459,7 @@ def complete(data: GeminiResult):
 
 
 FILES = {"video.mp4", "review.html", "thumbnail.jpg", "script.json", "dialogue.md", "dialogue.wav",
-         "dialogue-fr.srt", "dialogue-en.srt", "verification.json", "metadata.json", "alignment-validation.json", "voice-validation.json",
+         "dialogue-fr.srt", "dialogue-en.srt", "dialogue-ar.srt", "verification.json", "metadata.json", "alignment-validation.json", "voice-validation.json",
          "voice-emma.wav", "voice-lucas.wav", "voice-generation.json", "remote-validation.json"}
 
 
