@@ -110,7 +110,6 @@ def next_request(store, job, folder):
         job["voice_review"] = True
         return {"review": True}
     path, manifest = turn_folder(folder, script, job)
-    total = sum(len(t["fr"].split()) for t in script["turns"])
     for index, turn in enumerate(script["turns"]):
         file = path / f"turn-{index:03}.wav"
         receipt = manifest["turns"].get(str(index))
@@ -126,11 +125,8 @@ def next_request(store, job, folder):
                 manifest["turns"][str(index)] = dict(sha256=digest, seconds=len(audio)/48000)
                 save(path / "manifest.json", manifest)
             continue
-        seconds = script["target_seconds"] * len(turn["fr"].split()) / total
         text = turn["fr"] + (" <short pause>" if index < len(script["turns"])-1 else "")
-        style = f"Speaking very slowly and clearly for French beginners, warm and natural; about {seconds:.1f} seconds with gentle breathing pauses."
-        if job.get("voice_feedback"):
-            style += " The last take was too fast or too short; use a more unhurried spoken delivery, not long silence."
+        style = "Speaking very slowly and clearly for French beginners, warm and natural, with relaxed phrasing and gentle breathing pauses."
         body = dict(contents=[dict(role="user", parts=[dict(text=text, speechMetadata=dict(style=style))])],
                     generationConfig=dict(responseModalities=["AUDIO"], speechConfig=dict(
                         voiceConfig=dict(voice=job["custom_voices"][turn["speaker"]]["id"]))))

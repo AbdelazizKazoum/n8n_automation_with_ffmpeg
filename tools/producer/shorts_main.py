@@ -8,6 +8,7 @@ import secrets
 import shutil
 import threading
 import time
+import wave
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
@@ -16,7 +17,7 @@ from pydantic import BaseModel, Field
 
 import shorts_render as media
 import shorts_voices as slow_voices
-from shorts_script import (ShortTopic, BACKGROUNDS, OUTFITS, CHILD_OUTFITS, ROLES, FORMATS, PODCAST_SETS, DURATIONS, CHARACTERS, script_targets, writing_body,
+from shorts_script import (ShortTopic, BACKGROUNDS, OUTFITS, CHILD_OUTFITS, ROLES, FORMATS, RECORDING_MODES, PODCAST_SETS, DURATIONS, CHARACTERS, writing_body,
                            TTS_MODEL, voice_body, response_script, normalize_script, save_audio)
 from shorts_store import Store, load, save
 from shorts_backgrounds import MAX_UPLOAD, store_image, save_appearance
@@ -34,9 +35,6 @@ def check_voice_recording(job, folder, seconds):
     job["duration_seconds"] = seconds
     report = assess_voice(load(folder / "script.json"), seconds)
     save(folder / "voice-validation.json", report)
-    if report["status"] != "passed":
-        job["voice_feedback"] = report
-        raise ValueError(report["message"])
     job.pop("voice_feedback", None)
 
 
@@ -46,14 +44,16 @@ def local_step(job):
     try:
         if job["stage"] == "preflight":
             media.preflight(folder)
+            if job.pop("review_before_voice", False):
+                job.update(stage="voice", recording_ready=True,
+                           error="Full dialogue generated and captions checked. Record the complete conversation when ready.")
+                return
         elif job["stage"] == "align":
             timeline = media.align(folder)
             if (folder / "voice-validation.json").is_file():
                 report = assess_voice(load(folder / "script.json"), timeline["duration"], timeline)
                 save(folder / "voice-validation.json", report)
-                if report["status"] != "passed":
-                    job.update(stage="voice", voice_feedback=report, error=report["message"])
-                    return
+                job.pop("voice_feedback", None)
         elif job["stage"] == "render":
             media.render(folder)
         elif job["stage"] == "export":
@@ -64,7 +64,7 @@ def local_step(job):
                         "align": "Local audio alignment failed. Check the saved recording and Whisper service; retry reuses the audio.",
                         "render": "Browser rendering failed. Check service health and the local validation report; retry reuses the audio.",
                         "export": "Media verification or export failed. Retry reuses the existing recording and video."}[job["stage"]]
-        if isinstance(exc, (media.PodcastDurationError, media.AlignmentError)):
+        if isinstance(exc, media.AlignmentError):
             job["error"] = str(exc)
     finally:
         with lock:
@@ -136,7 +136,7 @@ def health():
 @app.get("/options")
 def options():
     return dict(backgrounds=BACKGROUNDS, outfits=OUTFITS, roles=ROLES, duration_seconds=[90, 105, 120],
-                formats=FORMATS, podcast_sets=PODCAST_SETS, durations=DURATIONS,
+                formats=FORMATS, recording_modes=RECORDING_MODES, podcast_sets=PODCAST_SETS, durations=DURATIONS,
                 characters=CHARACTERS, left_characters=list(CHARACTERS), right_characters=list(CHARACTERS),
                 character_outfits={key: list(CHILD_OUTFITS) if value["child"] else list(OUTFITS)
                                    for key, value in CHARACTERS.items()})
@@ -240,7 +240,7 @@ def create(data: ShortTopic):
     with lock:
         image = background_path(data)
         job = store.create(data.model_dump())
-        job["voice_mode"] = slow_voices.MODE
+        job["voice_mode"] = slow_voices.MODE if data.recording_mode == "custom" else "continuous"
         store.write(job)
         if image:
             shutil.copyfile(image, store.folder(job["id"]) / "background.jpg")
@@ -260,6 +260,7 @@ def retry(id_: str):
         if not job.get("error") or "pending" in job or running == id_:
             raise HTTPException(409, "Only stopped jobs can retry")
         job.pop("error")
+        job.pop("recording_ready", None)
         # Resume from validated files. Never ask for a new recording after a local failure.
         folder = store.folder(id_)
         if job.pop("voice_review", False):
@@ -267,36 +268,29 @@ def retry(id_: str):
                 slow_voices.approve(store, job)
             except ValueError as exc:
                 raise HTTPException(409, str(exc)) from None
-        if job["stage"] == "script" and (folder / "script.json").exists():
-            script = load(folder / "script.json")
-            _, _, guide = script_targets(job["settings"])
-            if guide[0] <= script["word_count"] <= guide[1]:
-                job["stage"] = "preflight"
-            else:
-                save(folder / "script-draft.json", script)
-                job["revision_requested"] = True
+        if job["stage"] == "script":
+            path = folder / "script.json"
+            if not path.is_file():
+                path = folder / "script-draft.json"
+            if path.is_file():
+                previous = load(path)
+                try:
+                    script = dict(previous, **normalize_script(previous, job["settings"]))
+                except ValueError as exc:
+                    raise HTTPException(422, str(exc)) from None
+                save(folder / "script.json", script)
+                job.update(stage="preflight", word_count=script["word_count"], title=script["title"])
+                job.pop("revision_requested", None)
         if job["stage"] == "voice":
-            if job.get("tts") == TTS_MODEL:
-                job["voice_mode"] = slow_voices.MODE
-            if job.get("voice_feedback") and ((folder / "dialogue.wav").is_file() or (folder / "voice-validation.json").is_file()):
-                # Only this explicit manual retry starts another paid recording.
-                # Retain the rejected take, and clear cached timings with its WAV.
-                archive = folder / "voice-attempts" / secrets.token_hex(6)
-                archive.mkdir(parents=True)
-                for name in ("dialogue.wav", "whisper.json", "timeline.json", "dialogue-fr.srt", "dialogue-en.srt",
-                             "dialogue.md", "alignment-review.json", "alignment-validation.json", "voice-validation.json", "voice-request.json", "voice-generation.json"):
-                    source = folder / name
-                    if source.is_file():
-                        shutil.copyfile(source, archive / name)
-                if (folder / "voice-turns").is_dir():
-                    shutil.copytree(folder / "voice-turns", archive / "voice-turns")
-                for name in ("dialogue.wav", "whisper.json", "timeline.json", "dialogue-fr.srt", "dialogue-en.srt",
-                             "dialogue.md", "alignment-review.json", "alignment-validation.json", "voice-validation.json", "voice-generation.json"):
-                    (folder / name).unlink(missing_ok=True)
-                if (folder / "voice-turns").is_dir():
-                    shutil.rmtree(folder / "voice-turns")
-                job.pop("duration_seconds", None)
-            elif (folder / "dialogue.wav").exists():
+            if job.get("tts") == TTS_MODEL and "voice_mode" not in job:
+                job["voice_mode"] = slow_voices.MODE if job["settings"].get("recording_mode") == "custom" else "continuous"
+            if (folder / "dialogue.wav").exists():
+                try:
+                    with wave.open(str(folder / "dialogue.wav")) as audio:
+                        seconds = audio.getnframes()/audio.getframerate()
+                except (wave.Error, OSError):
+                    raise HTTPException(422, "The saved WAV could not be read; inspect the recording before continuing") from None
+                check_voice_recording(job, folder, seconds)
                 job["stage"] = "align"
         store.write(job)
         return store.public(job)
@@ -316,9 +310,6 @@ def edit(id_: str, data: EditedScript):
             raise HTTPException(409, "Wait for the current stage to finish")
         try:
             script = normalize_script(data.script, job["settings"])
-            _, _, guide = script_targets(job["settings"])
-            if not guide[0] <= script["word_count"] <= guide[1]:
-                raise ValueError(f"Use {guide[0]}–{guide[1]} French words for this duration and slow delivery")
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from None
         folder = store.folder(id_)
@@ -385,6 +376,30 @@ class GeminiResult(BaseModel):
     ticket: str = Field(max_length=64)
     status: int
     result: dict | None = None
+    error_kind: str | None = Field(default=None, max_length=64)
+    error_hint: str | None = Field(default=None, max_length=64)
+
+
+def remote_failure(stage, status, kind=None, hint=None):
+    # Never echo untrusted provider messages, URLs, headers or request text.
+    kinds = {"INVALID_ARGUMENT", "RESOURCE_EXHAUSTED", "PERMISSION_DENIED", "UNAUTHENTICATED",
+             "NOT_FOUND", "UNAVAILABLE", "INTERNAL", "DEADLINE_EXCEEDED", "FAILED_PRECONDITION"}
+    hints = {"schema_complexity", "invalid_schema", "invalid_thinking", "unsupported_parameter"}
+    report = dict(status="error", stage=stage, httpStatus=status,
+                  providerKind=kind if kind in kinds else None, hint=hint if hint in hints else None)
+    if status == 400:
+        detail = "output schema is too complex" if hint == "schema_complexity" else "request format or model options are invalid"
+        message = f"Gemini rejected the {stage} request (HTTP 400): {detail}. Check Generation details and correct the request before retrying."
+    elif status == 429:
+        message = f"Gemini {stage} quota/rate limit reached (HTTP 429). Check quota before retrying manually."
+    elif status in (401, 403):
+        message = f"Gemini {stage} access failed (HTTP {status}). Check the n8n credential and model permissions before retrying."
+    elif status == 404:
+        message = f"Gemini {stage} model or API endpoint was not found (HTTP 404). Check model availability before retrying."
+    else:
+        message = f"Gemini {stage} returned HTTP {status}. Check service availability and Generation details before retrying manually."
+    report["message"] = message
+    return report
 
 
 @app.post("/gemini/result")
@@ -398,7 +413,10 @@ def complete(data: GeminiResult):
         stage, folder = pending["stage"], store.folder(job["id"])
         try:
             if data.status != 200 or not data.result:
-                raise ValueError(f"Gemini {stage} returned HTTP {data.status}. Check n8n access/quota, then retry manually.")
+                report = remote_failure(stage, data.status, data.error_kind, data.error_hint)
+                save(folder / "remote-validation.json", report)
+                raise ValueError(report["message"])
+            (folder / "remote-validation.json").unlink(missing_ok=True)
             save(folder / (stage+"-response-"+pending["ticket"]+".json"), data.result)
             if stage == "catalog":
                 names = {m["name"].removeprefix("models/"): m.get("supportedGenerationMethods", []) for m in data.result.get("models", [])}
@@ -414,14 +432,6 @@ def complete(data: GeminiResult):
                 script = response_script(data.result, job["settings"])
                 save(folder / "script.json", script)
                 job["title"], job["word_count"] = script["title"], script["word_count"]
-                _, _, guide = script_targets(job["settings"])
-                if not guide[0] <= script["word_count"] <= guide[1]:
-                    save(folder / "script-draft.json", script)
-                    if job.get("revision_requested"):
-                        raise ValueError(f"Script has {script['word_count']} French words; this duration needs {guide[0]}–{guide[1]} for slow delivery. Edit the dialogue or retry writing before recording.")
-                    job["revision_requested"] = True
-                    store.write(job)
-                    return {"id": job["id"], "stage": "script", "stopped": False, "revision": True}
             elif stage == "voice":
                 if "voice_part" in pending:
                     slow_voices.accept(store, job, folder, pending, data.result)
@@ -441,7 +451,7 @@ def complete(data: GeminiResult):
 
 FILES = {"video.mp4", "review.html", "thumbnail.jpg", "script.json", "dialogue.md", "dialogue.wav",
          "dialogue-fr.srt", "dialogue-en.srt", "verification.json", "metadata.json", "alignment-validation.json", "voice-validation.json",
-         "voice-emma.wav", "voice-lucas.wav", "voice-generation.json"}
+         "voice-emma.wav", "voice-lucas.wav", "voice-generation.json", "remote-validation.json"}
 
 
 @app.get("/jobs/{id_}/files/{name}")

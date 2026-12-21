@@ -1,23 +1,39 @@
 # Technical decisions
 
-- **Slow custom Gemini voices after repeated pace failures.** The user chose
+- **Reels timing and word counts are prompt guidance only.** The user explicitly
+  removed duration/pace blocks after another short take. Use measured continuous
+  delivery to plan about 130 words/min of content (custom slow voices: 105), while
+  voice directions remain slow, clear and natural with no per-turn deadline.
+  Do not reject, automatically rewrite or rerecord for total word count, actual
+  duration or measured rate. Reuse saved audio from old timing stops. Preserve
+  returned tempo and keep structural, caption, transcript and media integrity
+  checks. The five-minute menu limit is a requested duration, not a reason to
+  reject an otherwise valid recording. This supersedes the earlier pace gates.
+
+- **Keep Gemini's output schema inexpensive to compile.** Paired caption objects
+  remain structured, but array cardinality is directed in the prompt and checked
+  locally. Avoid nested minItems/maxItems that can exceed Gemini's schema state
+  budget. Forward only allowlisted provider error categories through n8n; never
+  expose raw error text, headers or prompts. HTTP 400 describes request rejection,
+  while quota and access failures retain their own messages.
+
+- **Whole dialogue and explicit recording choice.** The user wants coherent,
+  natural dialogue generated in one prompt or sections. Keep one complete writing
+  request and make one continuous two-speaker recording the default again.
+  Custom slow voices remain optional because Gemini requires separate per-turn
+  synthesis for them. Use paired caption objects in new model responses, normalize
+  to the existing persisted arrays, and permit text-preserving sentence regrouping
+  for compatible saved drafts. Do not weaken caption fidelity or manufacture
+  pacing through editing; natural delivery still needs listening review.
+
+- **Optional slow custom Gemini voices after repeated pace failures.** The user chose
   Gemini voice design/remixing over another TTS provider. Create reusable slow
   French tutor personas from the selected character's base voice, with a preview
   listening step before the first full dialogue. Custom voices require separate
   synthesis per turn. Persist each original turn and input/hash checkpoint, join
-  only its original PCM frames, and retain existing pace/duration checks. Missing
+  only its original PCM frames, and retain descriptive pace/duration reports. Missing
   numeric rate control means neither persona creation nor retries guarantee exact
   pacing. Cache resources/approval and avoid replaying completed paid turns.
-
-- **Enforce learner pace and selected duration in Reels.** After the user reported
-  a fast one-minute result for a two-minute request, use target-specific writing
-  budgets and timed speech metadata/short pause tags in Gemini. Verify original
-  duration within 10%, overall rate <=120 wpm and within-turn rate <=130 wpm
-  before rendering. Reject off-budget scripts after their one automatic revision.
-  Failed audio needs an explicit paid rerecord with measured feedback; archive
-  each rejected take and clear its cached timings. No editing speed changes or
-  added silence. This supersedes advisory-only timing for new Reels recordings;
-  the separate long podcast pipeline retains its own policy.
 
 - **Higher-fidelity speech for new Reels.** Select Gemini 3.8 Flash TTS for both
   conversation and mini podcast formats. Use structured speaker turns and style
@@ -64,9 +80,9 @@
   original Emma/Lucas portraits, optional podcast headphones and the accepted
   HTML/CSS animation. Keep table, microphones, room and captions separate.
   Adapt podcast welcome/topic/examples/recap writing into the Reels bilingual
-  turn contract; scale word budgets and allow one text revision. Enforce a
-  five-minute ceiling on recordings and exports without trimming or changing
-  tempo. Existing Reels default to conversations; the separate long podcast
+  turn contract; scale prompt word budgets and request up to five minutes without
+  trimming, changing tempo or blocking on actual duration. Existing Reels default
+  to conversations; the separate long podcast
   pipeline and paid retry policy remain intact.
 
 - **User-selected Reels backgrounds and optional cast.** Accept bounded raster
@@ -80,9 +96,9 @@
   use a separate service at 8093 and `FrenchConversationShorts1`; preserve podcast
   jobs and interfaces. Freeze topic/level/background/outfits/labels and a 90/105/120s
   target in each Reels job. Validate matched captions in Chromium before voices.
-  Use duration-specific learner word budgets with at most one automatic text
-  length revision; verify the resulting script, original duration and pace before
-  rendering. Preserve recorded tempo rather than stretching it.
+  Use duration-specific word budgets in one complete writing request, with
+  nonblocking duration/pace measurements and no length-only rewrite. Preserve
+  recorded tempo rather than stretching it.
   Remote errors/timeouts stop without paid retries; local stages reuse saved media.
   Export H.264/AAC plus bilingual SRT, script, audio, review, verification and hashes.
   Exact phoneme lip sync and social posting remain separate future work.

@@ -139,7 +139,7 @@
         "url": "http://shorts-service:8093/gemini/result",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { id: $('Next Reels stage').first().json.id, ticket: $('Next Reels stage').first().json.ticket, status: Number($json.statusCode || 0), result: $json.statusCode === 200 ? $json.body : null } }}",
+        "jsonBody": "={{ (() => { const status = Number($json.statusCode || 0); const error = $json.body?.error || {}; const message = typeof error.message === 'string' ? error.message : ''; const allowed = ['INVALID_ARGUMENT','RESOURCE_EXHAUSTED','PERMISSION_DENIED','UNAUTHENTICATED','NOT_FOUND','UNAVAILABLE','INTERNAL','DEADLINE_EXCEEDED','FAILED_PRECONDITION']; const error_kind = allowed.includes(error.status) ? error.status : null; const error_hint = /too many states|schema.{0,40}too complex|schema produces a constraint/i.test(message) ? 'schema_complexity' : /thinkingBudget|thinking_config|thinking budget/i.test(message) ? 'invalid_thinking' : /unknown name|unknown field|unsupported parameter/i.test(message) ? 'unsupported_parameter' : /response.?schema|response.?json.?schema/i.test(message) ? 'invalid_schema' : null; return { id: $('Next Reels stage').first().json.id, ticket: $('Next Reels stage').first().json.ticket, status, result: status === 200 ? $json.body : null, error_kind, error_hint }; })() }}",
         "options": {
           "timeout": 30000
         }

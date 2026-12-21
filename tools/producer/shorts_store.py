@@ -55,9 +55,12 @@ class Store:
         folder = self.folder(job["id"])
         allowed = ("video.mp4", "review.html", "thumbnail.jpg", "script.json", "dialogue.md",
                    "dialogue.wav", "dialogue-fr.srt", "dialogue-en.srt", "verification.json", "metadata.json", "alignment-validation.json", "voice-validation.json",
-                   "voice-emma.wav", "voice-lucas.wav", "voice-generation.json")
+                   "voice-emma.wav", "voice-lucas.wav", "voice-generation.json", "remote-validation.json")
         result["files"] = [name for name in allowed if (folder / name).is_file()
                            and (name != "review.html" or (folder / "video.mp4").is_file())]
+        if job.get("voice_feedback") and job["stage"] == "voice" and (folder / "dialogue.wav").is_file() and not job.get("voice_review"):
+            result["timing_advisory"] = True
+            result["error"] = "Timing no longer blocks this recording. Continue with saved audio to finish the Reel."
         if (folder / "render-progress.json").is_file() and job["stage"] == "render":
             result["render_progress"] = load(folder / "render-progress.json")
         return result

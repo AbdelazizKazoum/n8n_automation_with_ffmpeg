@@ -249,10 +249,11 @@ class Reels(unittest.TestCase):
         self.assertIn('podcast hosts', instructions)
         self.assertIn('never exceed five minutes', instructions)
         self.assertNotIn('This is a real everyday role-play', instructions)
-        self.assertEqual(body['generationConfig']['responseSchema']['properties']['turns']['maxItems'], turns)
+        self.assertNotIn('maxItems',body['generationConfig']['responseSchema']['properties']['turns'])
+        self.assertIn(f'Write exactly {turns} turns',instructions)
         self.assertIn('co-host', voice_body(script)['contents'][0]['parts'][0]['speechMetadata']['style'])
 
-    def test_podcast_recording_cap_preserves_original_audio_and_stops_longer_audio(self):
+    def test_podcast_requested_duration_does_not_reject_original_audio(self):
         settings = dict(self.settings, format='podcast', target_seconds=300)
         def response(seconds):
             return {'candidates': [{'content': {'parts': [{'inlineData': {
@@ -260,17 +261,9 @@ class Reels(unittest.TestCase):
                 'data': base64.b64encode(b'\x01\x00' * (24000 * seconds)).decode()}}]}}]}
         path = Path(self.temp.name) / 'podcast.wav'
         self.assertEqual(save_audio(response(240), path, settings), 240)
-        before = path.read_bytes()
-        with self.assertRaisesRegex(ValueError, 'exceeds five minutes'):
-            save_audio(response(301), path, settings)
-        self.assertEqual(path.read_bytes(), before)
-        job = main.store.create(settings)
-        folder = main.store.folder(job['id'])
-        with wave.open(str(folder / 'dialogue.wav'), 'wb') as audio:
-            audio.setparams((1, 2, 24000, 0, 'NONE', ''))
-            audio.writeframes(b'\x00\x00' * (24000 * 301))
-        with self.assertRaises(main.media.PodcastDurationError):
-            main.media.check_podcast_duration(folder)
+        self.assertEqual(save_audio(response(301), path, settings),301)
+        with wave.open(str(path)) as audio:
+            self.assertEqual(audio.getnframes(),24000*301)
 
     @unittest.skipUnless(Image, 'Image-upload dependencies are in shorts-service')
     def test_custom_preview_cache_and_appearance_reach_both_build_stages(self):
@@ -315,16 +308,51 @@ class Reels(unittest.TestCase):
             if kind == "chunks": raw["turns"][0]["en_chunks"].pop()
             if kind == "length": raw["turns"][0]["fr_chunks"][0] = "a"*100
             if kind == "words": raw["turns"][0]["fr_chunks"] = ["bonjour"]
-            if kind == "short": raw["turns"] = raw["turns"][:4]
+            if kind == "short": raw["turns"] = raw["turns"][:1]
             with self.assertRaises(ValueError): normalize_script(raw, self.settings)
+
+    def test_paired_caption_objects_keep_the_persisted_script_contract(self):
+        raw = raw_script()
+        for turn in raw['turns']:
+            turn['chunks'] = [dict(fr=fr,en=en) for fr,en in zip(turn.pop('fr_chunks'),turn.pop('en_chunks'))]
+        script = normalize_script(raw,self.settings)
+        self.assertEqual(script['word_count'],192)
+        self.assertEqual(len(script['turns'][0]['fr_chunks']),2)
+        schema = writing_body(self.settings)['generationConfig']['responseSchema']
+        self.assertEqual(schema['properties']['turns']['items']['required'],['speaker','chunks'])
+
+    def test_mismatched_caption_fragments_regroup_only_at_matching_sentences(self):
+        raw = raw_script()
+        raw['turns'][2] = dict(speaker='emma',fr_chunks=['Oui,','cela me convient.','À quelle heure ?'],
+                               en_chunks=['Yes, that works for me.','At what time?'])
+        expected_fr = ' '.join(raw['turns'][2]['fr_chunks'])
+        expected_en = ' '.join(raw['turns'][2]['en_chunks'])
+        script = normalize_script(raw,self.settings)
+        self.assertEqual(script['turns'][2]['fr'],expected_fr)
+        self.assertEqual(script['turns'][2]['en'],expected_en)
+        self.assertEqual(len(script['turns'][2]['fr_chunks']),2)
+        self.assertEqual(script['caption_repairs'][0]['turn'],3)
+        raw['turns'][2]['en_chunks'].pop()
+        with self.assertRaises(ValueError):normalize_script(raw,self.settings)
+
+    def test_continuous_recording_is_the_default_and_custom_is_explicit(self):
+        self.assertEqual(self.settings['recording_mode'],'continuous')
+        job = self.job()
+        self.assertEqual(main.store.get(job['id'])['voice_mode'],'continuous')
+        custom = self.client.post('/jobs',json=dict(self.settings,recording_mode='custom')).json()
+        self.assertEqual(main.store.get(custom['id'])['voice_mode'],slow_voices.MODE)
 
     def test_prompts_keep_roles_visuals_and_audio_contract(self):
         settings = dict(self.settings, target_seconds=120, background="police", left_name="Police", emma_outfit="police")
         body = writing_body(settings)
         self.assertEqual(json.loads(body["contents"][0]["parts"][0]["text"]), settings)
         self.assertIn("120 seconds", body["systemInstruction"]["parts"][0]["text"])
-        self.assertEqual(body['generationConfig']['responseSchema']['properties']['turns']['minItems'], 24)
-        self.assertEqual(body['generationConfig']['responseSchema']['properties']['turns']['maxItems'], 24)
+        self.assertNotIn('minItems',body['generationConfig']['responseSchema']['properties']['turns'])
+        self.assertNotIn('maxItems',body['generationConfig']['responseSchema']['properties']['turns'])
+        chunks=body['generationConfig']['responseSchema']['properties']['turns']['items']['properties']['chunks']
+        self.assertNotIn('minItems',chunks)
+        self.assertNotIn('maxItems',chunks)
+        self.assertEqual(chunks['items']['required'],['fr','en'])
         script = normalize_script(raw_script(), settings)
         voice = voice_body(script)
         parts = voice["contents"][0]["parts"]
@@ -332,7 +360,7 @@ class Reels(unittest.TestCase):
         self.assertTrue(all(p['text'].endswith('<short pause>') for p in parts[:-1]))
         self.assertEqual([p['speechMetadata']['speaker'] for p in parts], ['Emma', 'Lucas']*12)
         self.assertTrue(all('95–110' in p['speechMetadata']['style'] for p in parts))
-        self.assertTrue(all('seconds for this turn' in p['speechMetadata']['style'] for p in parts))
+        self.assertTrue(all('over any time target' in p['speechMetadata']['style'] for p in parts))
         self.assertNotIn('temperature', voice['generationConfig'])
         self.assertEqual([s["voiceConfig"]["voice"] for s in voice["generationConfig"]["speechConfig"]["multiSpeakerVoiceConfig"]["speakerVoiceConfigs"]], ["Zephyr", "Puck"])
         legacy = voice_body(script, 'gemini-2.5-flash-preview-tts')
@@ -342,27 +370,18 @@ class Reels(unittest.TestCase):
         self.assertEqual(prompt.count('Lucas: '), 12)
         self.assertEqual(legacy['generationConfig']['temperature'], 1)
 
-    def test_short_script_gets_one_text_revision_before_recording(self):
+    def test_word_budget_does_not_trigger_a_paid_revision_or_block_valid_script(self):
         job = self.job()
-        job.update(stage="script", writer="gemini-2.5-flash", tts="gemini-2.5-flash-preview-tts")
+        job.update(stage='script', writer='gemini-2.5-flash', tts=TTS_MODEL)
         main.store.write(job)
-        raw = raw_script(); raw["turns"] = raw["turns"][:20]  # 160 words, valid structure but short for a Reel.
-        for attempt in range(2):
-            if attempt:
-                raw = raw_script()  # The single revision must actually fix the word budget.
-            request = self.client.post('/dispatch').json()
-            response = self.client.post('/gemini/result', json=dict(id=job['id'], ticket=request['ticket'], status=200,
-                result={"candidates": [{"content": {"parts": [{"text": json.dumps(raw)}]}}]})).json()
-            if attempt == 0:
-                self.assertEqual(response['stage'], 'script')
-                self.assertTrue(response['revision']);self.assertFalse(response['stopped'])
-            else:
-                self.assertEqual(response['stage'], 'preflight')
-                self.assertFalse(response['stopped'])
-        state = main.store.get(job['id'])
-        self.assertEqual(state['requests'], {'script': 2})
-        self.assertNotIn('voice', state['requests'])
-        self.assertEqual(self.client.post('/dispatch').json()['status'], 'busy')
+        raw = raw_script(); raw['turns'] = raw['turns'][:20]
+        request = self.client.post('/dispatch').json()
+        response = self.client.post('/gemini/result', json=dict(id=job['id'], ticket=request['ticket'], status=200,
+            result={'candidates': [{'content': {'parts': [{'text': json.dumps(raw)}]}}]})).json()
+        self.assertEqual(response['stage'],'preflight')
+        self.assertFalse(response['stopped'])
+        self.assertNotIn('revision',response)
+        self.assertEqual(main.store.get(job['id'])['requests'],{'script':1})
 
     def test_tickets_duplicates_and_model_selection(self):
         job = self.job()
@@ -418,65 +437,50 @@ class Reels(unittest.TestCase):
                 self.assertEqual(len(parts), 1)
                 self.assertIn('Emma: ', parts[0]['text'])
 
-    def test_revised_script_still_outside_budget_stops_before_recording(self):
-        job = self.job()
-        job.update(stage='script', writer='gemini-2.5-flash', tts=TTS_MODEL)
+    def test_old_word_budget_stop_recovers_a_saved_draft_without_rewriting(self):
+        job = self.job(); folder = main.store.folder(job['id'])
+        raw = raw_script(); raw['turns'] = raw['turns'][:4]
+        save(folder/'script-draft.json',normalize_script(raw,self.settings))
+        job.update(stage='script',error='Old word budget stop',revision_requested=True)
         main.store.write(job)
-        raw = raw_script(); raw['turns'] = raw['turns'][:20]
-        for _ in range(2):
-            request = self.client.post('/dispatch').json()
-            self.client.post('/gemini/result', json=dict(id=job['id'], ticket=request['ticket'], status=200,
-                result={'candidates': [{'content': {'parts': [{'text': json.dumps(raw)}]}}]}))
-        state = main.store.get(job['id'])
-        self.assertIn('for slow delivery', state['error'])
-        self.assertEqual(state['stage'], 'script')
-        self.assertEqual(state['requests'], {'script': 2})
-        self.assertEqual(self.client.post('/dispatch').json()['status'], 'idle')
+        response = self.client.post('/jobs/'+job['id']+'/retry').json()
+        self.assertEqual(response['stage'],'preflight')
+        self.assertEqual(load(folder/'script.json')['word_count'],32)
+        self.assertNotIn('requests',main.store.get(job['id']))
 
-    def test_voice_pace_checks_duration_and_rushed_turns_without_editing_audio(self):
-        script = normalize_script(raw_script(), self.settings)
-        self.assertEqual(assess_voice(script, 70)['status'], 'needs_rerecording')
-        self.assertEqual(assess_voice(script, 120)['status'], 'passed')
-        self.assertEqual(assess_voice(script, 140)['status'], 'needs_rerecording')
-        timeline = {'turns': [{'words': [{'start': i*5, 'end': i*5+2}]} for i in range(24)]}
-        report = assess_voice(script, 120, timeline)
-        self.assertEqual(report['overallWordsPerMinute'], 96)
-        self.assertEqual(report['withinTurnWordsPerMinute'], 240)
-        self.assertEqual(report['status'], 'needs_rerecording')
+    def test_duration_and_pace_are_nonblocking_measurements(self):
+        script = normalize_script(raw_script(),self.settings)
+        for seconds in (20,70,120,140,301):
+            report = assess_voice(script,seconds)
+            self.assertEqual(report['status'],'measured')
+            self.assertFalse(report['blocking'])
+        timeline = {'turns':[{'words':[{'start':i*5,'end':i*5+2}]} for i in range(24)]}
+        report = assess_voice(script,120,timeline)
+        self.assertEqual(report['withinTurnWordsPerMinute'],240)
+        self.assertFalse(report['blocking'])
         self.assertFalse(report['audioSpeedChanged'])
 
-    def test_failed_pace_requires_manual_rerecord_and_archives_audio_and_timing(self):
+    def test_old_pace_stop_reuses_original_wav_and_cached_timing(self):
         job = self.job(); folder = main.store.folder(job['id'])
-        job.pop('voice_mode', None)
-        script = normalize_script(raw_script(), self.settings)
-        save(folder/'script.json', script)
-        job.update(stage='voice', tts=TTS_MODEL); main.store.write(job)
-        request = self.client.post('/dispatch').json()
-        original = b'original rejected audio'
-        def recording(*_):
-            (folder/'dialogue.wav').write_bytes(original)
-            return 70.17
-        with patch.object(main, 'save_audio', side_effect=recording):
-            result = self.client.post('/gemini/result', json=dict(id=job['id'], ticket=request['ticket'], status=200,
-                                                                 result={'candidates': []})).json()
-        self.assertTrue(result['stopped'])
-        self.assertEqual(self.client.post('/dispatch').json()['status'], 'idle')
-        self.assertEqual(main.store.get(job['id'])['requests'], {'voice': 1})
-        save(folder/'whisper.json', [])
-        self.assertEqual(self.client.post('/jobs/'+job['id']+'/retry').json()['stage'], 'voice')
-        archive = next((folder/'voice-attempts').iterdir())
-        self.assertEqual((archive/'dialogue.wav').read_bytes(), original)
-        self.assertTrue((archive/'whisper.json').exists())
-        self.assertFalse((folder/'dialogue.wav').exists())
-        self.assertFalse((folder/'whisper.json').exists())
-        request = self.client.post('/dispatch').json()
-        self.assertEqual(request['action'], 'voice')
-        self.assertIn('70.2s instead of 120s', request['body']['contents'][0]['parts'][0]['speechMetadata']['style'])
+        save(folder/'script.json',normalize_script(raw_script(),self.settings))
+        with wave.open(str(folder/'dialogue.wav'),'wb') as audio:
+            audio.setparams((1,2,24000,0,'NONE',''))
+            audio.writeframes(b'original saved PCM' * 24000)
+        original = (folder/'dialogue.wav').read_bytes()
+        save(folder/'whisper.json',[])
+        job.update(stage='voice',tts=TTS_MODEL,error='Old timing rejection',voice_feedback={'status':'needs_rerecording'})
+        main.store.write(job)
+        response = self.client.post('/jobs/'+job['id']+'/retry').json()
+        self.assertEqual(response['stage'],'align')
+        self.assertNotIn('voice_feedback',main.store.get(job['id']))
+        self.assertEqual((folder/'dialogue.wav').read_bytes(),original)
+        self.assertTrue((folder/'whisper.json').is_file())
+        self.assertNotIn('requests',main.store.get(job['id']))
 
     def test_custom_profiles_require_preview_review_then_resume_saved_turns(self):
         job = self.job(); folder = main.store.folder(job['id'])
         save(folder/'script.json', normalize_script(raw_script(), self.settings))
-        job.update(stage='voice', tts=TTS_MODEL); main.store.write(job)
+        job.update(stage='voice', tts=TTS_MODEL, voice_mode=slow_voices.MODE); main.store.write(job)
         data = BytesIO()
         with wave.open(data, 'wb') as audio:
             audio.setparams((1, 2, 24000, 0, 'NONE', ''))
@@ -530,6 +534,15 @@ class Reels(unittest.TestCase):
                                                     result={"error": {"message": "PRIVATE PROVIDER DETAIL"}}))
         self.assertNotIn("PRIVATE", json.dumps(self.client.get('/jobs/'+job['id']).json()))
         self.assertEqual(self.client.post("/dispatch").json()["status"], "idle")
+
+    def test_remote_failure_distinguishes_request_rejection_from_quota_safely(self):
+        report=main.remote_failure('script',400,'INVALID_ARGUMENT','schema_complexity')
+        self.assertIn('schema is too complex',report['message'])
+        self.assertNotIn('quota',report['message'])
+        self.assertEqual(report['hint'],'schema_complexity')
+        private='PRIVATE PROVIDER CONTENT'
+        self.assertNotIn(private,json.dumps(main.remote_failure('script',400,private,private)))
+        self.assertIn('quota',main.remote_failure('script',429)['message'])
 
     def test_retry_after_render_failure_reuses_recording_and_frozen_settings(self):
         job = self.job()

@@ -2,6 +2,47 @@
 
 ## Implemented
 
+- User now requests prompt-only duration/pace guidance with no blocking timing
+  checks. Voice reports are descriptive (`blocking=false`); requested duration,
+  speaking rate and total word count no longer stop production, trigger a rewrite
+  or force rerecording. Old timing stops reuse their original WAV on retry.
+  Continuous writing budgets now reflect measured output (~130 words/min):
+  195/228/260 words for 90/105/120s, with narrow prompt guidance only. Custom slow
+  voices use ~105 words/min content budgets. Both paths request unhurried learner
+  delivery without per-turn deadlines. Five minutes remains a selectable/prompt
+  target rather than a returned-audio rejection. WAV integrity, caption fidelity,
+  transcript matching and media verification remain enforced. Deployment and
+  recovery of the current saved recording pending; no tests or new Gemini calls.
+
+- A fresh Reels script request returned HTTP 400 after the paired-caption schema
+  added nested array cardinality bounds. Removed provider-side minItems/maxItems
+  while keeping paired-object structure, prompt turn targets and all local
+  content/caption checks. This follows Google's schema-complexity guidance; the
+  previous worker discarded 4xx bodies, so the original provider reason is not
+  available. The worker now forwards only allowlisted error kinds/hints;
+  `remote-validation.json` distinguishes bad requests from quota/access failures
+  without publishing provider text. Rebuilt/activated while idle and updated the
+  Reels worker in place, retaining its credential reference. One controlled
+  writing retry succeeded: the full 163-word dialogue and caption preflight pass.
+  Recovery paused before recording with no voice request added. Source/JS/JSON
+  checks pass; no test suite run. The original rejected request is retained.
+
+- The latest writing failure is a caption boundary mismatch in turn 3 (three
+  French fragments, two English); the whole 24-turn script was already written
+  in one request and no voice call was made. New writing schemas pair `fr`/`en`
+  inside each chunk object, while persisted scripts keep their existing arrays.
+  Legacy mismatches may regroup only at matching complete sentence boundaries
+  within caption limits, preserving all text. The saved draft repairs locally.
+  Continuous two-speaker recording is again the default; custom slow voices
+  remain an explicit separate-take option, with existing profiles/jobs retained.
+  Continuous requests contain the entire dialogue and no caption-fragment pauses.
+  The word guide allows 10% around its estimate; actual pace/duration checks
+  remain enforced. Rebuilt/activated while idle and recovered the saved 175-word
+  draft with all French/English text intact; normal caption preflight passes.
+  The job offers Continue saved dialogue with continuous recording selected and
+  no writing/voice calls added. Original response and other job states are
+  unchanged. Syntax/diff checks pass; no test suite or new recording run.
+
 - User chose to stay with Gemini and prepare slower custom voices. New Reels
   use cached French tutor personas remixed from each character's base voice.
   First use creates previews and stops for listening review before recording;
